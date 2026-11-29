@@ -541,7 +541,7 @@ A call marked `comptime` that makes either computation is a compile-time error (
 
 Evaluating a foreign call at compile time changes nothing the program computes. Its result is the value the C function returns on the build's target, as the C code is compiled for that target (§2.2), and for a `release` dependency as the dependency's object was compiled (§2.6).
 
-A call to a foreign verb that reads capability-backed state is not evaluated at compile time under [`effects.md`](effects.md) §5.3, and neither is anything that depends on its result. Inside a call marked `comptime` it is evaluated with the call, reading the build machine's state, when the compiler has the body of every C function it reaches ([`effects.md`](effects.md) §5.6). A call that writes capability-backed state happens at run time, at the point and in the order the program makes it, and is a compile-time error anywhere in a marked expression ([`effects.md`](effects.md) §5.6).
+A call to a foreign verb that reads capability-backed state is not evaluated at compile time under [`effects.md`](effects.md) §5.3, and neither is anything that depends on its result. Inside a call marked `comptime`, such a call that writes no capability-backed state is evaluated with the marked call, reading the build machine's state, when the compiler has the body of every C function it reaches ([`effects.md`](effects.md) §5.6). Outside a marked expression, a call that writes capability-backed state happens at run time, at the point and in the order the program makes it. Anywhere in a marked expression, such a call is a compile-time error ([`effects.md`](effects.md) §5.6).
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#evaluating-c-as-the-target-runs-it) — "Evaluating C as the target runs it".
 

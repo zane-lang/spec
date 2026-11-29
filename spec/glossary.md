@@ -540,7 +540,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.24 `comptime` call
 
-- **Meaning:** A function or `:` method call marked `comptime`, evaluated at compile time or the build fails. Unlike ordinary compile-time evaluation it may read capability-backed state, through capabilities that stand for the build machine's own; nothing in the marked expression, or in what its arguments depend on, can write capability-backed state, and its result is a value type built into the program.
+- **Meaning:** A function or `:` method call marked `comptime`, evaluated at compile time or the build fails. Unlike ordinary compile-time evaluation it may read capability-backed state, through capabilities that stand for the build machine's own; nothing in the marked call, its arguments or its handler, or in what its arguments depend on, can write capability-backed state, and its result is a value type built into the program.
 - **Why this name:** The keyword marks the stage in which the call runs. It is Zig's word for compile-time evaluation, so a reader who knows Zig understands it correctly, and it names a stage rather than a property of the verb.
 - **Canonical home:** [`effects.md`](effects.md) §5.6
 
