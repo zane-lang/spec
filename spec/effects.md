@@ -160,9 +160,31 @@ notes String = comptime readNotes(files, "notes.txt");
 
 A marked call may read capability-backed state. Inside the marked call, a capability stands for its counterpart on the machine that runs the build. A read through such a capability reads that machine's state, and the runtime's `arguments` gives the arguments the build was started with (§6.6). Such a read is not a side effect of the program (§2.1). The call's result reflects what the reads return in the current build; the compiler never reuses a result from an earlier build. A marked call that reaches a foreign function the build has no body for, which the compiler cannot run ([`ffi.md`](ffi.md) §5.4), is a compile-time error.
 
-The result **MUST** be a value type, so no reference, capability, or handle crosses into the program ([`memory.md`](memory.md) §2.10). A marked call **MUST NOT** write capability-backed state, and a marked `!` call is a compile-time error, since its subject is run-time storage. Inside the call, writes to its own locals and to the values it creates are unrestricted.
+The result **MUST** be a value type, so no reference, capability, or handle crosses into the program ([`memory.md`](memory.md) §2.10). A marked `!` call is a compile-time error, since its subject is run-time storage. Inside the call, writes to its own locals and to the values it creates are unrestricted.
 
-Every argument **MUST** be computable at compile time, and so must the callee of a call through a function value. An argument qualifies when everything it depends on is a literal, a constant, the result of another marked call, or a computation §5.3 permits to be evaluated at compile time. Such a computation is evaluated at compile time with the marked call, and a write it makes still happens at run time, as in §5.3. An argument that depends on a read of capability-backed state made outside a marked call is a compile-time error.
+A marked expression **MUST NOT** write capability-backed state: not in the marked call, its arguments or its handler, and not in a computation an argument depends on. The compiler derives whether a computation writes from the bodies of the verbs it can reach (§5.2), and treats an unknown callee as writing (§5.5). A write on a path the evaluation never takes is therefore still a compile-time error.
+
+```zane
+Int setup(verbose Bool) {
+    if(verbose) {
+        console!print("setting up\n");
+    }
+    return 42;
+}
+
+Int loud(n Int) {
+    console!print("computing\n");
+    return n * 2;
+}
+
+ready Int = comptime setup(false);       // compile error: setup can write the console
+twice Int = comptime double(loud(21));   // compile error: the argument writes the console
+
+first Int = loud(21);
+thrice Int = comptime triple(first);    // compile error: first depends on a write
+```
+
+Every argument **MUST** be computable at compile time, and so must the callee of a call through a function value. An argument qualifies when everything it depends on is a literal, a constant, the result of another marked call, or a computation §5.3 permits to be evaluated at compile time. Such a computation is evaluated at compile time with the marked call. An argument that depends on a read of capability-backed state made outside a marked call is a compile-time error.
 
 ```zane
 now Time = Time.now(clock);
@@ -288,6 +310,6 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Root package and exported lambdas | Any verb may write the program's console and runtime and the foreign capabilities their foreign variables give |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
-| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; writes none and no subject; its result is a value type; its arguments depend only on constants, other marked calls, and computations §5.3 permits |
+| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, and computations §5.3 permits |
 | Capabilities | Reachable only as objects passed or stored; they originate in the root package and in exported lambdas, from `@program$` and their foreign variables |
 | Program arguments | Read through the runtime's `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
