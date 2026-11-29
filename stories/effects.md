@@ -197,6 +197,32 @@ Two rules were easy to state. One rejected any argument that is not a literal, a
 
 The rule we kept splits the dependencies by whether they read. A dependency that folding could already evaluate, one that depends on no parameter and reads no capability-backed state, is pulled into compile time automatically. That is safe because folding it was already allowed and changes nothing the program computes ([`effects.md` §5.3](https://github.com/zane-lang/spec/blob/3c25d7db40ca0d44f764f3038d9bb2c0e55b47f1/spec/effects.md#53-compile-time-evaluation)), so the marker only turns the compiler's "may" into "must" for that part, and a dependency that writes, a verb that prints and returns, still contributes its value while its print stays at run time. A dependency that reads capability-backed state is never pulled in. It is an error unless it carries its own marker, so in the example `time` is written `comptime Time.now(clock)`, and the build's time is announced where it is taken. The split costs a reader nothing on the pure side, where the stage cannot be observed, and requires a marker exactly where the stage changes a value's nature.
 
+> [!NOTE]
+> Superseded: a dependency that writes no longer contributes its value while its write stays at run time; a write of capability-backed state anywhere a marked expression reaches is an error. See "[A `comptime` expression writes nothing, its arguments included](#a-comptime-expression-writes-nothing-its-arguments-included)".
+
 Two consequences followed, one for the compiler and one for the build. Folding needs no termination proof because it can give up and leave the work for run time. A marked call cannot give up, so explicit and pulled-in evaluation runs to completion, and a marked call that never finishes is a build that never finishes, as a program that never finishes is a run that never does. We kept any limit out of the language: a compiler may offer one as a diagnostic, and whatever budget it spends on folding is its own, with marked work not counted against it. The build follows from the reads. A compile-time call that reads capability-backed state reflects what those reads return in the current build, because a file may change between two builds, so such calls run again on every build and only calls that read nothing may be reused.
 
 The cost is a build whose slowness the source shows but does not bound. An expensive marked call that reads a file runs on every build, and one that loops runs until someone stops the compiler.
+
+## A `comptime` expression writes nothing, its arguments included
+
+The previous chapter's split left one expression running in two stages: an argument that writes gave its value to the build and its write to the run, while the marked call itself could write nothing. Two rules for one expression invited the question of which one was right, and when we sat down to decide it, the argument case turned out to be the weaker rule.
+
+The example that settled it was the earlier chapter's own kind of dependency, a verb that prints and returns:
+
+```zane
+Int loud(n Int) {
+    console!print("computing\n");
+    return n * 2;
+}
+
+twice Int = comptime double(loud(21));
+```
+
+Under the split, `loud(21)` gave its value to the build and its print to the run. Nothing at the call site shows the print, since in the root package a plain function may write the console, so a line that reads as one constant still performed output when the program ran, and a reader had to open `loud` to learn that one expression ran in two stages. The handler already followed the opposite rule: it runs at compile time with the call, so the whole expression is one constant. Arguments are written inside the same expression, and we wanted them to follow the rule the handler does.
+
+We also looked at the opposite rule, writes allowed inside a marked call, and for a while we preferred it. A marked call already reads the build machine ([the chapter on that](#a-comptime-call-reads-the-build-machine)), so a write could have landed there too: a print would appear in the build's output, and a call to a `mut` foreign method would change the build's C state. That would have made `comptime` a build script with input and output. We decided against it. A marked call is an input to the program, computed from the build machine, and a build step that writes is a different feature with different questions, such as whether a rebuild repeats the output of the build before it. Dropping the writes silently was never a candidate, since a program whose output vanishes in one stage and not the other is worse than one that is refused.
+
+So nothing a marked expression reaches may write capability-backed state: not the call, not its arguments, not its handler, and not a computation an argument depends on ([`effects.md` §5.6](https://github.com/zane-lang/spec/blob/a6eca6b7fd94198479cecc9575abd421c82f26f8/spec/effects.md#56-explicit-compile-time-evaluation)). The rule is judged as every other derived fact is: from the bodies of the verbs the expression reaches, from a foreign verb's signature, and as a write for a callee the compiler cannot see. It is not judged from what one evaluation happens to run. Judging by the run would have let whether a program compiles depend on its build's arguments: a call whose write sits behind a branch on `arguments` would build in one invocation and fail in the next.
+
+The cost is a value computed by a verb that also writes. Such a value can no longer feed a marked call at all, even through a local, since the local's computation is a dependency the marked call pulls into compile time. A program that wants both splits the verb: a pure verb computes the value, and the print moves to the caller, where it stays at run time. Judging from the body has a cost too. A verb that writes only on a path no marked call ever takes is still refused, so a marked call sometimes needs a dedicated pure verb where one whose write sits behind a flag the marked call never sets would otherwise do.
