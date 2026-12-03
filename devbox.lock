@@ -2,44 +2,44 @@
   "lockfile_version": "1",
   "packages": {
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
-      "last_modified": "2026-11-22T18:15:35Z",
-      "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356?lastModified=1795371335&narHash=sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q%3D"
+      "last_modified": "2026-11-29T13:33:18Z",
+      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea?lastModified=1795959198&narHash=sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk%3D"
     },
     "markdownlint-cli2@latest": {
-      "last_modified": "2026-11-14T08:26:23Z",
-      "resolved": "github:NixOS/nixpkgs/5d2b81a7a3be3e2f832879028e4d60abbf58e9a0#markdownlint-cli2",
+      "last_modified": "2026-11-29T13:33:18Z",
+      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea#markdownlint-cli2",
       "source": "devbox-search",
-      "version": "0.24.0",
+      "version": "0.24.2",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/lyz5q03prf4cd4zvacj9ln8aiwqy14vr-markdownlint-cli2-0.24.0",
+              "path": "/nix/store/q5v7k339rp94c9m2xvkqlpnzmqym5ab4-markdownlint-cli2-0.24.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/lyz5q03prf4cd4zvacj9ln8aiwqy14vr-markdownlint-cli2-0.24.0"
+          "store_path": "/nix/store/q5v7k339rp94c9m2xvkqlpnzmqym5ab4-markdownlint-cli2-0.24.2"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/kp3wv3jcf874aka9xwskxb99g3nswg84-markdownlint-cli2-0.24.0",
+              "path": "/nix/store/ipy7qdyn4661v7apqx2kxjqyd54fyrkw-markdownlint-cli2-0.24.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/kp3wv3jcf874aka9xwskxb99g3nswg84-markdownlint-cli2-0.24.0"
+          "store_path": "/nix/store/ipy7qdyn4661v7apqx2kxjqyd54fyrkw-markdownlint-cli2-0.24.2"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/f138wqlgqkz21r83g7d0yzc8ahf1b9j1-markdownlint-cli2-0.24.0",
+              "path": "/nix/store/8nxrs708ws5zfd3133knva8lmxhhwl88-markdownlint-cli2-0.24.2",
               "default": true
             }
           ],
-          "store_path": "/nix/store/f138wqlgqkz21r83g7d0yzc8ahf1b9j1-markdownlint-cli2-0.24.0"
+          "store_path": "/nix/store/8nxrs708ws5zfd3133knva8lmxhhwl88-markdownlint-cli2-0.24.2"
         }
       }
     }
