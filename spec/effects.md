@@ -225,6 +225,8 @@ An abortable marked call carries its `?` or `??` handler on the marked expressio
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-comptime-expression-writes-nothing-its-arguments-included) — "A `comptime` expression writes nothing, its arguments included".
 
+> **Story:** [`stories/effects.md`](../stories/effects.md#a-comptime-calls-locals-hold-value-types-or-capabilities-never-a-binder) — "A `comptime` call's locals hold value types or capabilities, never a binder".
+
 ---
 
 ## 6. Capability Wiring and Explicit State Flow
