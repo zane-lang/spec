@@ -194,9 +194,9 @@ built Time = comptime Time.now(clock);                    // the build's time
 notes String = comptime readNotes(files, String(built));  // String(built) is evaluated at compile time with the call
 ```
 
-A local an argument depends on **MUST** hold a value type or a capability. A value type's value is fixed by the statements that bind and assign the local, so they are evaluated at compile time with the marked call. An object of a reference type can change through another reference that never names the local. A capability stands for its counterpart on the machine that runs the build.
+A local an argument depends on **MUST** hold a value type or a capability. The statements that bind and assign a value-type local fix its value, so the compiler evaluates them at compile time with the marked call. An object of a reference type can change through another reference that never names the local. A capability stands for its counterpart on the machine that runs the build.
 
-An argument **MUST NOT** depend on the binder of a `match` arm or an abort handler around the marked call. Only the run of that `match` or that handled call fixes the binder's value. A marked call that needs the value marks a call that holds the whole `match` instead.
+An argument **MUST NOT** depend on the binder of a `match` arm or an abort handler around the marked call. Only the run of that `match` or that handled call fixes the binder's value. A program that needs the value marks a call that holds the whole `match` instead.
 
 ```zane
 limit Int(4);
