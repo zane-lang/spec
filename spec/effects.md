@@ -194,6 +194,25 @@ built Time = comptime Time.now(clock);                    // the build's time
 notes String = comptime readNotes(files, String(built));  // String(built) is evaluated at compile time with the call
 ```
 
+A local an argument depends on **MUST** hold a value type or a capability. A value type's value is fixed by the statements that bind and assign the local, so they are evaluated at compile time with the marked call. An object of a reference type can change through another reference that never names the local. A capability stands for its counterpart on the machine that runs the build.
+
+An argument **MUST NOT** depend on the binder of a `match` arm or an abort handler around the marked call. Only the run of that `match` or that handled call fixes the binder's value. A marked call that needs the value marks a call that holds the whole `match` instead.
+
+```zane
+limit Int(4);
+grid Int = comptime cells(limit);             // limit is computed at compile time with the call
+
+cache ^Cache = Cache();
+hits Int = comptime count(cache);             // compile error: cache holds a reference type
+
+shape Shape = Shape.dot(Vec(3, 4));
+area Int = match (shape) {
+    d dot => comptime measure(d);             // compile error: d is an arm's binder
+    c circle => 0;
+};
+sized Int = comptime measureShape(shape);     // measureShape holds the whole match
+```
+
 An abortable marked call carries its `?` or `??` handler on the marked expression, like any abortable call ([`error-handling.md`](error-handling.md) §3.1). The handler is evaluated at compile time with the call, under the same rules, so the whole expression is one constant.
 
 > **See also:** [`syntax.md`](syntax.md) §4.10 for the `comptime` forms.
@@ -312,6 +331,6 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Root package and exported lambdas | Any verb may write the program's console and runtime and the foreign capabilities their foreign variables give |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
-| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, and computations §5.3 permits |
+| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
 | Capabilities | Reachable only as objects passed or stored; they originate in the root package and in exported lambdas, from `@program$` and their foreign variables |
 | Program arguments | Read through the runtime's `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
