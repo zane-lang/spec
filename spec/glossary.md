@@ -338,7 +338,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.41 move-source
 
-- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, or a `#variant` case form. A settled owner is never one.
+- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, or a `#variant` case form. A settled owner is never one, and neither is a `^T` result whose `T` is filled with an `&` type, which is an `&` value.
 - **Why this name:** It names the *source* end of a move, which is where the restriction lives: the rule is about what an expression is entitled to give up, not about where the value lands.
 - **Canonical home:** [`lifetimes.md`](lifetimes.md) §1.2
 

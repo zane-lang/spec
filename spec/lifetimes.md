@@ -68,7 +68,7 @@ A move-source must denote a **roaming value the expression is entitled to consum
 
 - a **roaming owner symbol**: a local declared `^T`, or a `^T` parameter, named directly by an identifier expression
 - a **field of a roaming root**, reached from such a symbol by field steps ([`memory.md`](memory.md) §2.8.1)
-- a **verb result** of type `^T`: a value returned by a verb (function, method, operator, constructor, or lambda) that hands back a roaming owner. It has no source owner; its source scope is the producing expression, which is always nested within or equal to the destination's scope. A constructor's result is one.
+- a **verb result** of type `^T`: a value returned by a verb (function, method, operator, constructor, or lambda) that hands back a roaming owner. A `^T` result whose `T` is filled with an `&` type is an `&` value instead (§1.7), and is not a move-source. It has no source owner; its source scope is the producing expression, which is always nested within or equal to the destination's scope. A constructor's result is one.
 - a **`#variant` case form**: `Variant.case(payload)` where `Variant` is a **reference** sum type (see [`adt.md`](adt.md) §3.2). It is built-in syntax rather than a verb, but it produces a fresh value nothing owns yet, and it is a move-source on the same terms. A *value* `variant` case form is not one, and does not need to be: a value sum is copied rather than owned ([`memory.md`](memory.md) §2.3).
 
 A verb result and a case form produce a fresh value that no symbol, field, or container owns yet. Moving it transfers ownership of that temporary straight into the destination. This is what lets a recursive structure be written as one nested expression: each boxed owning member takes the node built for it in place (see [`adt.md`](adt.md) §4).
@@ -76,7 +76,7 @@ A verb result and a case form produce a fresh value that no symbol, field, or co
 The following are **not** move-sources:
 
 - a **settled** owner — a bare reference-type symbol, or a field of a settled root ([`memory.md`](memory.md) §2.1)
-- an `&` value, including a verb that returns `&T`
+- an `&` value, including a verb that returns `&T`, or `^T` with `T` filled with an `&` type
 - a borrow parameter or the subject `this` ([`memory.md`](memory.md) §2.9)
 - a container element access such as `cars[1]`, or a variant case payload
 
@@ -492,7 +492,7 @@ An `&` is never optional and is never tested for emptiness; the runtime exposes 
 | Scope | A symbol's scope is its declaring block; a field or element reached by owning steps takes its root symbol's; a `^T` parameter's is the body's top block; `this`, an `&T` parameter, and a constructor's `init{ }` have none in the body and stand for a path in the caller's frame. A path stepping *through* an `&` has left its root's tree, has no scope, and may be read but never stored into. A block outlives every block nested in it |
 | `&` return | Returned or aborted `&T` must be rooted in an `&T` parameter or a package constant; a local, a `^T` parameter, and a borrow, `this` included, are not roots; a `^T` result filled with an `&` type names every owner the call's subject and arguments name, and the call site compares them |
 | Reference assignment | Copies an existing `&T` value, or mints from a settled reference source ([`memory.md`](memory.md) §2.8): a bare settled symbol, or a path from a settled root or an `&T` parameter through struct fields and `ArrayRef` elements only |
-| Move-source | A roaming owner symbol (local or `^T` parameter), a field of a roaming root, a `^T` verb result, or a `#variant` case form; not a settled owner, an `&`, a borrow, a container element, or a case payload |
+| Move-source | A roaming owner symbol (local or `^T` parameter), a field of a roaming root, a `^T` verb result whose `T` is not an `&` type, or a `#variant` case form; not a settled owner, an `&`, a borrow, a container element, or a case payload |
 | Move declaration-block restriction | A roaming owner symbol may only be moved in the exact lexical block where it was declared; `^T` parameters may be moved at the body top level |
 | Move destination scope | Needs no comparison of its own: nothing references a moved owner, and a symbol moves only in its declaration block |
 | Carried reference | A value carries every `&` reachable from its **declared** type along owning edges — for a `#variant`, across every case — stopping at each `&` rather than continuing through it; the declared type determines whether to look, and the value's construction determines what is named. Each keeps its scope and is compared at every store of the value |
