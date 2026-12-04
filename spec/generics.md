@@ -473,7 +473,7 @@ arr Array([Int(1), Int(2), Int(3)]);        // T = Int and n = 3 inferred from t
 
 The value-parameter type `@concepts$Array<T Type, n @concepts$Int>` introduces `T` and `n` inline and lets the compiler read both from the literal's element type and length. The parameter names the **concept** type an array literal actually carries ([`syntax.md`](syntax.md) §2.9), which is what lets the constructor accept the literal directly and lower it. Declaring the parameter as `Array<T, n>` instead would demand a conversion into the very type being constructed; no implicit constructor is involved here, and §4.3's no-chaining rule is never engaged.
 
-A constructor that also takes the element type as an explicit parameter accepts a literal of bare literals. The `T Type` argument fixes `T`, so each element of the literal converts to it ([`types.md`](types.md) §4.2), and `n` is still read off the literal's length:
+A constructor that also takes the element type as an explicit parameter accepts a literal of bare literals. The `T Type` argument fixes `T`, so each element of the literal converts to it ([`types.md`](types.md) §4.2), and the compiler still reads `n` off the literal's length:
 
 ```zane
 Array<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) {
