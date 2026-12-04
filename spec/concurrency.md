@@ -346,7 +346,7 @@ A step is designed never to wait: it reads only values that already exist, and t
 
 ### 6.4 An element may reference constants
 
-An element is a value type, or a reference type every `&` of which, however deep, names a **constant**: a package constant ([`packages.md`](packages.md) §5.1) or a capability. This rule is an exception to §4.2 that keeps the guarantee §4.2 provides, for two reasons. The pool alone owns the element, so no other path reaches the element. And no `&` in the element reaches program state that anything writes: a package constant is immutable, and a capability holds no state of the program. A call through a capability changes only capability-backed state, which §4.5 orders. A capability that the element got from a writable source may be written through the element, as [`effects.md`](effects.md) §6.2 permits; a capability that the element got from a read-only source stays read-only.
+An element is a value type, or a reference type every `&` of which, however deep, names a **constant**: a package constant ([`packages.md`](packages.md) §5.1) or a capability. This rule is an exception to §4.2 that keeps the guarantee §4.2 provides, for two reasons. The pool alone owns the element, so no other path reaches the element. And no `&` in the element reaches program state that anything writes: a package constant is immutable, and a capability holds no state of the program ([`effects.md`](effects.md) §2.2). A call through a capability changes only capability-backed state, which §4.5 orders. A capability that the element got from a writable source may be written through the element, as [`effects.md`](effects.md) §6.2 permits; a capability that the element got from a read-only source stays read-only.
 
 ```zane
 type Session = #struct {

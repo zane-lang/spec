@@ -31,7 +31,13 @@ A side effect is any observable interaction beyond returning a value, including:
 
 ### 2.2 Capability
 
-A capability is an object whose methods model access to external state, such as a filesystem, logger, socket, clock, or random source.
+A **capability** is an instance of `@runtime$Console`, of `@runtime$Runtime`, or of a foreign capability ([`ffi.md`](ffi.md) §5.1), which a package offers for a filesystem, a socket, a clock, or a random source. No other type is a capability. An object that stores one is not a capability itself, and neither is an outside handle a capability makes ([`ffi.md`](ffi.md) §5.3).
+
+A capability stands for one thing outside the program: the terminal, the runtime's configuration, a C global. It holds no state of the program. The state its methods read and write is **capability-backed state**, and [`concurrency.md`](concurrency.md) §4.5 orders every access to that state. A capability's identity is fixed where it is created: no expression constructs one, since the console and the runtime exist from the program's start (§6.6) and a foreign capability is made only by a foreign variable ([`ffi.md`](ffi.md) §4.1).
+
+Every capability type is a reference type, so a capability is shared by reference or borrow and never copied, and a reference derived from a read-only binding stays read-only wherever it goes (§4.4).
+
+> **Story:** [`stories/effects.md`](../stories/effects.md#capabilities-stay-reference-types-and-get-a-definition) — "Capabilities stay reference types, and get a definition".
 
 ### 2.3 `mut`
 
@@ -194,7 +200,7 @@ built Time = comptime Time.now(clock);                    // the build's time
 notes String = comptime readNotes(files, String(built));  // String(built) is evaluated at compile time with the call
 ```
 
-A local an argument depends on **MUST** hold a value type or a capability. The statements that bind and assign a value-type local fix its value, so the compiler evaluates them at compile time with the marked call. An object of a reference type can change through another reference that never names the local. A capability stands for its counterpart on the machine that runs the build.
+A local an argument depends on **MUST** hold a value type or a capability (§2.2). The statements that bind and assign a value-type local fix its value, so the compiler evaluates them at compile time with the marked call. An object of a reference type can change through another reference that never names the local. A capability holds no state of the program, so no write the program makes changes what it stands for, and inside the marked call it stands for its counterpart on the machine that runs the build.
 
 An argument **MUST NOT** depend on the binder of a `match` arm or an abort handler around the marked call. Only the run of that `match` or that handled call fixes the binder's value. A program that needs the value marks a call that holds the whole `match` instead.
 
@@ -334,5 +340,5 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
 | `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
-| Capabilities | Reachable only as objects passed or stored; they originate in the root package and in exported lambdas, from `@program$` and their foreign variables |
+| Capabilities | The console, the runtime, and foreign capabilities, which hold no state of the program; reference types, reachable only as objects passed or stored; they originate in the root package and in exported lambdas, from `@program$` and their foreign variables |
 | Program arguments | Read through the runtime's `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
