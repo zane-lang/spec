@@ -427,11 +427,12 @@ vec Vector(Int(2), Int(3));  // legal: each argument is a concrete Int
 vec Vector(2, 3);            // ILLEGAL: literals cannot drive inference of T
 ```
 
-A **container literal** is the case where the concept type does carry concrete parameters. A `[ ]` literal's `@concepts$Array<T, n>` (see [`syntax.md`](syntax.md) §2.9) fixes an element type and a length, and §6.1 reads both from it; a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) fixes a key type and a value type on the same terms. The wrap is therefore required of the **entries** — a map literal's keys and values alike — rather than of the bracket. The map literal below stands on its own; §8.7 gives how a verb reads one:
+A **container literal** is the case where the concept type does carry concrete parameters. A `[ ]` literal's `@concepts$Array<T, n>` (see [`syntax.md`](syntax.md) §2.9) fixes an element type and a length, and §6.1 reads both from it; a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) fixes a key type and a value type on the same terms. Where the entries are to drive inference, the wrap is therefore required of the **entries** — a map literal's keys and values alike — rather than of the bracket. Where another argument fixes `T`, as `Int` does in the third line below, bare elements convert to it instead ([`types.md`](types.md) §4.2). The map literal below stands on its own; §8.7 gives how a verb reads one:
 
 ```zane
 arr Array([Int(1), Int(2), Int(3)]);         // legal: elements are concrete, so T = Int and n = 3
 arr Array([1, 2, 3]);                        // ILLEGAL: bare elements fix no T, as in Vector(2, 3)
+arr Array([1, 2, 3], Int);                   // legal: Int is passed, and each element converts to it
 
 {String("k"), Int(1);}                       // entries are concrete, so K = String and V = Int
 {"k", 1;}                                    // bare entries fix neither K nor V, so this drives no inference
@@ -471,6 +472,20 @@ arr Array([Int(1), Int(2), Int(3)]);        // T = Int and n = 3 inferred from t
 ```
 
 The value-parameter type `@concepts$Array<T Type, n @concepts$Int>` introduces `T` and `n` inline and lets the compiler read both from the literal's element type and length. The parameter names the **concept** type an array literal actually carries ([`syntax.md`](syntax.md) §2.9), which is what lets the constructor accept the literal directly and lower it. Declaring the parameter as `Array<T, n>` instead would demand a conversion into the very type being constructed; no implicit constructor is involved here, and §4.3's no-chaining rule is never engaged.
+
+A constructor that also takes the element type as an explicit parameter accepts a literal of bare literals. The `T Type` argument fixes `T`, so each element of the literal converts to it ([`types.md`](types.md) §4.2), and the compiler still reads `n` off the literal's length:
+
+```zane
+Array<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) {
+    // T passed, n inferred from the literal
+}
+
+arr Array([1, 2, 3, 10], Int);              // T = Int passed, n = 4 inferred, each element converted
+```
+
+`core` declares this constructor for `Array`, `ArrayRef`, `List`, and `ListRef`.
+
+> **Story:** [`stories/generics.md`](../stories/generics.md#an-array-literals-bare-elements-convert-where-its-element-type-is-fixed) — "An array literal's bare elements convert where its element type is fixed".
 
 ### 6.2 Explicit type and size
 
@@ -736,7 +751,7 @@ The following are intentionally not specified in this version:
 | Type-parameter subject | `this S Type` introduces `S` as the subject's whole type, so the method applies to a subject of any type; the subject is a veiled value; lookup reaches it through the spelling the file has for its package |
 | Veiled value | A value whose type is a type parameter; a generic body holds it, calls methods, functions, operators and constructors on it, and reads its subscripts; a field read, enum map read, enum member named without a call (`T.red`), `match`, or call as a function value on it is an error where the body writes it; `T.name(...)` is always a named-constructor call; a missing verb is reported at the type's origin |
 | Explicit parameter | Declared as a `Type`/`@concepts$Int` value parameter in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`) |
-| Concept-typed literal | Must be wrapped in its destination type before driving inference |
+| Concept-typed literal | Must be wrapped in its destination type before driving inference; an array literal of bare literals converts element by element where a parameter or a `T Type` argument fixes its element type, as in `Array([1, 2, 3, 10], Int)` |
 | Wrong-kind type argument | A type that cannot fill the slot its parameter reaches, such as a reference type in a value mould's field, is reported at its origin: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array<T, n>` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef<T, n>` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which borrows each element and so copies values and `&` values, by `ArrayRef.roaming`, which takes owners, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `core` declares `ArrayRef` over it |

@@ -740,6 +740,20 @@ A coercion site is a position that passes a value into a contract whose destinat
 - Named field entries of a field-constructor call `Type{ field = expr; }`
 - Entries of an enum-map declaration ([`adt.md`](adt.md) §6)
 - String interpolation sites `\%var`, whose destination is `@primitives$String` (§2.8)
+- Elements of an array literal passed at one of the sites above to a parameter whose element type is fixed
+
+An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array<T, n>` and either the signature or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A bare element never fixes `T` itself, since bare literals fix no type ([`generics.md`](generics.md) §5.4). A parameter whose own elements are literals, such as `values @concepts$Array<@concepts$Int, n @concepts$Int>`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type:
+
+```zane
+Int total(values @concepts$Array<Int, n @concepts$Int>) { ... }
+Int forward(values @concepts$Array<@concepts$Int, n @concepts$Int>) => total(values);
+
+total([1, 2, 3]);       // each element converts to Int
+forward([1, 2, 3]);     // the literal passes on, and converts at total
+Array([1, 2, 3], Int);  // the Type argument fixes T, and each element converts to Int
+```
+
+> **Story:** [`stories/generics.md`](../stories/generics.md#an-array-literals-bare-elements-convert-where-its-element-type-is-fixed) — "An array literal's bare elements convert where its element type is fixed".
 
 Anonymous and named positional constructors use their declared parameter types identically, so `Type(...)` and `Type.name(...)` arguments receive the same implicit conversions. A field-constructor call entry fills the constructor's declared slot in the same way, and an enum-map entry fills the slot its declaration's header declares. Control flow needs no entry of its own: branching and repetition are ordinary calls ([`control-flow.md`](control-flow.md) §3) and a program calls the intrinsics beneath them like functions or methods, so the argument entries above already cover their conditions, bounds, and event sources.
 
@@ -919,7 +933,7 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Constructor | Package-scope verb named after the type, declarable on every mould; the written type name is the return type; no `this`; a `struct` constructor returns an `init{...}`, an `enum` constructor a member, a `variant` constructor a case |
 | Named constructor | `Type.name(...)`; yields the base type; never `implicit`; its name differs from every member and case of its type |
 | Field constructor | Declared only on a `struct` or `#struct`; declares field parameters directly, may assign default values, and may use `init{field;}` shorthand |
-| Implicit constructor | Single-parameter constructor marked `implicit`; inserted at callable arguments, named field-constructor entries, enum-map entries, and string interpolation sites — never at declarations, assignments, stores, `return`, the `init{field = value;}` inside a constructor body, or operator operands; no field-constructor form; source type must be a value type or compiler concept; destination may be a value type, a reference type, or a storage primitive; orphan rule applies |
+| Implicit constructor | Single-parameter constructor marked `implicit`; inserted at callable arguments, named field-constructor entries, enum-map entries, string interpolation sites, and the elements of an array literal passed where its element type is fixed — never at declarations, assignments, stores, `return`, the `init{field = value;}` inside a constructor body, or operator operands; no field-constructor form; source type must be a value type or compiler concept; destination may be a value type, a reference type, or a storage primitive; orphan rule applies |
 | `&` constructor parameter | Caller must supply an allowed `&` source; callee may store into `&` fields |
 | `^T` constructor parameter | Takes a roaming owner or a temporary; callee moves it into an owning field |
 | Plain `T` constructor parameter | A borrow: read only, never stored; a value-type parameter is always one |

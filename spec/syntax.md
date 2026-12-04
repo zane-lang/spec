@@ -310,7 +310,7 @@ Every intrinsic namespace except `@program$` is reachable from every package wit
 @concepts$Map<K, V>
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. Concept types may appear in parameter positions but **MUST NOT** be used as storage types such as local variables, fields, or nested storage positions. Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. Concept types may appear in parameter positions but **MUST NOT** be used as storage types such as local variables, fields, or nested storage positions. A parameter's own `@concepts$Array` may hold a leaf concept as its element type, `values @concepts$Array<@concepts$Int, n @concepts$Int>`, since that is the type an array literal of bare literals carries (§2.9) and no program stores the literal's elements. Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
 The **leaf** concept types — `Type`, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array<T, n>` and `@concepts$Map<K, V>` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 
@@ -330,12 +330,13 @@ A number or string literal becomes storage through a storage primitive's constru
 
 ### 2.9 Array literals
 
-An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array<T, n>`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** already have type `T`; there is no search for a common type across elements that differ. The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
+An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array<T, n>`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** have the one type `T`; there is no search for a common type across elements that differ. Elements that are bare literals give `T` their concept type, so `[1, 2]` carries `@concepts$Array<@concepts$Int, 2>`; such a literal fixes no element type, and its elements convert one by one where an argument's parameter fixes the element type ([`types.md`](types.md) §4.2). The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
 
 A literal with no elements fixes no `T`, so an array literal **MUST** hold at least one element. An empty collection is built by naming its type, which supplies the element type the literal cannot:
 
 ```zane
 nums Array([Int(1), Int(2), Int(3)]);  // legal: T and n read from the literal
+ints Array([1, 2, 3], Int);            // legal: T is named, and each element converts to it
 empty Array(Int, 0);                   // legal: the type is named, not inferred
 empty [];                              // ILLEGAL: an empty literal fixes no element type
 ```
