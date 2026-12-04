@@ -33,7 +33,7 @@ A side effect is any observable interaction beyond returning a value, including:
 
 A **capability** is an instance of `@runtime$Console`, of `@runtime$Runtime`, or of a foreign capability ([`ffi.md`](ffi.md) §5.1), which a package offers for a filesystem, a socket, a clock, or a random source. No other type is a capability. An object that stores one is not a capability itself, and neither is an outside handle a capability makes ([`ffi.md`](ffi.md) §5.3).
 
-A capability stands for a single external resource: the terminal, the runtime's configuration, a C global. It holds no state of the program. The state its methods read and write is **capability-backed state**, and [`concurrency.md`](concurrency.md) §4.5 orders every access to that state. A capability's identity is fixed where it is created: no expression constructs one, since the console and the runtime exist from the program's start (§6.6) and a foreign capability is made only by a foreign variable ([`ffi.md`](ffi.md) §4.1).
+A capability stands for a single external resource: the terminal, the runtime's configuration, a C global. It holds no state of the program. The state its methods read and write is **capability-backed state**, and [`concurrency.md`](concurrency.md) §4.5 orders every access to that state. A capability's identity is fixed where it is created: no expression constructs one, since the console and the runtime exist from the program's start (§6.6) and only a foreign variable makes a foreign capability ([`ffi.md`](ffi.md) §4.1).
 
 Every capability type is a reference type, so a capability is shared by reference or borrow and never copied, and a reference derived from a read-only binding stays read-only wherever it goes (§4.4).
 
