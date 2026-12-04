@@ -269,6 +269,7 @@ A **verb** — a function, method, or constructor — has no `<>` header. It int
 @math$name
 @controlflow$name
 @runtime$name
+@filesystem$name
 @program$name
 ```
 
@@ -279,8 +280,9 @@ An **intrinsic** is anything reached through `@`: a type, operation, or instance
 - `@operators$` holds the **machine operations**: the arithmetic, comparisons, Boolean connectives, and string join on storage primitives that a package writes its operators over ([`operators.md`](operators.md) §2.6).
 - `@math$` holds the **math functions** on scalar primitives: bit operations, square root, rounding, trigonometry, and the rest ([`math.md`](math.md) §2).
 - `@controlflow$` holds the **control-flow intrinsics**, the operations that branch, repeat, and exit (§5.1).
-- `@runtime$` holds the **runtime types** `@runtime$Console`, `@runtime$Runtime`, and `@runtime$Files` and their methods ([`effects.md`](effects.md) §6.6, §6.7).
-- `@program$` holds the running program's own instances of those types, `@program$console`, `@program$runtime`, and `@program$files`.
+- `@runtime$` holds the **runtime types** `@runtime$Console` and `@runtime$Runtime` and their methods ([`effects.md`](effects.md) §6.6).
+- `@filesystem$` holds the **filesystem type** `@filesystem$Filesystem` and its methods ([`effects.md`](effects.md) §6.7).
+- `@program$` holds the running program's own instances of those types, `@program$console`, `@program$runtime`, and `@program$filesystem`.
 
 An intrinsic operation has one signature, with five exceptions, each an overload set told apart by its argument types like any other ([`functions.md`](functions.md) §4.1):
 
