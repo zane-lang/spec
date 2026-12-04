@@ -336,7 +336,7 @@ A literal with no elements fixes no `T`, so an array literal **MUST** hold at le
 
 ```zane
 nums Array([Int(1), Int(2), Int(3)]);  // legal: T and n read from the literal
-nums Array([1, 2, 3], Int);            // legal: T is named, and each element converts to it
+ints Array([1, 2, 3], Int);            // legal: T is named, and each element converts to it
 empty Array(Int, 0);                   // legal: the type is named, not inferred
 empty [];                              // ILLEGAL: an empty literal fixes no element type
 ```
