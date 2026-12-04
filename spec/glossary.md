@@ -95,7 +95,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 ### 2.13 capability / capability-backed state
 
 - **Meaning:** A **capability** is an instance of `@runtime$Console`, of `@runtime$Runtime`, or of a foreign capability, and of no other type. It is a reference type that stands for a single external resource and holds no state of the program; what its methods read and write is **capability-backed state**. An object that stores one is not a capability.
-- **Why this name:** The object is the program's capability to reach that external resource: code without it cannot touch the resource's state, except by destroying an outside handle it owns, which may change that state.
+- **Why this name:** The object is the program's capability to reach that external resource: code without it cannot touch the resource's state, except by destroying or overwriting an outside handle it owns, which may change that state.
 - **Canonical home:** [`effects.md`](effects.md) §2.2
 
 ---
