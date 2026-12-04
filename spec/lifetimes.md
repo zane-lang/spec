@@ -218,7 +218,7 @@ A `^T` result whose `T` is filled with an `&` type is also an `&T` ([`memory.md`
 
 This rule governs a return that **is** an `&T`. A return that *carries* one — an owning value with an `&` reachable inside it — is the same store, and §1.1 compares the scope of the carried reference's owner on the same reasoning.
 
-An `abort` is a store into the call-site scope exactly as a `return` is: its value lands in the caller's handler rather than in the caller's result ([`error-handling.md`](error-handling.md) §3). So an aborted `&T` is held to the same roots, and so is a reference carried by an aborted value:
+An `abort` is a store into the call-site scope exactly as a `return` is: its value lands in the caller's handler rather than in the caller's result ([`error-handling.md`](error-handling.md) §3). So an aborted `&T` is held to the same roots, and so is a reference carried by an aborted value. An aborted `^T` whose `T` is filled with an `&` type names the owners the call's subject and arguments name, as such a result does:
 
 ```zane
 Int?&Node refused() {
@@ -490,7 +490,7 @@ An `&` is never optional and is never tested for emptiness; the runtime exposes 
 |---|---|
 | Store | Legal only when every owner the stored value names — its own, and every owner reached through a reference it carries — has a scope that outlives the destination's scope; an assignment, a move, a return, an abort, and an argument are all stores |
 | Scope | A symbol's scope is its declaring block; a field or element reached by owning steps takes its root symbol's; a `^T` parameter's is the body's top block; `this`, an `&T` parameter, and a constructor's `init{ }` have none in the body and stand for a path in the caller's frame. A path stepping *through* an `&` has left its root's tree, has no scope, and may be read but never stored into. A block outlives every block nested in it |
-| `&` return | Returned or aborted `&T` must be rooted in an `&T` parameter or a package constant; a local, a `^T` parameter, and a borrow, `this` included, are not roots; a `^T` result filled with an `&` type names every owner the call's arguments name, and the call site compares them |
+| `&` return | Returned or aborted `&T` must be rooted in an `&T` parameter or a package constant; a local, a `^T` parameter, and a borrow, `this` included, are not roots; a `^T` result filled with an `&` type names every owner the call's subject and arguments name, and the call site compares them |
 | Reference assignment | Copies an existing `&T` value, or mints from a settled reference source ([`memory.md`](memory.md) §2.8): a bare settled symbol, or a path from a settled root or an `&T` parameter through struct fields and `ArrayRef` elements only |
 | Move-source | A roaming owner symbol (local or `^T` parameter), a field of a roaming root, a `^T` verb result, or a `#variant` case form; not a settled owner, an `&`, a borrow, a container element, or a case payload |
 | Move declaration-block restriction | A roaming owner symbol may only be moved in the exact lexical block where it was declared; `^T` parameters may be moved at the body top level |
