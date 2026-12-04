@@ -57,7 +57,7 @@ A verb's signature shows what it may write. There are three kinds:
 
 Every verb may also write storage it owns itself, which its caller never sees. Whatever a verb calls stays within the same bound: a callee writes only through its own `this`, and the caller supplies that `this` with a `!` call on a place the caller may itself write (§4). So the kind of verb bounds everything the call can write, however deep the calls go.
 
-The root package is one exception: any verb there may write the program's console and runtime (§6.6) and the foreign capabilities its foreign variables give ([`ffi.md`](ffi.md) §5.1). An exported lambda is the other: it has the same rights in whatever package declares it, because a host calls it as the system calls `main` ([`packages.md`](packages.md) §8.4).
+The root package is one exception: any verb there may write the program's console, runtime, and files (§6.6, §6.7) and the foreign capabilities its foreign variables give ([`ffi.md`](ffi.md) §5.1). An exported lambda is the other: it has the same rights in whatever package declares it, because a host calls it as the system calls `main` ([`packages.md`](packages.md) §8.4).
 
 Any verb may read capability-backed state through a `:` call on a capability it reaches. A read is not a write, so it does not change what the verb may write. It matters only for ordering against concurrent writes ([`concurrency.md`](concurrency.md) §4.5) and for what the compiler may evaluate ahead of time (§5.3).
 
@@ -158,7 +158,7 @@ notes String = comptime readNotes(files, "notes.txt");
 
 `comptime` marks a function or method call, as `spawn` does, and may stand wherever an expression may, a package constant's value included. A call to a verb that declares a `@concepts$Block` parameter **MUST NOT** be marked. Every call the marked call makes is evaluated at compile time with it, and none needs a marker of its own. The evaluation runs to completion: the compiler may give up on a computation under §5.3, but not on a marked one, so a marked call that does not terminate is a build that does not terminate.
 
-A marked call may read capability-backed state. Inside the marked call, a capability stands for its counterpart on the machine that runs the build. A read through such a capability reads that machine's state, and the runtime's `arguments` gives the arguments the build was started with (§6.6). Such a read is not a side effect of the program (§2.1). The call's result reflects what the reads return in the current build; the compiler never reuses a result from an earlier build. A marked call that reaches a foreign function the build has no body for, which the compiler cannot run ([`ffi.md`](ffi.md) §5.4), is a compile-time error.
+A marked call may read capability-backed state. Inside the marked call, a capability stands for its counterpart on the machine that runs the build. A read through such a capability reads that machine's state, the runtime's `arguments` gives the arguments the build was started with (§6.6), and a read of the program's files reads that machine's files (§6.7). Such a read is not a side effect of the program (§2.1). The call's result reflects what the reads return in the current build; the compiler never reuses a result from an earlier build. A marked call that reaches a foreign function the build has no body for, which the compiler cannot run ([`ffi.md`](ffi.md) §5.4), is a compile-time error.
 
 The result **MUST** be a value type, so no reference, capability, or handle crosses into the program ([`memory.md`](memory.md) §2.10). A marked `!` call is a compile-time error, since its subject is run-time storage. Inside the call, writes to its own locals and to the values it creates are unrestricted.
 
@@ -233,7 +233,7 @@ An abortable marked call carries its `?` or `??` handler on the marked expressio
 
 ### 6.1 Capabilities must be passed or stored explicitly
 
-There is no ambient global I/O capability. Code can reach external state only through capability objects it receives or holds. A capability received as a parameter can be read (§4.1). Writing one takes a `mut` method whose `this` reaches it. Capabilities come from two places, both reached only by the root package and by exported lambdas ([`packages.md`](packages.md) §8.4): `@program$` (§6.6) and foreign variables ([`ffi.md`](ffi.md) §5.1). Everything else receives them from there.
+There is no ambient global I/O capability. Code can reach external state only through capability objects it receives or holds. A capability received as a parameter can be read (§4.1). Writing one takes a `mut` method whose `this` reaches it. Capabilities come from two places, both reached only by the root package and by exported lambdas ([`packages.md`](packages.md) §8.4): `@program$` (§6.6, §6.7) and foreign variables ([`ffi.md`](ffi.md) §5.1). Everything else receives them from there.
 
 ### 6.2 Constructor injection is ordinary capability wiring
 
@@ -286,6 +286,42 @@ Writing to the console and changing the runtime's configuration are writes to ca
 > **Story:** [`stories/effects.md`](../stories/effects.md#the-console-moves-into-core) — "The console moves into `core`".
 > **Story:** [`stories/effects.md`](../stories/effects.md#arguments-becomes-the-first-read-of-capability-backed-state) — "`arguments` becomes the first read of capability-backed state".
 
+### 6.7 The program's files
+
+The program's files are a third capability on the same footing as the console and the runtime (§6.6). Its type, `@runtime$Files`, is a reference type that cannot be constructed, and its one instance is `@program$files`, reached only from the root package and exported lambdas. `core` wraps it in its own `Files`, whose methods take `String` and abort with a `FileError`:
+
+```zane
+files Files(@program$files);
+files!write("notes.txt", "milk\n") ?? Unit();
+text String = files:read("notes.txt") ?? String("");
+```
+
+Its own methods borrow string primitives. A path is relative to the directory the program was started in unless it is absolute, and `/` separates its parts on every system:
+
+```zane
+@primitives$String?@primitives$I64 readFile(this @runtime$Files, path @primitives$String)
+@primitives$Unit?@primitives$I64 writeFile(this @runtime$Files, path @primitives$String, bytes @primitives$String) mut
+@primitives$Unit?@primitives$I64 appendFile(this @runtime$Files, path @primitives$String, bytes @primitives$String) mut
+@primitives$Unit?@primitives$I64 removeFile(this @runtime$Files, path @primitives$String) mut
+@primitives$Unit?@primitives$I64 makeDirectory(this @runtime$Files, path @primitives$String) mut
+@primitives$Unit?@primitives$I64 removeDirectory(this @runtime$Files, path @primitives$String) mut
+@primitives$List<@primitives$String>?@primitives$I64 listDirectory(this @runtime$Files, path @primitives$String)
+@primitives$Unit?@primitives$I64 rename(this @runtime$Files, from @primitives$String, to @primitives$String) mut
+@primitives$I64 fileKind(this @runtime$Files, path @primitives$String)
+```
+
+- **`readFile`** gives the file's bytes unchanged.
+- **`writeFile`** makes the file hold `bytes`, and **`appendFile`** adds `bytes` at its end; each makes the file when it does not exist.
+- **`removeFile`** removes a file, and **`removeDirectory`** an empty directory.
+- **`makeDirectory`** makes an empty directory inside one that exists.
+- **`listDirectory`** gives the names in a directory, without `.` and `..`, sorted bytewise.
+- **`rename`** moves a file or a directory, replacing a file at `to`.
+- **`fileKind`** gives `0` when nothing is at the path, `1` for a file, `2` for a directory, and `3` for anything else.
+
+A failed operation aborts with a code: `1` when nothing is at the path, `2` when the system denies permission, `3` when a file or a directory is already there, `4` when the path names a directory where a file is required or the other way round, `5` when the directory still holds entries, and `6` for any other failure. Where the system passes paths as UTF-16, a path's UTF-8 is converted to it.
+
+The `mut` methods write capability-backed state, which only the root package, an exported lambda, or a `mut` method whose `this` reaches the files may do (§3). `readFile`, `listDirectory`, and `fileKind` read it, so no computation that depends on what they return is evaluated at compile time under §5.3. Inside a call marked `comptime`, they read the files of the machine that runs the build, from the directory the build was started in (§5.6), and a write is a compile-time error.
+
 ---
 
 ## 7. Constructors, Allocation, and Abortability
@@ -330,9 +366,10 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Method without `mut`, function | Write nothing their caller can see |
 | Read-only binding | Every parameter other than a `mut` method's `this`; accepts neither an assignment nor a `!` call |
 | Derived reference | A reference derived from a read-only binding stays read-only wherever it goes; a `!` call whose subject reaches one is an error |
-| Root package and exported lambdas | Any verb may write the program's console and runtime and the foreign capabilities their foreign variables give |
+| Root package and exported lambdas | Any verb may write the program's console, runtime, and files and the foreign capabilities their foreign variables give |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
 | `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
 | Capabilities | Reachable only as objects passed or stored; they originate in the root package and in exported lambdas, from `@program$` and their foreign variables |
 | Program arguments | Read through the runtime's `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
+| Program files | `@program$files`, a capability like the console and runtime; `readFile`, `fileKind`, and `listDirectory` are reads of capability-backed state and the `mut` methods are writes; a failed operation aborts with a code; inside a `comptime` call a read reaches the build machine's files and a write is a compile-time error |

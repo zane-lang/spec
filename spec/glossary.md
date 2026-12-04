@@ -396,6 +396,12 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Why this name:** A veiled object is present and whole but its face is hidden; the generic body handles the value without seeing its type, and the caller, who supplies the type, always sees it. The name names the restriction itself, and it borrows no meaning from "opaque", which the spec already uses for a foreign handle's C object.
 - **Canonical home:** [`generics.md`](generics.md) §3.8
 
+### 3.51 hash index
+
+- **Meaning:** `@primitives$HashIndex`, a value type holding the positions of a `List`'s elements by their hash, so `find` gives the position of an equal key without a search. It stores positions, never keys, and each call names the list it indexes. `core`'s `Map` is two lists and one.
+- **Why this name:** It is an index in the database sense, a lookup structure kept beside the data it finds, and *hash* names how it finds; *map* or *table* would suggest it holds the entries itself.
+- **Canonical home:** [`generics.md`](generics.md) §8.7
+
 ---
 
 ## 4. Packages, Operators, and Versioning

@@ -21,7 +21,7 @@ Zane treats a type as a definition that is *executed*. A type definition takes p
 - **`A veiled value is reached through verbs and subscripts`.** A value whose type is a type parameter is a **veiled value**. A generic body may hold one, call verbs on it and read its subscripts, but never reads its fields or otherwise depends on its mould (§3.8).
 - **`<>` describes architecture, `()` constructs values`.** A `<>` type expression is a compile-time description that lives in the type system. A `()` call is a runtime construction that lives in the value system. They are different mechanisms, not two syntaxes for one idea.
 - **`No type arguments at calls`.** A constructor or function is always called by its bare name with `()`. Type and number parameters reach it either inferred from the value arguments (inline-introduced parameters) or passed as ordinary arguments (`Type`/`@concepts$Int` value parameters).
-- **`Four container primitives`.** `@primitives$Array<T, n>` is `n` contiguous elements of type `T` and a value type; `@primitives$ArrayRef<T, n>` has the same layout and is a reference type. `@primitives$List<T>` and `@primitives$ListRef<T>` are their dynamically sized counterparts, a value type and a reference type. `core` declares `Array`, `ArrayRef`, `List`, and `ListRef` over them. Each has a subscript counted from 1, a list grows and shrinks by `push`, `remove`, and `swapRemove`, and a `List` copies, compares, hashes, and sorts ranges of its elements (§8.6).
+- **`Four container primitives`.** `@primitives$Array<T, n>` is `n` contiguous elements of type `T` and a value type; `@primitives$ArrayRef<T, n>` has the same layout and is a reference type. `@primitives$List<T>` and `@primitives$ListRef<T>` are their dynamically sized counterparts, a value type and a reference type. `core` declares `Array`, `ArrayRef`, `List`, and `ListRef` over them. Each has a subscript counted from 1, a list grows and shrinks by `push`, `remove`, and `swapRemove`, and a `List` copies, compares, hashes, and sorts ranges of its elements (§8.6). A `@primitives$HashIndex` finds a key among a list's elements, and `core`'s `Map` is built on one (§8.7).
 
 ---
 
@@ -672,6 +672,31 @@ same @primitives$Bool = row:sameRange(@primitives$I64(1), row, @primitives$I64(2
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-list-primitives-operations-are-specified-and-a-position-outside-a-list-stops-the-program) — "The list primitives' operations are specified, and a position outside a list stops the program".
 
+### 8.7 HashIndex finds a key among a list's elements
+
+`@primitives$HashIndex` is a value-type storage primitive that indexes the elements of a `List` kept beside it: given a key, it finds the position of an equal element in the time a hash table takes, without searching the list. It holds positions, not keys, so the list stays the one place the keys live. `core` declares `Map<K, V>` as a struct of a `List<K>` of keys, a `List<V>` of values, and a `HashIndex` over the keys.
+
+```zane
+@primitives$HashIndex()
+@primitives$I64 find(this @primitives$HashIndex, keys @primitives$List<K Type>, key K)
+@primitives$Unit insertLast(this @primitives$HashIndex, keys @primitives$List<K Type>) mut
+@primitives$Unit removeAt(this @primitives$HashIndex, keys @primitives$List<K Type>, position @primitives$I64) mut
+```
+
+- **`HashIndex()`** builds an index of no positions, which indexes an empty list.
+- **`find`** gives the position of the element of `keys` equal to `key`, counted from 1, or `0` when no indexed element is equal.
+- **`insertLast`** indexes the last element of `keys`, called after a `push` onto it.
+- **`removeAt`** stops indexing `position` and, when `position` is not the last, re-indexes the last element at `position`, called before a `swapRemove(position)` on `keys`. A position outside `keys` stops the program ([`control-flow.md`](control-flow.md) §5.2).
+
+Each call names the list it indexes, and the index is correct only for a list changed through those calls alone, in step with it. With a list changed by any other call, or a different list, a call gives an unspecified position or `0`, or stops the program when the index holds a position outside the list ([`control-flow.md`](control-flow.md) §5.2); it never reads past the list. A key is compared and hashed by its storage, so `K` is `@primitives$I32`, `@primitives$I64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String`, or a wrapper of one of them (§8.6); any other `K`, a float among them, is a compile-time error at the call. A copy of a `HashIndex` copies its positions, as a copy of a `List` copies its elements.
+
+```zane
+counts Map<String, Int> = Map(String, Int);
+counts!set("to", Int(1));
+counts["to"] = counts["to"] + 1;
+seen Int = counts:getOr("be", Int(0));    // 0
+```
+
 ---
 
 ## 9. Deferred Features
@@ -679,7 +704,7 @@ same @primitives$Bool = row:sameRange(@primitives$I64(1), row, @primitives$I64(2
 The following are intentionally not specified in this version:
 
 - arithmetic on number parameters in type positions (for example `Array<T, rows * cols>`), pending a type-level equality rule for such expressions
-- map types — the map **literal form** is specified ([`syntax.md`](syntax.md) §2.10), but a map type, whether a map preserves any order, and what a map requires of a key type are all open
+- map literals as arguments — the map **literal form** is specified ([`syntax.md`](syntax.md) §2.10), and `core`'s `Map` (§8.7) is a map type, but how a verb's body reads the entries of a `@concepts$Map<K, V>` parameter is open, so no constructor consumes a map literal
 - named lane access (`.x`, `.y`, `.z`, `.w`)
 - phantom type parameters — an introduced parameter (a type's header parameter, or a verb's inline parameter) with no path from any value argument, subject, or literal that fixes it
 - generic function values — a function *value* that is itself polymorphic over type or number parameters; the open question is runtime representation (monomorphization versus dictionary passing), not overload resolution or type checking, since a generic function type is a unique parameter shape (see [`functions.md`](functions.md) §7.6)
@@ -711,5 +736,6 @@ The following are intentionally not specified in this version:
 | `@primitives$List<T>` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; `core` declares `List` over it |
 | `@primitives$ListRef<T>` | Dynamically sized reference-type storage primitive with `List`'s layout; its elements are owners or values, never `&`, and roaming; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
+| `@primitives$HashIndex` | Value-type storage primitive holding the positions of a `List`'s elements by hash; `find`, `insertLast`, and `removeAt` take the list they index, which changes only in step with them; keys are integers, bytes, truth values, strings, or wrappers of one; `core` declares `Map<K, V>` over two lists and one |
 | Range operations | A `List` has `appendRange`, `appendOwn`, `copyRange`, `sameRange`, `hashRange`, `sort`, `sortBy`, and `text`; each is generic but accepts only the element types its storage allows, a struct wrapping one of them included, and a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |
