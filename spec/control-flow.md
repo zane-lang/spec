@@ -186,6 +186,15 @@ i!to(Int(3)) {
 
 The block above sees `i = 1`, then `2`, then `3`. Nothing is passed to the block, and no binding is introduced by the call; `i` is the caller's storage throughout.
 
+Going through a container follows the same model. `x!in(values)` is a `mut` method on the element type: for each element of a `List`, an `Array`, or an `ArrayRef` of values, first to last, the call copies the element into the caller's `x` and runs the block. `i!over(values)` sets the caller's `Int` to each position of a `List` or a `ListRef` in turn. Each call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1).
+
+```zane
+price Int = Int(0);
+price!in(prices) {
+    total = total + price;
+}
+```
+
 ### 3.5 A loop carries a bound
 
 Counted repetition is the one loop: `repeat` runs a block a written number of times (§4.3). A loop whose stopping condition is a test still has a bound, and returns from the verb when the test passes:
@@ -226,7 +235,18 @@ Unit configureAll(all SettingsList) {
 
 Its condition is an ordinary argument, so the condition has `core`'s `Bool` as its type and reaches that type through the same coercion as any other argument. A type usable in an `if` is usable in a `guard` on identical terms; the language itself names no type for either.
 
-`guard` takes no block. The statements after it in its block are the statements it skips, and work that should run only when the condition holds is an `if` block of its own.
+The statements after a `guard` in its block are the statements it skips. A second overload, `guard(condition) { … }`, takes a block and runs it, when the condition is `true`, before the exit: the block is where work that belongs to the exit goes, such as recording why a pass was skipped. The exit still ends the block the call is written in, not the block handed to `guard`, so the handed block runs first. A `guard` inside the handed block ends only the handed block, and the exit follows; a `return` inside it leaves the verb, so no exit follows.
+
+```zane
+i!to(all:size()) {
+    guard(all[i]:isEmpty()) {
+        skipped = skipped + 1;
+    }
+    apply(all[i]);
+}
+```
+
+Work that should run when the condition holds and then carry on is an `if` block instead.
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#guard-stops-being-a-keyword) — "`guard` stops being a keyword".
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#an-exit-ends-the-run-of-a-block) — "An exit ends the run of a block".
 
@@ -421,7 +441,8 @@ The section that specifies each intrinsic names the position or range it checks,
 | Yielding | A block yields nothing; `resolve` in one finishes the handler around the call, like `return` and `abort` |
 | Branching | `if` returns whether it ran; `ran!elif(...)` continues the chain and writes it; `ran:else()` ends it — all `core` declarations |
 | Condition evaluation | A condition is an ordinary argument and is evaluated before the call; one that must run only when reached is nested in the chain's `else` |
-| Counted repetition | `i!to(end)` advances the caller's own `Int` and captures it in the block |
+| Counted repetition | `i!to(end)` advances the caller's own `Int` and captures it in the block; `x!in(values)` copies each element into the caller's `x`, and `i!over(values)` sets `i` to each position, both borrowing `values` |
+| `guard` | `guard(condition)` ends the run of the block its call is written in when the condition is `true`; `guard(condition) { … }` runs its own block first |
 | Worker | `subject!work(step)` runs a non-capturing `Bool[this S] mut` step on the subject until it returns `false`; `subject!register(source, step)` runs it again each time the event source is ready, and `subject!setInterval(every, step)` is `register` on a timer; none takes a block, so each may be spawned |
 | Control-flow intrinsics | `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`; stated over `@primitives$Bool`, `@primitives$I64`, `@primitives$EventSource`, a step function value whose result converts to `@primitives$Bool`, a subject of any type, or nothing; the worker pair are `mut` methods of their subject, called as `subject!@controlflow$work(...)`; reachable from any package, with ordinary values reaching them through the implicit constructors their types' packages declare |
 | Bounded repetition | `repeat` takes a count, so one invocation runs its body at most that many times and every loop built on it carries a written bound; recursion and workers are the unbounded forms, and each is recognizable in the source |
