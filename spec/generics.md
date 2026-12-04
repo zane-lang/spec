@@ -427,7 +427,7 @@ vec Vector(Int(2), Int(3));  // legal: each argument is a concrete Int
 vec Vector(2, 3);            // ILLEGAL: literals cannot drive inference of T
 ```
 
-A **container literal** is the case where the concept type does carry concrete parameters. A `[ ]` literal's `@concepts$Array<T, n>` (see [`syntax.md`](syntax.md) §2.9) fixes an element type and a length, and §6.1 reads both from it; a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) fixes a key type and a value type on the same terms. The wrap is therefore required of the **entries** — a map literal's keys and values alike — rather than of the bracket. The map literal below stands on its own; §8.7 gives how a verb reads one:
+A **container literal** is the case where the concept type does carry concrete parameters. A `[ ]` literal's `@concepts$Array<T, n>` (see [`syntax.md`](syntax.md) §2.9) fixes an element type and a length, and §6.1 reads both from it; a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) fixes a key type and a value type on the same terms. Where the entries are to drive inference, the wrap is therefore required of the **entries** — a map literal's keys and values alike — rather than of the bracket. Where another argument fixes `T`, as `Int` does in the third line below, bare elements convert to it instead ([`types.md`](types.md) §4.2). The map literal below stands on its own; §8.7 gives how a verb reads one:
 
 ```zane
 arr Array([Int(1), Int(2), Int(3)]);         // legal: elements are concrete, so T = Int and n = 3
