@@ -236,7 +236,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.24 roaming owner
 
-- **Meaning:** An owner that may move anywhere. Neither it nor anything inside it can be referenced. It is a symbol, parameter, return, or abort written `^T` with `T` a reference type, a field or `ArrayRef` element of a roaming root, or any `ListRef` element or variant payload.
+- **Meaning:** An owner that may move anywhere. Neither it nor anything inside it can be referenced. It is a symbol, parameter, return, or abort written `^T` with `T` a reference type, a field or `ArrayRef` element of a roaming root, or any `ListRef` element or variant payload that holds an owner.
 - **Why this name:** The opposite of *settled* in the same register: an owner still travelling, which no reference can name.
 - **Canonical home:** [`memory.md`](memory.md) §2.1
 
@@ -296,7 +296,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.34 taken parameter
 
-- **Meaning:** A `^T` parameter with `T` a reference type, which takes a roaming owner or a temporary from the caller; filled with a value type, it is a borrow, and it is never filled with an `&` type. Passing a roaming owner symbol spends it (§3.44). The parameter is then a roaming owner of the body, which moves it on or lets it die when the body drains.
+- **Meaning:** A `^T` parameter with `T` a reference type, which takes a roaming owner or a temporary from the caller; filled with a value type, it is a borrow, and filled with an `&` type, it is that reference. Passing a roaming owner symbol spends it (§3.44). The parameter is then a roaming owner of the body, which moves it on or lets it die when the body drains.
 - **Why this name:** The callee *takes* the owner, plainly and for good, in contrast to a borrow it gives back and a reference it only names.
 - **Canonical home:** [`lifetimes.md`](lifetimes.md) §1.8
 

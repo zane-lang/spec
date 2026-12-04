@@ -217,7 +217,7 @@ Here `n` in the return position is the number the use site supplied for that par
 
 ### 3.6 A wrong-kind type argument is reported where the concrete type enters
 
-A type parameter ranges over value and reference types alike. Whether a given type fits is decided by where the parameter ends up: a value mould may hold only value types, so a reference type that reaches a value-type field makes the instantiation ill-formed ([`memory.md`](memory.md) §2.10). A reference mould holds either kind. An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so a value type that fills `T` there, on a field or on a verb's parameter, is ill-formed the same way. A `^T` takes an owner or a borrow, never a reference ([`memory.md`](memory.md) §2.9), so an `&` type that fills `T` there is ill-formed too, and so is `ListRef<&U>` (§8.5). A `List` is a value type, so it takes only a value type (§8.3).
+A type parameter ranges over value and reference types alike. Whether a given type fits is decided by where the parameter ends up: a value mould may hold only value types, so a reference type that reaches a value-type field makes the instantiation ill-formed ([`memory.md`](memory.md) §2.10). A reference mould holds either kind. An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so a value type that fills `T` there, on a field or on a verb's parameter, is ill-formed the same way. An `&` type may fill `T` under `^T`, which is then that `&` type ([`memory.md`](memory.md) §2.9). A `List` is a value type, so it takes only a value type (§8.3).
 
 ```zane
 type Box<T Type> = #struct {
@@ -557,7 +557,7 @@ grid ArrayRef.fill(100, ^Enemy(i Int) => Enemy(i));
 The three literal constructors differ only in the passing mode their parameter writes on the element type, and each element of the literal is passed in that mode, as an argument is passed to a parameter declared with it ([`memory.md`](memory.md) §2.9), then stored into the matching element of the result:
 
 - **`ArrayRef`** takes `@concepts$Array<T Type, n @concepts$Int>`, so each element is borrowed. Storing through a borrow copies a value, so a value is copied in, and so is an existing `&` value, which makes `T` an `&` type. An owner of a reference type cannot be stored through a borrow, so it is illegal here.
-- **`ArrayRef.roaming`** takes `@concepts$Array<^T Type, n @concepts$Int>`, so each element is taken. An owner moves in, so it is a roaming owner or a temporary ([`lifetimes.md`](lifetimes.md) §1.2), and a value is copied. `T` is never an `&` type (§3.6).
+- **`ArrayRef.roaming`** takes `@concepts$Array<^T Type, n @concepts$Int>`, so each element is taken. An owner moves in, so it is a roaming owner or a temporary ([`lifetimes.md`](lifetimes.md) §1.2), and a value is copied. With `T` an `&` type, each element is passed as `ArrayRef.refs` passes it ([`memory.md`](memory.md) §2.9).
 - **`ArrayRef.refs`** takes `@concepts$Array<&T Type, n @concepts$Int>` and builds an `ArrayRef<&T, n>`, so each element is a settled place that mints a reference, or an existing `&T` value that is copied ([`memory.md`](memory.md) §2.8). `T` is a reference type (§3.6).
 
 These are ordinary parameter types (§3.2), so a constructor or function declared in Zane may write any of the three and passes a literal's elements the same way.
@@ -575,17 +575,23 @@ Its elements are fixed storage: they are all present from construction and never
 
 ### 8.5 ListRef is the dynamically sized reference primitive
 
-`@primitives$ListRef<T>` is a reference-type storage primitive with `List`'s layout (§8.3). `T` may be a value type or a reference type. `core` declares `ListRef<T>` over it as a `#` reference type.
+`@primitives$ListRef<T>` is a reference-type storage primitive with `List`'s layout (§8.3). `T` may be a value type, a reference type, or an `&` type. `core` declares `ListRef<T>` over it as a `#` reference type.
 
-A `ListRef` grows by taking each new element through a `^T` parameter, so an element of a reference type is an owner that moves in, and its `T` is never an `&` type ([`memory.md`](memory.md) §2.9); a fixed set of references is held in an `ArrayRef` (§8.4). Its elements are dynamic storage: they come and go while the list lives, so each is roaming whatever the list's state, and none may be referenced ([`memory.md`](memory.md) §2.8.1).
+A `ListRef` grows by taking each new element through a `^T` parameter (§8.6). An element of a reference type is an owner that moves in, and a value is copied in. With `T` an `&` type, the parameter is that `&` type ([`memory.md`](memory.md) §2.9), so each new element is a reference minted from a settled place or copied from an existing one, and comes to rest in the list: each push compares its owner's scope with the list's ([`lifetimes.md`](lifetimes.md) §1.11). Its elements are dynamic storage: they come and go while the list lives, so each is roaming whatever the list's state, and none may be referenced ([`memory.md`](memory.md) §2.8.1). Reading an `&` element copies the reference it holds, and overwriting one repoints it.
 
 ```zane
 squad ListRef(Enemy);
 squad!push(Enemy(Int(1)));
 squad[Int(1)].hp = Int(5);
+
+ally Enemy(Int(2));
+targets ListRef(&Enemy);
+targets!push(ally);               // mints a reference from a settled owner
+first &Enemy = targets[Int(1)];   // copies the stored reference
 ```
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#no-growable-list-of-references) — "No growable list of references".
+> **Story:** [`stories/memory.md`](../stories/memory.md#a-list-of-references-after-all) — "A list of references after all".
 > **Story:** [`stories/generics.md`](../stories/generics.md#list-becomes-a-value-and-listref-takes-the-reference-form) — "`List` becomes a value, and `ListRef` takes the reference form".
 
 ### 8.6 Operations on the container primitives
@@ -610,7 +616,7 @@ A position outside the container stops the program ([`control-flow.md`](control-
 ^T swapRemove(this @primitives$List<T Type>, index @primitives$I64) mut
 ```
 
-- **`push`** adds `value` after the last element. It takes `value` through a `^T` parameter, so an owner of a reference type moves in, and `push` copies a value in ([`memory.md`](memory.md) §2.9).
+- **`push`** adds `value` after the last element. It takes `value` through a `^T` parameter, so an owner of a reference type moves in, `push` copies a value in, and with `T` an `&` type `value` is a reference, minted or copied ([`memory.md`](memory.md) §2.9).
 - **`size`** gives the number of elements.
 - **`remove`** moves the element at `index` out of the list and returns it. The later elements each move down one position and keep their order.
 - **`swapRemove`** moves the element at `index` out and returns it as `remove` does, then moves the last element into the freed position. Only one element moves, so `swapRemove` does not keep the order of the elements.
@@ -735,7 +741,7 @@ The following are intentionally not specified in this version:
 | `@primitives$Array<T, n>` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; `core` declares `Array` over it |
 | `@primitives$ArrayRef<T, n>` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which borrows each element and so copies values and `&` values, by `ArrayRef.roaming`, which takes owners, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `core` declares `ArrayRef` over it |
 | `@primitives$List<T>` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; `core` declares `List` over it |
-| `@primitives$ListRef<T>` | Dynamically sized reference-type storage primitive with `List`'s layout; its elements are owners or values, never `&`, and roaming; `core` declares `ListRef` over it |
+| `@primitives$ListRef<T>` | Dynamically sized reference-type storage primitive with `List`'s layout; its elements are owners, values, or references, and roaming; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
 | Map-literal entries | A `@concepts$Map<K, V>` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are value types; `core`'s `Map` and `MapRef` take a literal this way, and their key type declares `hash` and `==`, equal keys hashing equally |
 | Range operations | A `List` has `appendRange`, `appendOwn`, `copyRange`, `sameRange`, `hashRange`, `sort`, `sortBy`, and `text`; each is generic but accepts only the element types its storage allows, a struct wrapping one of them included, and a range outside the list stops the program |

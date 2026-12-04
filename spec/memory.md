@@ -34,7 +34,7 @@ Every instance of a reference type (a `#`-marked type, see [`types.md`](types.md
 - A **settled** owner may be referenced (§2.8). It never moves: no expression takes its object out of it.
 - A **roaming** owner may be moved (see [`lifetimes.md`](lifetimes.md) §1.2). Nothing references it, or anything inside it.
 
-A symbol, parameter, return type, or abort type written with `^` is roaming, except a type parameter filled with a value type, which is an ordinary value (§2.9); a bare symbol of a reference type is settled. An object a host holds, which an exported lambda returned to C, is settled in a top-level scope of its own until an exported lambda ends it ([`packages.md`](packages.md) §8.5). A field or an `ArrayRef` element takes the state of the root it is reached from, and a `ListRef` element or variant payload is always roaming (§2.8.1). A roaming owner **settles** when it moves into a settled place, and a settled owner never becomes roaming.
+A symbol, parameter, return type, or abort type written with `^` is roaming, except a type parameter filled with a value type, which is an ordinary value, or with an `&` type, which is that reference (§2.9); a bare symbol of a reference type is settled. An object a host holds, which an exported lambda returned to C, is settled in a top-level scope of its own until an exported lambda ends it ([`packages.md`](packages.md) §8.5). A field or an `ArrayRef` element takes the state of the root it is reached from, and a `ListRef` element or variant payload is always roaming (§2.8.1). A roaming owner **settles** when it moves into a settled place, and a settled owner never becomes roaming.
 
 ```zane
 spare ^Engine = Engine(Int(1));  // roaming
@@ -63,7 +63,7 @@ r &Engine = car.engine;
 car.engine = Engine(); // the old engine is destroyed; r observes the replacement
 ```
 
-Overwriting a roaming owner, a `ListRef` element, or a variant payload destroys the old occupant unless the operation first moves it elsewhere. Nothing references it, so nothing observes the change of occupant.
+Overwriting a roaming owner, a `ListRef` element that holds an owner, or a variant payload destroys the old occupant unless the operation first moves it elsewhere. Nothing references it, so nothing observes the change of occupant.
 
 An `&T` stored *as an element value* is different: rewriting that element merely replaces one reference value with another.
 
@@ -265,7 +265,7 @@ spare ^Engine = Engine();
 t Float = topSpeed(spare);   // legal: a borrow takes a roaming owner too
 ```
 
-A **value type** parameter has one mode, the borrow: a read-only borrow of the caller's slot for the duration of the call. A borrow is not storage, but that restriction is on the borrow, not on what is read through one. Binding through a borrow into a fresh slot (an assignment, a new declaration, or a field or return store) **copies** the value (§2.3). The copy outlives the call perfectly well; what does not escape is the borrow. Neither `^` nor `&` is written on a value-type parameter. A type parameter written `^T` takes an owner when `T` is a reference type, and is a borrow when `T` is a value type. `T` there is never an `&` type: a reference has no owner to hand over, so filling it with one is ill-formed ([`generics.md`](generics.md) §3.6). A type parameter written `&T` takes a reference, so `T` is always filled with a reference type there ([`generics.md`](generics.md) §3.6).
+A **value type** parameter has one mode, the borrow: a read-only borrow of the caller's slot for the duration of the call. A borrow is not storage, but that restriction is on the borrow, not on what is read through one. Binding through a borrow into a fresh slot (an assignment, a new declaration, or a field or return store) **copies** the value (§2.3). The copy outlives the call perfectly well; what does not escape is the borrow. Neither `^` nor `&` is written on a value-type parameter. A type parameter written `^T` takes an owner when `T` is a reference type, and is a borrow when `T` is a value type. When `T` is an `&` type, `^T` is that `&` type: a reference has no owner to hand over, so no reference is roaming. Such a parameter takes a reference as an `&T` parameter does, and such a result gives one back, naming the owners the call's arguments name ([`lifetimes.md`](lifetimes.md) §1.7). A `ListRef` of references grows this way ([`generics.md`](generics.md) §8.5). A type parameter written `&T` takes a reference, so `T` is always filled with a reference type there ([`generics.md`](generics.md) §3.6).
 
 Passing a value by borrow is the semantic model rather than an optimization; where a read-only borrow is indistinguishable from a copy, the compiler may still pass a small value by copy, the same latitude placement has (§3.5). The distinction becomes observable under concurrent sharing, where a spawned reader sees the borrowed value live (see [`concurrency.md`](concurrency.md) §4.4).
 
@@ -318,6 +318,7 @@ This rule preserves uniform call syntax. The call site writes `inspect(e)`, `set
 > **Story:** [`stories/memory.md`](../stories/memory.md#three-ways-to-hand-over-an-object) — "Three ways to hand over an object".
 > **Story:** [`stories/memory.md`](../stories/memory.md#the-borrow-comes-back-without-a-sigil) — "The borrow comes back, without a sigil".
 > **Story:** [`stories/memory.md`](../stories/memory.md#no-growable-list-of-references) — "No growable list of references".
+> **Story:** [`stories/memory.md`](../stories/memory.md#a-list-of-references-after-all) — "A list of references after all".
 > **Story:** [`stories/memory.md`](../stories/memory.md#passing-stays-implicit-and-an-arrayref-takes-its-element-type) — "Passing stays implicit, and an `ArrayRef` takes its element type".
 > **Story:** [`stories/memory.md`](../stories/memory.md#an-arrayref-constructor-names-the-mode-of-its-elements) — "An `ArrayRef` constructor names the mode of its elements".
 
@@ -690,7 +691,7 @@ An overwrite destroys the old occupant while references to the slot remain. They
 | Field of a roaming root | May be moved out; the root is partly spent until refilled; a field is never declared roaming |
 | Borrow | Non-owning, non-escaping access to a caller's storage for the duration of a call; not storable, not returnable, not a reference source, not a move-source |
 | Value-type parameter | Always a read-only borrow; copied only when the parameter is itself bound into a fresh slot |
-| Reference-type parameter | `T` borrows; `^T` takes a roaming owner or temporary, spending the caller's symbol, and is never filled with an `&` type; `&T` takes a reference and leaves the caller a full owner |
+| Reference-type parameter | `T` borrows; `^T` takes a roaming owner or temporary, spending the caller's symbol, and filled with an `&` type is that `&` type; `&T` takes a reference and leaves the caller a full owner |
 | Subject | Always a borrow, mutable under `mut`; never moved, stored, or returned as `&T` |
 | Borrow overlap | Nothing else in a call writes a place the call borrows: not a `mut` subject a borrow argument overlaps, not a block argument, and not a later argument's evaluation; an `&T` argument is not a borrow, but its object is kept apart from the subject and block arguments where the callee's signature records it |
 | Value-downstream enforcement | Value types may contain only value types, value-type primitives among them, transitively — never a reference-type or `&` field, because a reference type is made to be moved rather than copied; recursion is **not** barred, since a boxed member is placement rather than a reference-type field |
