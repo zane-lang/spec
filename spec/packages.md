@@ -435,7 +435,7 @@ export clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>;
 
 The dynamic library's C symbols are the plugin package's own exported lambdas, the exports of every library its `export` lines name, and the symbols of the C code in the packages it reaches ([`ffi.md`](ffi.md) §2.5). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
 
-When a host loads the dynamic library, the toolchain's start-up code creates `@program$console` and `@program$runtime` ([`effects.md`](effects.md) §6.6), once for each loaded file, so two Zane dynamic libraries in one host have two runtimes. `@program$runtime:arguments()` gives an empty list, because a host passes no command line.
+When a host loads the dynamic library, the toolchain's start-up code creates `@program$console`, `@program$runtime`, and `@program$filesystem` ([`effects.md`](effects.md) §6.6, §6.7), once for each loaded file, so two Zane dynamic libraries in one host have two runtimes. `@program$runtime:arguments()` gives an empty list, because a host passes no command line.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-dynamic-library-is-a-package-without-main) — "A dynamic library is a package without `main`".
 

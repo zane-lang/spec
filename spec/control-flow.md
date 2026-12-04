@@ -186,7 +186,7 @@ i!to(Int(3)) {
 
 The block above sees `i = 1`, then `2`, then `3`. Nothing is passed to the block, and no binding is introduced by the call; `i` is the caller's storage throughout.
 
-Going through a container follows the same model. `x!in(values)` is a `mut` method on the element type: for each element of a `List`, an `Array`, or an `ArrayRef` of values, first to last, it copies the element into the caller's `x` and runs the block. `i!over(values)` sets the caller's `Int` to each position of a `List` or a `ListRef` in turn. Each call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1).
+Going through a container follows the same model. `x!in(values)` is a `mut` method on the element type: for each element of a `List`, an `Array`, or an `ArrayRef` of values, first to last, the call copies the element into the caller's `x` and runs the block. `i!over(values)` sets the caller's `Int` to each position of a `List` or a `ListRef` in turn. Each call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1).
 
 ```zane
 price Int = Int(0);
@@ -235,7 +235,7 @@ Unit configureAll(all SettingsList) {
 
 Its condition is an ordinary argument, so the condition has `core`'s `Bool` as its type and reaches that type through the same coercion as any other argument. A type usable in an `if` is usable in a `guard` on identical terms; the language itself names no type for either.
 
-The statements after a `guard` in its block are the statements it skips. A second overload, `guard(condition) { … }`, takes a block and runs it, when the condition is `true`, before it exits: the block is where work that belongs to the exit goes, such as recording why a pass was skipped. The exit still ends the block the call is written in, not the block handed to `guard`, so the handed block runs to its end first.
+The statements after a `guard` in its block are the statements it skips. A second overload, `guard(condition) { … }`, takes a block and runs it, when the condition is `true`, before the exit: the block is where work that belongs to the exit goes, such as recording why a pass was skipped. The exit still ends the block the call is written in, not the block handed to `guard`, so the handed block runs first. A `guard` inside the handed block ends only the handed block, and the exit follows; a `return` inside it leaves the verb, so no exit follows.
 
 ```zane
 i!to(all:size()) {

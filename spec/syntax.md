@@ -353,14 +353,14 @@ A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`l
 }
 ```
 
-Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key; the later entry then **replaces** the earlier entry. Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
+Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key. The literal keeps both; a verb that consumes it and holds one value per key **MUST** let the later entry replace the earlier entry, by the verb's own test of equality ([`generics.md`](generics.md) §8.7). Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
 
 ```zane
 first String("y");
 
 {
     first, String("hello");    // key is the value of `first`, which is "y"
-    String("y"), String("b");  // same key: replaces the entry above
+    String("y"), String("b");  // same key: a consumer keeps this entry, not the one above
 }
 ```
 
@@ -372,7 +372,7 @@ An empty `{ }` written in a value position with no introducing token is always a
 
 A map literal is one of the two `{ }` arguments that may **trail** a call, the other being a block (§4.8). A literal large enough to want the position gets it for the same reason a block does.
 
-The examples above show the literal alone, with no consumer, because this section fixes the **literal** and the concept type it carries. A verb that consumes one reads its entries into lists ([`generics.md`](generics.md) §8.7), and the verb then applies the replacement rule above with its own key comparison.
+The examples above show the literal alone, with no consumer, because this section fixes the **literal** and the concept type it carries. A verb that consumes one reads its entries into lists ([`generics.md`](generics.md) §8.7) and applies the replacement rule above.
 
 ### 2.11 Parameter concept types
 

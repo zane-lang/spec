@@ -682,13 +682,15 @@ A verb that takes a map literal ([`syntax.md`](syntax.md) §2.10) declares a par
 @primitives$ListRef.values(values @concepts$Map<K Type, V Type>)  // a @primitives$ListRef<V>
 ```
 
-- **`List.keys`** gives the literal's keys, one per entry written, in written order.
+- **`List.keys`** gives the literal's keys, one per entry written, in written order. `K` is a value type, as every `List`'s element is (§8.3).
 - **`List.values`** gives its values in the same order, for a value type `V`.
-- **`ListRef.values`** gives its values as a `ListRef`, for a `V` whose values are owners, which move in.
+- **`ListRef.values`** gives its values as a `ListRef`, for a `V` whose values are owners.
 
-The entries are evaluated once, in written order, where the literal is written, however many of these calls the body makes. The lists hold every entry written, two with equal keys included: deciding which entry replaces which, by the rule of [`syntax.md`](syntax.md) §2.10, is the consuming verb's work, since that verb declares how its keys compare.
+The entries are evaluated once, in written order, where the literal is written, however many of these calls the body makes. Each key and value is taken there: a value is copied in, and an owner moves in, so an owner local written in the literal is spent after the call. The lists hold every entry written, two with equal keys included: deciding which entry replaces which, by the rule of [`syntax.md`](syntax.md) §2.10, is the consuming verb's work, since that verb declares how its keys compare.
 
-`core` declares `Map<K, V>`, a value type, and `MapRef<K, V>`, a reference type whose values may be owners, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so a key type declares `Int hash(this K)` and `==`; `core` declares `hash` on `Int`, `I32`, `U8`, `Bool`, and `String`, and a type of the program's own declares one like any other method. A key type with no `hash`, a float among them, is a compile-time error at the use, where the generic body calls it (§3.8).
+`core` declares `Map<K, V>`, a value type, and `MapRef<K, V>`, a reference type whose values may be owners, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so a key type declares a `hash` method giving an `Int`, such as `Int hash(this Point)` for a type `Point`, and `==`. Two keys that `==` finds equal **MUST** have equal hashes, or a map may hold both and miss either; two different keys may share a hash, and `==` tells them apart. `core` declares `hash` on `Int`, `I32`, `U8`, `Bool`, and `String`, and a type of the program's own declares one like any other method. A key type with no `hash`, a float among them, is a compile-time error at the use, where the generic body calls it (§3.8).
+
+The example below uses `core`'s methods, which `core` documents along with the order a map keeps its entries in; this section specifies only how a verb reads a literal and what a key provides.
 
 ```zane
 ages Map<String, Int> = Map({ String("ada"), Int(36); String("alan"), Int(41); });
@@ -735,6 +737,6 @@ The following are intentionally not specified in this version:
 | `@primitives$List<T>` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; `core` declares `List` over it |
 | `@primitives$ListRef<T>` | Dynamically sized reference-type storage primitive with `List`'s layout; its elements are owners or values, never `&`, and roaming; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
-| Map-literal entries | A `@concepts$Map<K, V>` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once; `core`'s `Map` and `MapRef` take a literal this way, and their key type declares `hash` and `==` |
+| Map-literal entries | A `@concepts$Map<K, V>` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are value types; `core`'s `Map` and `MapRef` take a literal this way, and their key type declares `hash` and `==`, equal keys hashing equally |
 | Range operations | A `List` has `appendRange`, `appendOwn`, `copyRange`, `sameRange`, `hashRange`, `sort`, `sortBy`, and `text`; each is generic but accepts only the element types its storage allows, a struct wrapping one of them included, and a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |
