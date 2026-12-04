@@ -753,6 +753,8 @@ forward([1, 2, 3]);     // the literal passes on, and converts at total
 Array([1, 2, 3], Int);  // the Type argument fixes T, and each element converts to Int
 ```
 
+> **Story:** [`stories/generics.md`](../stories/generics.md#an-array-literals-bare-elements-convert-where-its-element-type-is-fixed) — "An array literal's bare elements convert where its element type is fixed".
+
 Anonymous and named positional constructors use their declared parameter types identically, so `Type(...)` and `Type.name(...)` arguments receive the same implicit conversions. A field-constructor call entry fills the constructor's declared slot in the same way, and an enum-map entry fills the slot its declaration's header declares. Control flow needs no entry of its own: branching and repetition are ordinary calls ([`control-flow.md`](control-flow.md) §3) and a program calls the intrinsics beneath them like functions or methods, so the argument entries above already cover their conditions, bounds, and event sources.
 
 An implicit constructor is **never** inserted at any other position. In particular, the following are **not** coercion sites:

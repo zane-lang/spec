@@ -485,6 +485,8 @@ arr Array([1, 2, 3, 10], Int);              // T = Int passed, n = 4 inferred, e
 
 `core` declares this constructor for `Array`, `ArrayRef`, `List`, and `ListRef`.
 
+> **Story:** [`stories/generics.md`](../stories/generics.md#an-array-literals-bare-elements-convert-where-its-element-type-is-fixed) — "An array literal's bare elements convert where its element type is fixed".
+
 ### 6.2 Explicit type and size
 
 ```zane
