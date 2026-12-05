@@ -230,7 +230,7 @@ a Box(MainCharacter());  // legal: a reference type may hold a reference type
 b Box(Int(3));           // legal: and a value type
 ```
 
-A concept type ([`syntax.md`](syntax.md) §2.8) fills a type parameter like any other type, and the same check applies to it. A concept type is never storage, so an instance in which one reaches the type of a local, a field, a return type, or an element of a storage type is ill-formed. A concept type may reach a parameter's type, the element type of a `@concepts$Array`, and the key or value type of a `@concepts$Map`:
+A concept type ([`syntax.md`](syntax.md) §2.8) fills a type parameter like any other type, and the same check applies to it. A concept type is never storage, so an instance in which one reaches the type of a local, a field, a return type, an abort type, or an element of a storage type is ill-formed. A concept type may reach a parameter's type, the element type of a `@concepts$Array`, and the key or value type of a `@concepts$Map`:
 
 ```zane
 Int total(values @concepts$Array<Int, n @concepts$Int>) { ... }
@@ -453,7 +453,7 @@ vec Vector(Int(2), Int(3));  // legal: T = Int
 vec Vector(2, 3);            // ILLEGAL: T = @concepts$Int, and Vector stores T
 ```
 
-A container literal's concept type carries the types of its entries. A `[ ]` literal's `@concepts$Array<T, n>` ([`syntax.md`](syntax.md) §2.9) carries an element type and a length, and a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) carries a key type and a value type. An entry that is a bare literal gives the container its concept type, so `[1, 2, 3]` carries `@concepts$Array<@concepts$Int, 3>`. At a marked element type, the literal fixes the parameter to that type, as a lone literal does. At a bare element type fixed elsewhere, as by `Int` in the third line below, each element converts to it instead ([`types.md`](types.md) §4.2). The map literals below stand on their own; §8.7 gives how a verb reads one:
+A container literal's concept type carries the types of its entries. A `[ ]` literal's `@concepts$Array<T, n>` ([`syntax.md`](syntax.md) §2.9) carries an element type and a length, and a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) carries a key type and a value type. An entry that is a bare literal gives the container its concept type, so `[1, 2, 3]` carries `@concepts$Array<@concepts$Int, 3>`. At a marked element type, the literal fixes the parameter to that type, as a lone literal does. At a bare element type fixed elsewhere, as by `Int` in the third line below, each element converts to it instead, and a map literal's keys and values convert on the same terms against a bare `K` and `V` ([`types.md`](types.md) §4.2). The map literals below stand on their own; §8.7 gives how a verb reads one:
 
 ```zane
 arr Array([Int(1), Int(2), Int(3)]);   // legal: T = Int and n = 3
