@@ -279,7 +279,7 @@ So `sqrt(x)`, `min(a, b)`, and `atan2(y, x)` are calls by name, with every input
 
 ### 4.1 Overload identity is parameter types only
 
-Two declarations in the same package conflict when they have the same ordered parameter types. Parameter names, `this`, `mut`, return type, and the type argument of a `@concepts$Block` parameter do not distinguish overloads.
+Two declarations in the same package conflict when they have the same ordered parameter types, where a `@concepts$Block<T>` parameter counts as `@concepts$Block` whatever its `T`. Parameter names, `this`, `mut`, return type, and the type argument of a `@concepts$Block` parameter therefore do not distinguish overloads.
 
 A block argument writes no type, so a call has nothing to select by in a block's type argument. The callee's signature fixes that type instead, and the block's binder takes it ([`control-flow.md`](control-flow.md) §2.5):
 

@@ -211,7 +211,7 @@ The nesting shows at the call site which conditions run unconditionally and whic
 
 ### 3.4 `loop` passes a counter, and `in` passes each element
 
-`loop(count)` runs its block `count` times and passes the pass number, `1` through `count`, as an `Int`. `loop(start, end)` passes each `Int` from `start` through `end`, both included. A `count` below `1`, or an `end` below `start`, runs the block zero times.
+`loop(count)` runs its block `count` times and passes the pass number, `1` through `count`, as an `Int`. `loop(start, end)` passes each `Int` from `start` through `end`, both included. A `count` below `1`, or an `end` below `start`, runs the block zero times. `core` declares both over two intrinsics (§4.1): `repeat` runs an inner block that receives each pass number as an `@primitives$I64`, and that block hands the matching `Int` to the caller's block with `run`.
 
 ```zane
 loop(3) {
