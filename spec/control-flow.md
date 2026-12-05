@@ -142,6 +142,26 @@ loop(3) {
 
 A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and borrows the value the callee passes ([`memory.md`](memory.md) §2.9), so a block cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
 
+A binder **MUST NOT** reuse the identifier of a local symbol, a parameter, or another binder that is in scope where the binder appears. Reusing one is a compile-time error, so a binder never shadows. The rule holds for every binder: a block's, a `match` arm's ([`adt.md`](adt.md) §5.1), and a `?` handler's ([`error-handling.md`](error-handling.md) §3.1). Nested loops therefore give their binders different identifiers:
+
+```zane
+total Int = Int(0);
+loop(3) {
+    (row);
+    loop(4) {
+        (column);
+        total = total + row * column;
+    }
+}
+
+loop(3) {
+    (i);
+    loop(4) {
+        (i);    // ILLEGAL: `i` is already in scope
+    }
+}
+```
+
 A binder writes no type. The callee's signature fixes `T` before the compiler examines the block: the type argument of `@concepts$Block` introduces no type parameter and drives no inference ([`generics.md`](generics.md) §4.4, §5.5), and it takes no part in overload identity ([`functions.md`](functions.md) §4.1). The compiler therefore selects the callee from the other arguments alone, and never reads a block's body to resolve a call.
 
 A binder **MUST** be the first statement of its block. `(name);` written anywhere else is a compile-time error:
@@ -493,7 +513,7 @@ The section that specifies each intrinsic names the position or range it checks,
 | Concept | Rule |
 |---|---|
 | Block argument | A braced run of statements passed to a call; type `@concepts$Block<T>`, where `T` is the type of the value its callee passes; no name, never a value |
-| Binder | `(name);` as a block's first statement names the value the run receives; read-only and borrowed; a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
+| Binder | `(name);` as a block's first statement names the value the run receives; read-only and borrowed; never reuses the identifier of a symbol, parameter, or binder in scope; a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
 | Capture | A block reads and writes its enclosing scope's bindings |
 | Escape | A block may not be stored, returned, bound, placed in storage, or spawned; it may be handed to another verb |
 | Scope | A block is the scope of its own declarations and is transparent to `return` and `abort`; an exiting verb such as `guard`, when it exits, ends the run of the innermost block argument around its call, and a call to one is legal only in a block argument |
