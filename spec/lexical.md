@@ -163,6 +163,8 @@ Two cases are not collisions:
 - **Overloads.** Verbs that share a name form one overload set when they differ in the parameter types that determine overload identity ([`functions.md`](functions.md) §4.1, §7.1). [`packages.md`](packages.md) §3.8 places the error for any other collision between two package members or imports at the import.
 - **Names reached through a separator.** A field after `.`, a method after `:` or `!`, and a member after `$` are never written bare, and neither is a package name, which stands only before `$` ([`packages.md`](packages.md) §3.9). So a local symbol `size` and a method `size` coexist, as do a local symbol `math` and the package `math`.
 
+> **Story:** [`stories/lexical.md`](../stories/lexical.md#no-declaration-shadows-a-visible-identifier) — "No declaration shadows a visible identifier".
+
 ---
 
 ## 5. How Casing Disambiguates the Grammar
