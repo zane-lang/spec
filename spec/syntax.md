@@ -381,10 +381,12 @@ The concept type `Type` declares a type parameter, and `@concepts$Int` — the c
 
 ### 2.12 The block-argument type
 
-`@concepts$Block` is the type of a **block argument** — a braced run of statements written at a call site and executed by the callee (§4.8). It takes no type argument, since a block yields nothing. It follows the rule of §2.8 and may never be stored.
+`@concepts$Block<T>` is the type of a **block argument** — a braced run of statements written at a call site and executed by the callee (§4.8). It takes exactly one type argument, the type of the value the callee passes to each run of the block. The argument names a concrete type or a parameter introduced elsewhere in the signature, and never introduces one ([`generics.md`](generics.md) §4.4). It follows the rule of §2.8 and may never be stored.
 
 ```zane
-@concepts$Block
+@concepts$Block<T>
+@concepts$Block<@primitives$Unit>
+@concepts$Block<T Type>    // ILLEGAL: a block's type argument introduces no parameter
 ```
 
 > **See also:** [`control-flow.md`](control-flow.md) §2 for the behaviour of a block argument.
@@ -928,7 +930,20 @@ if(true) {
 if(true, { console!print("hi"); });   // the same call, written in full
 ```
 
-A block takes no parameters, is never named, and yields nothing ([`control-flow.md`](control-flow.md) §2.4).
+A block's first statement may be a **binder**: one identifier in parentheses, ended by `;`. It names the value the callee passes to the block, and writes no type ([`control-flow.md`](control-flow.md) §2.5). A binder is legal only as the first statement of a block argument. A block is never named, and yields nothing ([`control-flow.md`](control-flow.md) §2.4).
+
+```zane
+in(prices) {
+    (price);
+    total = total + price;
+}
+
+in(prices, { (price); total = total + price; });   // the same call, written in full
+
+loop(3) {
+    console!print("again");    // no binder
+}
+```
 
 ```zane
 f({ x; }, { y; });    // legal: two block arguments, neither trailing
@@ -1009,21 +1024,22 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 ### 5.1 Control-flow intrinsics
 
 ```zane
-@controlflow$branch(condition @primitives$Bool, body @concepts$Block)
-@controlflow$repeat(count @primitives$I64, body @concepts$Block)
+@controlflow$branch(condition @primitives$Bool, body @concepts$Block<@primitives$Unit>)
+@controlflow$repeat(count @primitives$I64, body @concepts$Block<@primitives$I64>)
+@controlflow$run(value T Type, body @concepts$Block<T>)
 @controlflow$exitFromCall()
 @controlflow$work(this S Type, step R Type[this S] mut) mut
 @controlflow$register(this S Type, source @primitives$EventSource, step R Type[this S] mut) mut
 ```
 
-The first two take storage primitives rather than fundamental types, and the third takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the five depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
+`branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
 
 ### 5.2 Writing an exit
 
 `@controlflow$exitFromCall()` ends the run of the block that a call to the verb holding it is written in, so an exit is written by *calling* a verb built on it — `core` supplies `guard` — inside a block:
 
 ```zane
-i!to(count) {
+loop(count) {
     guard(shouldSkip);
     work();
 }
@@ -1082,7 +1098,7 @@ and(a, b)             // ILLEGAL: an operator is written in operator position
 
 Zane has none.
 
-`if`, `elif`, `else`, and `guard` are not keywords. They are `core` declarations called like any other verb (see [`control-flow.md`](control-flow.md) §3). `guard` in particular is an ordinary verb over the exit intrinsic (§5.2), not grammar. Counted repetition is a method call on the counter rather than a named construct — `i!to(end)` ([`control-flow.md`](control-flow.md) §3.4).
+`if`, `elif`, `else`, and `guard` are not keywords. They are `core` declarations called like any other verb (see [`control-flow.md`](control-flow.md) §3). `guard` in particular is an ordinary verb over the exit intrinsic (§5.2), not grammar. Counted repetition is a call rather than a named construct — `loop(count)`, whose block receives the counter through its binder ([`control-flow.md`](control-flow.md) §3.4).
 
 ### 7.3 Comments
 

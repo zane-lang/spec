@@ -235,7 +235,7 @@ Int triple(value Int) {
 
 ### 6.3.1 A `{ }` may not open a statement
 
-A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block)` — which reads the same and needs no rule of its own.
+A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block<@primitives$Unit>)` — which reads the same and needs no rule of its own.
 
 ```zane
 do() {

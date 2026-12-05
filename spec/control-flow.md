@@ -1,6 +1,6 @@
 # Zane Control Flow
 
-This document specifies how Zane branches and repeats. Neither is a language construct: both are ordinary calls declared by the `core` package over intrinsics. Branching and counted repetition take a **block argument**; a worker (`work`, `register`, `setInterval`) repeats a function value instead, and takes no block. What the language itself contributes is the block, the control-flow intrinsics, and the 1-based ordinal convention.
+This document specifies how Zane branches and repeats. Neither is a language construct: both are ordinary calls declared by the `core` package over intrinsics. Branching and counted repetition take a **block argument**, which may receive one value from its callee; a worker (`work`, `register`, `setInterval`) repeats a function value instead, and takes no block. What the language itself contributes is the block, the control-flow intrinsics, and the 1-based ordinal convention.
 
 > **See also:** [`syntax.md`](syntax.md) §4.8 and §5 for the canonical surface syntax. [`operators.md`](operators.md) §2.4 for `Bool`'s `and` and `or`. [`types.md`](types.md) §2.6 for the fundamental types these calls are written in terms of.
 
@@ -8,11 +8,11 @@ This document specifies how Zane branches and repeats. Neither is a language con
 
 ## 1. Overview
 
-Zane has no `if` statement, no `loop` statement, and no exit keyword. It has a mechanism to hand a run of statements to a verb, three control-flow intrinsics that a verb can use to run the handed statements conditionally, run them repeatedly, or end the run of the block argument around a call to the verb, and two that run a function value on a subject until it reports that its work is done. Everything a reader recognizes as control flow is built from those.
+Zane has no `if` statement, no `loop` statement, and no exit keyword. It has a mechanism to hand a run of statements to a verb, four control-flow intrinsics that a verb can use to run the handed statements conditionally, run them repeatedly, run them once with a value, or end the run of the block argument around a call to the verb, and two that run a function value on a subject until it reports that its work is done. Everything a reader recognizes as control flow is built from those.
 
-- **`Block arguments`.** A braced run of statements may be passed to a call. It captures its surroundings, cannot escape, and runs during the call.
+- **`Block arguments`.** A braced run of statements may be passed to a call. It captures its surroundings, cannot escape, and runs during the call. Each run receives one value from the callee, which the block names with a binder or ignores.
 - **`Branching, repetition, and exits are calls`.** `if`, `elif`, `else`, `guard`, and counted repetition are `core` declarations, resolved and overloaded like any other verb.
-- **`Five control-flow intrinsics`.** `@controlflow$branch`, `@controlflow$repeat`, and `@controlflow$exitFromCall` act on blocks; `@controlflow$work` and `@controlflow$register` run a worker. They are the whole of the control flow the language supplies, and they are stated over storage primitives, function values, and type parameters, so none depends on a package.
+- **`Six control-flow intrinsics`.** `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, and `@controlflow$exitFromCall` act on blocks; `@controlflow$work` and `@controlflow$register` run a worker. They are the whole of the control flow the language supplies, and they are stated over storage primitives, function values, and type parameters, so none depends on a package.
 - **`A loop is bounded, a worker names its recurrence`.** `repeat` takes a count, so no loop built on it repeats without a written bound. A repetition that runs until a condition holds is a **worker**: a function value run on a subject of its own until it returns `false`, which `core` declares as `work`, `register`, and `setInterval` and which may be spawned. Many workers that run the same step run in a worker pool.
 - **`An exit ends a block's run`.** When an exiting verb such as `guard` exits, it ends the run of the innermost block argument around its call, one pass of a loop or one run of an `if` block. A call to one is legal only inside a block argument, since a block argument is the one construct that yields no value.
 - **`No control-flow keywords`.** The exit intrinsic makes the verb holding it end its caller's block, which is what lets `core` declare `guard` as an ordinary verb; nothing in the language's control-flow surface names a type.
@@ -24,7 +24,7 @@ Zane has no `if` statement, no `loop` statement, and no exit keyword. It has a m
 
 ### 2.1 A block argument is a run of statements passed to a call
 
-A **block argument** is a braced run of statements written at a call site and executed by the callee. Its type is the compiler concept type `@concepts$Block`.
+A **block argument** is a braced run of statements written at a call site and executed by the callee. Its type is the compiler concept type `@concepts$Block<T>`, where `T` is the type of the value the callee passes each time it runs the block (§2.5). A verb with no value to pass declares `@concepts$Block<@primitives$Unit>`.
 
 ```zane
 ran Bool = if(ready) {
@@ -32,7 +32,7 @@ ran Bool = if(ready) {
 }
 ```
 
-A block takes no parameters and has no name. It is not a lambda: a lambda is a self-typed function *value* with a complete written type ([`functions.md`](functions.md) §7.2), while a block is a source construct that never becomes a value.
+A block has no name. It is not a lambda: a lambda is a self-typed function *value* with a complete written type ([`functions.md`](functions.md) §7.2), while a block writes no type and is a source construct that never becomes a value.
 
 > **See also:** [`syntax.md`](syntax.md) §4.8 for where a block may be written.
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-is-not-a-lambda) — "A block is not a lambda".
@@ -40,7 +40,7 @@ A block takes no parameters and has no name. It is not a lambda: a lambda is a s
 
 ### 2.2 A block captures, and does not escape
 
-A block reads and writes the bindings of the scope it is written in, exactly as any other braced block does. Nothing is passed to it.
+A block reads and writes the bindings of the scope it is written in, exactly as any other braced block does. The one value the callee hands it arrives through its binder (§2.5).
 
 A block **MUST NOT** escape the call it is written at. It may not be stored, returned, bound to a symbol, placed in a field or element, or spawned. It may be handed on to another verb, because that call is still inside the original call's dynamic extent.
 
@@ -58,8 +58,8 @@ It is **transparent** to `return` and `abort`. Written inside a block, they act 
 
 ```zane
 Int firstNegative(values IntList) {
-    i Int = Int(1);
-    i!to(values:size()) {
+    loop(values:size()) {
+        (i);
         if(values[i] < Int(0)) {
             return i;
         }
@@ -74,8 +74,8 @@ An **exit** is the one transfer that a block ends. When an exiting verb such as 
 
 ```zane
 Unit reportNonNegative(values IntList) {
-    i Int = Int(1);
-    i!to(values:size()) {
+    loop(values:size()) {
+        (i);
         guard(values[i] < Int(0));
         console!print(values[i]);
     }
@@ -86,7 +86,7 @@ Unit reportNonNegative(values IntList) {
 The `guard` ends one pass of the repetition: a negative value is not printed, and the next pass runs. In a block written inside another block, the exit ends the inner run only:
 
 ```zane
-i!to(count) {
+loop(count) {
     if(ready) {
         guard(skipped);
         start();      // not run when `skipped` is true
@@ -114,11 +114,47 @@ An exit therefore names no scope and unwinds to none, which Zane does not do ([`
 
 ### 2.4 A block yields nothing
 
-A block has no value. A callee runs it for its effects, through the control-flow intrinsics (§4.1), and nothing written in the block is handed back to the call that receives it.
+A block has no value. A callee runs it for its effects, through the control-flow intrinsics (§4.1), and nothing written in the block is handed back to the call that receives it. A value travels into a block through its binder (§2.5), and none travels out.
 
 `resolve` is transparent to a block in the same way as `return` and `abort` (§2.3). Written in a block that sits inside an abort handler, it finishes that handler ([`error-handling.md`](error-handling.md) §4). Written in a block with no handler around it, it is a compile-time error.
 
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-that-yields-nothing) — "A block that yields nothing".
+
+### 2.5 A binder names the value a block receives
+
+Each run of a block receives one value from its callee, of the type `T` in the callee's `@concepts$Block<T>` parameter. The block names the value by writing `(name);` as its first statement. That statement is the block's **binder**, and `name` is in scope for the rest of the run.
+
+```zane
+total Int = Int(0);
+in(prices) {
+    (price);
+    total = total + price;
+}
+```
+
+A block without a binder ignores the value, whatever its type. A verb that passes nothing useful passes `@primitives$Unit`, and its callers write no binder:
+
+```zane
+loop(3) {
+    console!print("again");    // the pass number goes unread
+}
+```
+
+A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and borrows the value the callee passes ([`memory.md`](memory.md) §2.9), so a block cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
+
+A binder writes no type. The callee's signature fixes `T` before the block is examined: the type argument of `@concepts$Block` introduces no type parameter and drives no inference ([`generics.md`](generics.md) §4.4, §5.5), and it takes no part in overload identity ([`functions.md`](functions.md) §4.1). The compiler therefore selects the callee from the other arguments alone, and never reads a block's body to resolve a call.
+
+A binder **MUST** be the first statement of its block. `(name);` written anywhere else is a compile-time error:
+
+```zane
+loop(3) {
+    console!print("start");
+    (i);    // ILLEGAL: a binder is the first statement of its block
+}
+```
+
+> **See also:** [`syntax.md`](syntax.md) §4.8 for the binder's form.
+> **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-receives-one-value-through-an-untyped-binder) — "A block receives one value through an untyped binder".
 
 ---
 
@@ -173,36 +209,45 @@ ran:else() {
 The nesting shows at the call site which conditions run unconditionally and which only when reached.
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-that-yields-nothing) — "A block that yields nothing".
 
-### 3.4 Counted repetition advances ordinary storage
+### 3.4 `loop` passes a counter, and `in` passes each element
 
-Counted repetition is a `mut` method on `Int`. The induction variable is an ordinary local that the block captures; the method advances it through the inclusive range.
+`loop(count)` runs its block `count` times and passes the pass number, `1` through `count`, as an `Int`. `loop(start, end)` passes each `Int` from `start` through `end`, both included. A `count` below `1`, or an `end` below `start`, runs the block zero times.
 
 ```zane
-i Int = Int(1);
-i!to(Int(3)) {
-    console!print(i);
+loop(3) {
+    (i);
+    console!print(i);    // 1, 2, 3
+}
+
+loop(5, 7) {
+    (i);
+    console!print(i);    // 5, 6, 7
 }
 ```
 
-The block above sees `i = 1`, then `2`, then `3`. Nothing is passed to the block, and no binding is introduced by the call; `i` is the caller's storage throughout.
+The counter belongs to the block: the block's binder names it (§2.5), it is read-only, and it ends with each run, so no symbol outside the block holds it and the block cannot change which passes run.
 
-Going through a container follows the same model. `x!in(values)` is a `mut` method on the element type: for each element of a `List`, an `Array`, or an `ArrayRef` of values, first to last, the call copies the element into the caller's `x` and runs the block. `i!over(values)` sets the caller's `Int` to each position of a `List` or a `ListRef` in turn. Each call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1).
+`in(values)` runs its block once for each element of a `List`, an `Array`, an `ArrayRef`, or a `ListRef`, first to last, and passes the element. The call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1). The binder borrows each element in turn, so no element is copied.
 
 ```zane
-price Int = Int(0);
-price!in(prices) {
+total Int = Int(0);
+in(prices) {
+    (price);
     total = total + price;
 }
 ```
 
+A block that needs each element's position walks the positions instead, as `loop(values:size())`, and reads `values[i]`.
+
+> **Story:** [`stories/control-flow.md`](../stories/control-flow.md#run-joins-the-intrinsics-and-loop-and-in-pass-their-values-to-the-block) — "`run` joins the intrinsics, and `loop` and `in` pass their values to the block".
+
 ### 3.5 A loop carries a bound
 
-Counted repetition is the one loop: `repeat` runs a block a written number of times (§4.3). A loop whose stopping condition is a test still has a bound, and returns from the verb when the test passes:
+Counted repetition is the one loop: `repeat` runs a block a written number of times (§4.3), and `loop` and `in` are built on it. A loop whose stopping condition is a test still has a bound, and returns from the verb when the test passes:
 
 ```zane
 Unit connect(connection Connection, maxTries Int) {
-    attempt Int = Int(1);
-    attempt!to(maxTries) {
+    loop(maxTries) {
         if(connection:up()) {
             return Unit();
         }
@@ -224,8 +269,8 @@ A repetition with no meaningful bound — one that runs until its own state repo
 
 ```zane
 Unit configureAll(all SettingsList) {
-    i Int = Int(1);
-    i!to(all:size()) {
+    loop(all:size()) {
+        (i);
         guard(all[i]:isEmpty());
         apply(all[i]);
     }
@@ -238,7 +283,8 @@ Its condition is an ordinary argument, so the condition has `core`'s `Bool` as i
 The statements after a `guard` in its block are the statements it skips. A second overload, `guard(condition) { … }`, takes a block and runs it, when the condition is `true`, before the exit: the block is where work that belongs to the exit goes, such as recording why a pass was skipped. The exit still ends the block the call is written in, not the block handed to `guard`, so the handed block runs first. A `guard` inside the handed block ends only the handed block, and the exit follows; a `return` inside it leaves the verb, so no exit follows.
 
 ```zane
-i!to(all:size()) {
+loop(all:size()) {
+    (i);
     guard(all[i]:isEmpty()) {
         skipped = skipped + 1;
     }
@@ -301,23 +347,24 @@ A spawned worker mutates its subject, so the subject is value-typed ([`concurren
 
 ## 4. Control-Flow Intrinsics
 
-### 4.1 Five intrinsics, stated over primitives, function values, and type parameters
+### 4.1 Six intrinsics, stated over primitives, function values, and type parameters
 
-The language provides exactly five control-flow operations:
+The language provides exactly six control-flow operations:
 
 ```zane
-@controlflow$branch(condition @primitives$Bool, body @concepts$Block)
-@controlflow$repeat(count @primitives$I64, body @concepts$Block)
+@controlflow$branch(condition @primitives$Bool, body @concepts$Block<@primitives$Unit>)
+@controlflow$repeat(count @primitives$I64, body @concepts$Block<@primitives$I64>)
+@controlflow$run(value T Type, body @concepts$Block<T>)
 @controlflow$exitFromCall()
 @controlflow$work(this S Type, step R Type[this S] mut) mut
 @controlflow$register(this S Type, source @primitives$EventSource, step R Type[this S] mut) mut
 ```
 
-`branch` executes `body` when `condition` is true and does nothing otherwise; there is no fallback parameter, because the fallback case is `branch` on the complement. `repeat` executes `body` exactly `count` times; a `count` below `1` executes it zero times. `exitFromCall` ends the run of the block that a call to the verb containing it is written in (§4.2). `work` calls `step` on its subject, and calls it again each time it returns `true`, until it returns `false`. `register` does the same, but calls `step` again only once `source` is ready, and waits for it in between ([`concurrency.md`](concurrency.md) §3.4, §6.3). The worker pair introduce `S` at the subject and `R` at the step's result, as a verb introduces a parameter at its first marked occurrence ([`generics.md`](generics.md) §3.2), and the compiler reads both off the arguments. `R` is `@primitives$Bool` or a type with an implicit constructor to it, and each result reaches `@primitives$Bool` through that constructor, as a condition reaches `branch`; the compiler therefore accepts a step that returns `core`'s `Bool` as written.
+`branch` executes `body` when `condition` is true and does nothing otherwise; there is no fallback parameter, because the fallback case is `branch` on the complement. `repeat` executes `body` exactly `count` times and passes each pass its number, `1` through `count`; a `count` below `1` executes it zero times. `run` executes `body` once and passes it `value`. `value` introduces `T`, and `body` must be a block whose type argument is that `T`, so a verb hands on a block parameter whose declared type matches the value. `exitFromCall` ends the run of the block that a call to the verb containing it is written in (§4.2). `work` calls `step` on its subject, and calls it again each time it returns `true`, until it returns `false`. `register` does the same, but calls `step` again only once `source` is ready, and waits for it in between ([`concurrency.md`](concurrency.md) §3.4, §6.3). The worker pair introduce `S` at the subject and `R` at the step's result, as a verb introduces a parameter at its first marked occurrence ([`generics.md`](generics.md) §3.2), and the compiler reads both off the arguments. `R` is `@primitives$Bool` or a type with an implicit constructor to it, and each result reaches `@primitives$Bool` through that constructor, as a condition reaches `branch`; the compiler therefore accepts a step that returns `core`'s `Bool` as written.
 
 The worker pair are `mut` methods whose subject is a type parameter ([`generics.md`](generics.md) §3.7). A program calls them with their intrinsic namespace as the qualifier of a qualified method call ([`functions.md`](functions.md) §6.2): `this!@controlflow$work(step)`. The subject is the only value a control-flow intrinsic writes. The call borrows the subject mutably, as every `!` call borrows its subject, whether the subject is a writable place or a temporary, and every `step` runs on that one borrow ([`functions.md`](functions.md) §2.4). The call settles the subject once, before the first step, so each step writes the place the call named. A caller therefore calls the pair on a place it may write, most often its own `this` under `mut`.
 
-None takes a fundamental type. The block-taking three take **storage primitives** or nothing at all, and the worker pair take a subject of any type, a function value over it, and, for `register`, a primitive event source. That is what separates control flow from the language: an intrinsic depends on no declaration in any package, so `core` is an ordinary consumer of them rather than a privileged part of the compiler.
+None names a fundamental type. `branch` and `repeat` take **storage primitives**, `run` takes a value of any type, `exitFromCall` takes nothing, and the worker pair take a subject of any type, a function value over it, and, for `register`, a primitive event source. That is what separates control flow from the language: an intrinsic depends on no declaration in any package, so `core` is an ordinary consumer of them rather than a privileged part of the compiler.
 
 Every argument of a control-flow intrinsic is a coercion site ([`types.md`](types.md) §4.2), and the compiler coerces no method's subject, a worker's included. A caller therefore writes ordinary values and never unwraps anything: a `Bool` reaches `branch` through the implicit constructor `core` declares to `@primitives$Bool`. The compiler rejects a bare literal, because a primitive has no implicit constructor from a concept type ([`types.md`](types.md) §2.7). The compiler accepts a type that declares its own conversion on the same terms.
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#two-intrinsics-and-what-they-are-stated-over) — "Two intrinsics, and what they are stated over".
@@ -366,7 +413,7 @@ The intrinsic **MUST NOT** appear in a lambda's frame, including a block argumen
 
 ### 4.3 A loop is bounded by the shape of `repeat`, and a worker names its recurrence
 
-`repeat` takes a count, so a single invocation runs its body at most that many times and every loop built on it carries a written bound, whoever declares it. The bound counts passes; a pass that calls an unbounded form (below) runs as long as that form does. The guarantee is a property of the intrinsic rather than of who may call it.
+`repeat` takes a count, so a single invocation runs its body at most that many times and every loop built on it carries a written bound, whoever declares it. `branch` and `run` run their body at most once. The bound counts passes; a pass that calls an unbounded form (below) runs as long as that form does. The guarantee is a property of the intrinsic rather than of who may call it.
 
 A repetition without a written bound has two forms, and a reader can recognize each in the source. Recursion re-enters a verb, which can re-enter `repeat` without limit. A worker (`work`, `register`, or one of a worker pool's, [`concurrency.md`](concurrency.md) §6) runs its step until the step returns `false`. A worker's step is a function value that captures nothing (§3.7), and the place the repetition starts is the call that names it. A `work` or `register` step depends on no state but the call's subject. A worker pool's step depends on its element and on the pool's shared state. The step receives that state read-only, and a change to the state can schedule the step's next call ([`concurrency.md`](concurrency.md) §6.3).
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#two-intrinsics-and-what-they-are-stated-over) — "Two intrinsics, and what they are stated over".
@@ -374,16 +421,27 @@ A repetition without a written bound has two forms, and a reader can recognize e
 
 ### 4.4 Any package may declare control flow
 
-A package that wants a repetition policy, a branching form, or a scoped resource construct declares a verb taking a `@concepts$Block` parameter and calls the control-flow intrinsics, exactly as `core` does for §3.
+A package that wants a repetition policy, a branching form, or a scoped resource construct declares a verb taking a `@concepts$Block` parameter and calls the control-flow intrinsics, exactly as `core` does for §3. `twice` hands its block to `repeat`, which passes the pass number; `both` runs its block once with each of two values:
 
 ```zane
-Unit twice(body @concepts$Block) {
+Unit twice(body @concepts$Block<@primitives$I64>) {
     @controlflow$repeat(Int(2), body);
+    return Unit();
+}
+
+Unit both(first Int, second Int, body @concepts$Block<Int>) {
+    @controlflow$run(first, body);
+    @controlflow$run(second, body);
     return Unit();
 }
 
 twice() {
     console!print("again");
+}
+
+both(Int(4), Int(9)) {
+    (n);
+    console!print(n);    // 4, then 9
 }
 ```
 
@@ -433,7 +491,8 @@ The section that specifies each intrinsic names the position or range it checks,
 
 | Concept | Rule |
 |---|---|
-| Block argument | A braced run of statements passed to a call; type `@concepts$Block`; no parameters, no name, never a value |
+| Block argument | A braced run of statements passed to a call; type `@concepts$Block<T>`, where `T` is the type of the value its callee passes; no name, never a value |
+| Binder | `(name);` as a block's first statement names the value the run receives; read-only and borrowed; a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
 | Capture | A block reads and writes its enclosing scope's bindings |
 | Escape | A block may not be stored, returned, bound, placed in storage, or spawned; it may be handed to another verb |
 | Scope | A block is the scope of its own declarations and is transparent to `return` and `abort`; an exiting verb such as `guard`, when it exits, ends the run of the innermost block argument around its call, and a call to one is legal only in a block argument |
@@ -441,10 +500,10 @@ The section that specifies each intrinsic names the position or range it checks,
 | Yielding | A block yields nothing; `resolve` in one finishes the handler around the call, like `return` and `abort` |
 | Branching | `if` returns whether it ran; `ran!elif(...)` continues the chain and writes it; `ran:else()` ends it — all `core` declarations |
 | Condition evaluation | A condition is an ordinary argument and is evaluated before the call; one that must run only when reached is nested in the chain's `else` |
-| Counted repetition | `i!to(end)` advances the caller's own `Int` and captures it in the block; `x!in(values)` copies each element into the caller's `x`, and `i!over(values)` sets `i` to each position, both borrowing `values` |
+| Counted repetition | `loop(count)` passes `1` through `count`, and `loop(start, end)` passes `start` through `end`, to the block's binder; `in(values)` lends the binder each element of a `List`, `Array`, `ArrayRef`, or `ListRef` and borrows `values` |
 | `guard` | `guard(condition)` ends the run of the block its call is written in when the condition is `true`; `guard(condition) { … }` runs its own block first |
 | Worker | `subject!work(step)` runs a non-capturing `Bool[this S] mut` step on the subject until it returns `false`; `subject!register(source, step)` runs it again each time the event source is ready, and `subject!setInterval(every, step)` is `register` on a timer; none takes a block, so each may be spawned |
-| Control-flow intrinsics | `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`; stated over `@primitives$Bool`, `@primitives$I64`, `@primitives$EventSource`, a step function value whose result converts to `@primitives$Bool`, a subject of any type, or nothing; the worker pair are `mut` methods of their subject, called as `subject!@controlflow$work(...)`; reachable from any package, with ordinary values reaching them through the implicit constructors their types' packages declare |
+| Control-flow intrinsics | `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`; stated over `@primitives$Bool`, `@primitives$I64`, `@primitives$EventSource`, a value of any type with a block over its type, a step function value whose result converts to `@primitives$Bool`, a subject of any type, or nothing; `repeat` passes each pass number and `run` passes its value; the worker pair are `mut` methods of their subject, called as `subject!@controlflow$work(...)`; reachable from any package, with ordinary values reaching them through the implicit constructors their types' packages declare |
 | Bounded repetition | `repeat` takes a count, so one invocation runs its body at most that many times and every loop built on it carries a written bound; recursion and workers are the unbounded forms, and each is recognizable in the source |
 | Exit | `@controlflow$exitFromCall()` makes the verb holding it, when the intrinsic runs, end the run of the block its call is written in, which is what lets `core` declare `guard` as an ordinary verb; the exit carries no value and a block yields none, so a call to an exiting verb is legal only in a block; a lambda's frame may not contain the intrinsic |
 | Ordinals | Positions and counted repetition start at `1`; the last valid position is the size |

@@ -279,7 +279,14 @@ So `sqrt(x)`, `min(a, b)`, and `atan2(y, x)` are calls by name, with every input
 
 ### 4.1 Overload identity is parameter types only
 
-Two declarations in the same package conflict when they have the same ordered parameter types. Parameter names, `this`, `mut`, and return type do not distinguish overloads.
+Two declarations in the same package conflict when they have the same ordered parameter types. Parameter names, `this`, `mut`, return type, and the type argument of a `@concepts$Block` parameter do not distinguish overloads.
+
+A block argument writes no type, so a call has nothing to select by in a block's type argument. The callee's signature fixes that type instead, and the block's binder takes it ([`control-flow.md`](control-flow.md) §2.5):
+
+```zane
+Unit each(this Grid, body @concepts$Block<Cell>)
+Unit each(this Grid, body @concepts$Block<Int>)   // ERROR: differs only by the block's type argument
+```
 
 Two overloads **MUST NOT** differ only by the **passing mode** at the same parameter position — that is, only by whether that position is `T`, `^T`, or `&T`, or, for a parameter of `@concepts$Array` type, only by whether its element is ([`generics.md`](generics.md) §3.2). Such declarations are illegal and the compiler **MUST** reject them with a compile-time error, for example: "illegal overload set: differs only by the passing mode on a parameter; rename one declaration or choose a single signature."
 
@@ -302,7 +309,7 @@ Unit tune(f Unit[this Engine] mut)  // ERROR: differs only by `mut` on a functio
 
 ### 4.2 Consequences of the overload identity rules
 
-Declarations that differ only by return type, parameter names, `this`, `mut`, or the `mut` of a function-type parameter are compile-time conflicts.
+Declarations that differ only by return type, parameter names, `this`, `mut`, the `mut` of a function-type parameter, or the type argument of a `@concepts$Block` parameter are compile-time conflicts.
 
 ### 4.3 Valid overloads differ by arity or parameter type
 
@@ -317,7 +324,7 @@ Legal overload sets must differ in the number of parameters or in at least one p
 For function calls, constructor calls, and desugared method calls, overload resolution proceeds in three phases:
 
 1. **Direct match.** A candidate is viable only if the call type-checks with no implicit constructor insertions. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
-2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A call never carries a `<>` type-argument list; a type or number may instead be passed as an ordinary argument to a `Type` or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
+2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A block argument fixes no parameter ([`generics.md`](generics.md) §5.5). A call never carries a `<>` type-argument list; a type or number may instead be passed as an ordinary argument to a `Type` or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
 3. **Implicit match.** If the direct and generic phases find no viable candidate, implicit constructors may be inserted at coercion sites. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
 
 If no phase yields a viable candidate, the call is a normal no-match type error.
@@ -508,7 +515,7 @@ All verbs share one parameter system (see [`generics.md`](generics.md) §3), one
 | `^T` method parameter | Takes: caller supplies a move-source — a roaming owner symbol, which is spent, or a temporary, which has no symbol to spend; callee owns it |
 | `this` | Always a borrow, mutable under `mut`; never moved, stored, or returned as `&T`, and nothing is written on it to select a mode |
 | Subscript | Package-scope place projection written `(this T)[...] => placeExpr`; no explicit return type |
-| Overload identity | Parameter types only; not names, return type, or `mut`; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal |
+| Overload identity | Parameter types only; not names, return type, `mut`, or a `@concepts$Block` parameter's type argument; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal |
 | Overload resolution phases | Direct match, then generic match, then implicit match; ambiguity within any one phase is an error |
 | Callable reference | Illegal; methods, functions, and operators are call-only and have no value form |
 | Lambda | Self-typed function value: explicit parameter types, return type, abort type, and `mut`; no capture |

@@ -364,7 +364,7 @@ T first(arr Array<T, n>) { ... }               // ILLEGAL in a verb: nothing int
                                                // so the bare names are undefined
 ```
 
-So a `<>` list in a verb may mix three kinds of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). An introduction there is bare, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
+So a `<>` list in a verb may mix three kinds of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). The type argument of `@concepts$Block` is the one `<>` entry that never carries a concept: it neither introduces a parameter nor repeats one's concept, since a block argument fixes none (§5.5). An introduction there is bare, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
 
 ---
 
@@ -454,6 +454,19 @@ c Vector<Float> = vec(2, 3.5);     // ILLEGAL: no overload takes an integer and 
 No implicit constructor has a concept type as its destination ([`types.md`](types.md) §4.4), so an integer literal never selects a `@concepts$Float` overload and a float literal never selects a `@concepts$Int` one.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
+
+### 5.5 A block argument fixes no parameter
+
+A block argument writes no type, so the compiler infers no type parameter from one. The type argument of `@concepts$Block<T>` names a type that the signature or another argument fixes: a concrete type, or a parameter introduced at a value parameter (§3.2). A bare literal fixes no parameter for the same reason (§5.4), and like a bare literal, a block takes the type that the rest of the call settles.
+
+```zane
+Unit in(values List<T Type>, body @concepts$Block<T>)   // legal: values introduces T
+Unit each(body @concepts$Block<T Type>)                 // ILLEGAL: a block's type argument introduces no parameter
+```
+
+A block's binder therefore takes its type from the selected callee ([`control-flow.md`](control-flow.md) §2.5), and the type argument takes no part in selecting it ([`functions.md`](functions.md) §4.1).
+
+> **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-receives-one-value-through-an-untyped-binder) — "A block receives one value through an untyped binder".
 
 ---
 
