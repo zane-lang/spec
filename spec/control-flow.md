@@ -140,7 +140,7 @@ loop(3) {
 }
 ```
 
-A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and borrows the value the callee passes ([`memory.md`](memory.md) §2.9), so a block cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
+A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and receives the value the callee passes as a parameter of type `T` receives its argument ([`memory.md`](memory.md) §2.9): it borrows a value or an owner, and when `T` is an `&` type it holds the reference the callee passes. A block therefore cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
 
 A binder introduces an identifier, so it never shadows ([`lexical.md`](lexical.md) §4.5): reusing the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error. Nested loops therefore give their binders different identifiers:
 
@@ -247,7 +247,7 @@ loop(5, 7) {
 
 The counter belongs to the block: the block's binder names it (§2.5), it is read-only, and it ends with each run, so no symbol outside the block holds it and the block cannot change which passes run.
 
-`in(values)` runs its block once for each element of a `List`, an `Array`, an `ArrayRef`, or a `ListRef`, first to last, and passes the element. The call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1). The binder borrows each element in turn, so the call copies no element.
+`in(values)` runs its block once for each element of a `List`, an `Array`, an `ArrayRef`, or a `ListRef`, first to last, and passes the element. The call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1). The binder receives each element in turn as §2.5 describes: it borrows an element that is a value or an owner, so the call copies none, and an element of an `&` type reaches the binder as that reference.
 
 ```zane
 total Int = Int(0);
@@ -513,7 +513,7 @@ The section that specifies each intrinsic names the position or range it checks,
 | Concept | Rule |
 |---|---|
 | Block argument | A braced run of statements passed to a call; type `@concepts$Block<T>`, where `T` is the type of the value its callee passes; no name, never a value |
-| Binder | `(name);` as a block's first statement names the value the run receives; read-only and borrowed; never shadows (`lexical.md` §4.5); a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
+| Binder | `(name);` as a block's first statement names the value the run receives; read-only; borrows a value or an owner, and holds a passed `&` reference; never shadows (`lexical.md` §4.5); a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
 | Capture | A block reads and writes its enclosing scope's bindings |
 | Escape | A block may not be stored, returned, bound, placed in storage, or spawned; it may be handed to another verb |
 | Scope | A block is the scope of its own declarations and is transparent to `return` and `abort`; an exiting verb such as `guard`, when it exits, ends the run of the innermost block argument around its call, and a call to one is legal only in a block argument |

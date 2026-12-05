@@ -117,7 +117,7 @@ The first two hunt the retired memory sense of `host`; its current senses are
 legal (glossary §4.30). The first skips `> **Story:**` pointers (quoted old
 headings).
 
-**Counter-advancing loops and the untyped block type** (`spec/control-flow.md`
+**Counter-advancing loops and the bare block type** (`spec/control-flow.md`
 §2.5, §3.4): a block's value arrives through its binder, and every block type
 carries one type argument. Both come back empty:
 

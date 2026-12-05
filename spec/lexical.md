@@ -12,7 +12,7 @@ Zane is case-sensitive. The first letter of an identifier selects its lexical cl
 
 - **`Case-sensitive`.** `Vector` and `vector` are distinct identifiers. Casing is never normalised.
 - **`Casing determines kind`.** An uppercase-initial name is a type, including a type parameter such as `T`; a lowercase-initial name is a value, binding, field, or any other parameter. Using a lowercase name as a type, or giving a binding, a field, or a parameter other than a type parameter an uppercase name, is a compile-time error.
-- **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member or an imported name; only verbs that form an overload set share an identifier (§4.5).
+- **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member or an imported name; at any one point, only verbs that form an overload set share an identifier, while declarations whose visible regions do not overlap may share one (§4.5).
 - **`Digits are ordinary identifier characters`.** A digit may appear in an identifier except as its first character, so names such as `Vec2` and `Tensor3` are ordinary names.
 - **`Casing keeps the grammar unambiguous`.** Because only a type may precede `<` in a type expression, the parser distinguishes `Vector<Int>` from `a < b` by casing alone.
 - **`The bracket picks the separator`.** A `{ }` body terminates each entry with `;` (always trailing), except a `match` arm whose body is a block, which its brace ends; a `[ ]`, `( )`, or `< >` list separates its entries with `,` (never trailing). A `{ }` holding statements is a code block, where a `;` terminates each statement too — except a statement ending in `}`, which takes none. A package-scope declaration ends the same way.
@@ -119,7 +119,7 @@ and Bool = Bool(true);          // ILLEGAL: `and` is reserved
 
 ### 4.5 A bare identifier names one declaration wherever it is visible
 
-A declaration **MUST NOT** introduce an identifier that already names a declaration visible where the new declaration appears. Reusing one is a compile-time error, so Zane has no shadowing. The rule covers every declaration that a file reaches by a bare identifier, and each is visible over this region:
+A declaration **MUST NOT** introduce an identifier that already names a declaration visible where the new declaration appears. Reusing one is a compile-time error, which the compiler reports at the declaration that reuses the identifier, so Zane has no shadowing. The rule covers every declaration that a file reaches by a bare identifier, and each is visible over this region:
 
 - a **local symbol**, a lambda-variable included, from its declaration to the end of the block that declares it ([`syntax.md`](syntax.md) §1.1);
 - a **parameter** a verb or lambda declares, throughout its body;
@@ -161,7 +161,7 @@ loop(5) {
 Two cases are not collisions:
 
 - **Overloads.** Verbs that share a name form one overload set when they differ in the parameter types that determine overload identity ([`functions.md`](functions.md) §4.1, §7.1). [`packages.md`](packages.md) §3.8 places the error for any other collision between two package members or imports at the import.
-- **Names reached through a separator.** A field after `.`, a method after `:` or `!`, and a member after `$` are never written bare, and neither is a package name, which stands only before `$` ([`packages.md`](packages.md) §3.9). So a local symbol `size` and a method `size` coexist, as do a local symbol `math` and the package `math`.
+- **Names reached through a separator.** A field after `.`, a method after `:` or `!`, and a member after `$` are never written bare. A package name is written bare only in a `package` or `import` declaration, and in an expression or a type it stands only before `$` ([`packages.md`](packages.md) §3.9). So a local symbol `size` and a method `size` coexist, as do a local symbol `math` and the package `math`.
 
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#no-declaration-shadows-a-visible-identifier) — "No declaration shadows a visible identifier".
 
