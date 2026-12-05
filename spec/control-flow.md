@@ -132,7 +132,7 @@ in(prices) {
 }
 ```
 
-A block without a binder ignores the value, whatever its type. A verb that passes nothing useful passes `@primitives$Unit`, and its callers write no binder:
+A block without a binder ignores the value, whatever its type. A verb with nothing useful to pass, such as `if`, passes `@primitives$Unit`, and its callers write no binder. A block may also leave a useful value unread:
 
 ```zane
 loop(3) {
