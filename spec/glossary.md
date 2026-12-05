@@ -594,6 +594,6 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.32 binder
 
-- **Meaning:** The name a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run.
-- **Why this name:** It binds a name to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block<T>`.
+- **Meaning:** The identifier a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run.
+- **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block<T>`.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2.5; [`adt.md`](adt.md) §5.1; [`error-handling.md`](error-handling.md) §3.1

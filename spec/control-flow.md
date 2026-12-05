@@ -368,6 +368,7 @@ None names a fundamental type. `branch` and `repeat` take **storage primitives**
 
 Every argument of a control-flow intrinsic is a coercion site ([`types.md`](types.md) §4.2), and the compiler coerces no method's subject, a worker's included. A caller therefore writes ordinary values and never unwraps anything: a `Bool` reaches `branch` through the implicit constructor `core` declares to `@primitives$Bool`. The compiler rejects a bare literal, because a primitive has no implicit constructor from a concept type ([`types.md`](types.md) §2.7). The compiler accepts a type that declares its own conversion on the same terms.
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#two-intrinsics-and-what-they-are-stated-over) — "Two intrinsics, and what they are stated over".
+> **Story:** [`stories/control-flow.md`](../stories/control-flow.md#run-joins-the-intrinsics-and-loop-and-in-pass-their-values-to-the-block) — "`run` joins the intrinsics, and `loop` and `in` pass their values to the block".
 
 
 ### 4.2 `exitFromCall` ends the run of its caller's block
