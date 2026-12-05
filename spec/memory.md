@@ -345,7 +345,7 @@ A call is a compile-time error when one of its borrows overlaps a place written 
 
 ```zane
 Unit setFrom(this V, other V) mut { ... }
-Unit readAfter(engine Engine, body @concepts$Block) { ... }
+Unit readAfter(engine Engine, body @concepts$Block<@primitives$Unit>) { ... }
 Engine readLater(engine Engine, size Int) { ... }
 
 v!setFrom(v);                                   // ILLEGAL: other borrows the subject itself

@@ -438,7 +438,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.6 block argument
 
-- **Meaning:** A braced run of statements passed to a call and executed by the callee. It captures its surroundings, never becomes a value, and cannot outlive the call.
+- **Meaning:** A braced run of statements passed to a call and executed by the callee. It captures its surroundings, never becomes a value, and cannot outlive the call. Each run receives one value from the callee, which a binder may name.
 - **Why this name:** It is an argument like any other, and what it carries is a block rather than a value.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2
 
@@ -456,7 +456,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.9 control-flow intrinsic
 
-- **Meaning:** `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`, the five intrinsics that build every branching, repeating, and exiting construct and the single worker; a worker pool is a primitive of its own. Each is stated over storage primitives, function values, a subject of any type, or nothing, and callable from any package.
+- **Meaning:** `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`, the six intrinsics that build every branching, repeating, and exiting construct and the single worker; a worker pool is a primitive of its own. Each is stated over storage primitives, function values, a value or subject of any type, or nothing, and callable from any package.
 - **Why this name:** They are the intrinsics (§4.8) that are operations of control flow.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §4.1
 
@@ -591,3 +591,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** A **parameterized package** is a library package whose declaration carries a `<>` header of type and number parameters, `package clap<App Type, Dsp Type, Info Type, Params Type>;`. A **package instance** is the package with one argument list applied, `clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>`: a package of its own, imported by that full name, with types distinct from every other instance's.
 - **Why this name:** The terms follow the terms a parameterized type already has. A package is parameterized as a type is, and *instance* is the word the compiler already uses for one concrete copy of a generic.
 - **Canonical home:** [`packages.md`](packages.md) §2.6, §3.10
+
+### 4.32 binder
+
+- **Meaning:** The identifier a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run. Like every declaration, a binder never reuses the identifier of a visible declaration ([`lexical.md`](lexical.md) §4.5).
+- **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block<T>`.
+- **Canonical home:** [`control-flow.md`](control-flow.md) §2.5; [`adt.md`](adt.md) §5.1; [`error-handling.md`](error-handling.md) §3.1

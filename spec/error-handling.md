@@ -83,6 +83,8 @@ done Bool = tryFinish() ? ignored {
 }
 ```
 
+Like every declaration, a handler's binder never shadows ([`lexical.md`](lexical.md) §4.5), so a handler nested inside another handler names its binder differently.
+
 There is no propagation-without-a-handler form. To pass failure outward, the handler itself uses `abort ...`.
 
 ```zane

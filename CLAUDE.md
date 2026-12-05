@@ -117,6 +117,20 @@ The first two hunt the retired memory sense of `host`; its current senses are
 legal (glossary §4.30). The first skips `> **Story:**` pointers (quoted old
 headings).
 
+**Counter-advancing loops and the bare block type** (`spec/control-flow.md`
+§2.5, §3.4): a block's value arrives through its binder, and every block type
+carries one type argument. Both come back empty:
+
+```sh
+grep -RIn -E "!(to|over|in)\(" spec/
+grep -RIn -E "@concepts[$]Block( [a-z]|[,)]|$)" spec/
+```
+
+The first hunts `i!to(end)`, `x!in(values)` and `i!over(values)`, the forms a
+session is most likely to write from memory. The second hunts a bare
+`@concepts$Block` used as a parameter's type; the family name in prose
+("a `@concepts$Block` parameter") ends in a backtick and is legal.
+
 **The separator** (`spec/lexical.md` §6; every other C-family language
 separates entries with `,`, so `,` is the likely slip). Both come back empty
 today:

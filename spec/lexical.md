@@ -12,6 +12,7 @@ Zane is case-sensitive. The first letter of an identifier selects its lexical cl
 
 - **`Case-sensitive`.** `Vector` and `vector` are distinct identifiers. Casing is never normalised.
 - **`Casing determines kind`.** An uppercase-initial name is a type, including a type parameter such as `T`; a lowercase-initial name is a value, binding, field, or any other parameter. Using a lowercase name as a type, or giving a binding, a field, or a parameter other than a type parameter an uppercase name, is a compile-time error.
+- **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member or an imported name; at any one point, only verbs that form an overload set share an identifier, while declarations whose visible regions do not overlap may share one (§4.5).
 - **`Digits are ordinary identifier characters`.** A digit may appear in an identifier except as its first character, so names such as `Vec2` and `Tensor3` are ordinary names.
 - **`Casing keeps the grammar unambiguous`.** Because only a type may precede `<` in a type expression, the parser distinguishes `Vector<Int>` from `a < b` by casing alone.
 - **`The bracket picks the separator`.** A `{ }` body terminates each entry with `;` (always trailing), except a `match` arm whose body is a block, which its brace ends; a `[ ]`, `( )`, or `< >` list separates its entries with `,` (never trailing). A `{ }` holding statements is a code block, where a `;` terminates each statement too — except a statement ending in `}`, which takes none. A package-scope declaration ends the same way.
@@ -115,6 +116,54 @@ Certain leading characters are reserved and are not ordinary identifier starts:
 ready Bool = left and right;   // legal: `and` in operator position
 and Bool = Bool(true);          // ILLEGAL: `and` is reserved
 ```
+
+### 4.5 A bare identifier names one declaration wherever it is visible
+
+A declaration **MUST NOT** introduce an identifier that already names a declaration visible where the new declaration appears. Reusing one is a compile-time error, which the compiler reports at the declaration that reuses the identifier, so Zane has no shadowing. The rule covers every declaration that a file reaches by a bare identifier, and each is visible over this region:
+
+- a **local symbol**, a lambda-variable included, from its declaration to the end of the block that declares it ([`syntax.md`](syntax.md) §1.1);
+- a **parameter** a verb or lambda declares, throughout its body;
+- a **type or number parameter** a verb's signature or a type's `<>` header introduces, throughout that verb or type definition ([`generics.md`](generics.md) §4);
+- a **binder**, throughout the run, arm, or handler it names a value for ([`control-flow.md`](control-flow.md) §2.5, [`adt.md`](adt.md) §5.1, [`error-handling.md`](error-handling.md) §3.1);
+- a **package member** (a verb, a type, a package constant, or a package parameter), in every file of its package ([`packages.md`](packages.md) §2.5, §2.6, §3.2);
+- an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
+
+```zane
+import math$;   // brings `min`, `max`, `sqrt`, ...
+
+Int clamp(value Int, low Int, high Int) {
+    total Int = Int(0);
+    do() {
+        total Int = Int(1);    // ILLEGAL: `total` is already visible
+    }
+    max Int = high;            // ILLEGAL: `max` names the imported verb
+    return value;
+}
+
+Int largest(values List<Int>, max Int) { ... }   // ILLEGAL: the parameter `max` names the imported verb
+```
+
+The remedy is renaming the local declaration, or narrowing the import so the imported verb never enters the file ([`packages.md`](packages.md) §3.3).
+
+The compiler compares visible regions, not declaration order, to find a collision. Two declarations whose visible regions do not overlap may share an identifier: two verbs may each name a parameter `value`, two `match` arms may each bind `x`, and a loop may bind `i` after an earlier loop's `i` has ended:
+
+```zane
+loop(3) {
+    (i);
+    console!print(i);
+}
+loop(5) {
+    (i);    // legal: the first loop's `i` is no longer visible
+    console!print(i);
+}
+```
+
+Two cases are not collisions:
+
+- **Overloads.** Verbs that share a name form one overload set when they differ in the parameter types that determine overload identity ([`functions.md`](functions.md) §4.1, §7.1). [`packages.md`](packages.md) §3.8 places the error for any other collision between two package members or imports at the import.
+- **Names reached through a separator.** A field after `.`, a method after `:` or `!`, and a member after `$` are never written bare. A package name is written bare only in a `package` or `import` declaration, and in an expression or a type it stands only before `$` ([`packages.md`](packages.md) §3.9). So a local symbol `size` and a method `size` coexist, as do a local symbol `math` and the package `math`.
+
+> **Story:** [`stories/lexical.md`](../stories/lexical.md#no-declaration-shadows-a-visible-identifier) — "No declaration shadows a visible identifier".
 
 ---
 
@@ -235,7 +284,7 @@ Int triple(value Int) {
 
 ### 6.3.1 A `{ }` may not open a statement
 
-A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block)` — which reads the same and needs no rule of its own.
+A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block<@primitives$Unit>)` — which reads the same and needs no rule of its own.
 
 ```zane
 do() {
@@ -344,6 +393,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `<>` header, or inline in a verb); a compile-time integer, not a type |
 | Type parameter | An uppercase name (`T`) declared `T Type` (in a type's or a package's `<>` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |
+| No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
 | `<>` disambiguation | A type (uppercase) on the left marks a type argument list; a value (lowercase) marks comparison |

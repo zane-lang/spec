@@ -17,7 +17,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | Document | Purpose |
 |---|---|
 | [`syntax.md`](syntax.md) | Canonical surface syntax for every construct |
-| [`lexical.md`](lexical.md) | Case-sensitive parsing, identifier formation, the casing-determines-kind rule, and numeric and string literal forms |
+| [`lexical.md`](lexical.md) | Case-sensitive parsing, identifier formation, the casing-determines-kind rule, the no-shadowing rule, and numeric and string literal forms |
 | [`glossary.md`](glossary.md) | Canonical names for recurring concepts and coined spec terms |
 
 ## Type system and runtime model

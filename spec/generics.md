@@ -185,7 +185,7 @@ These rules let a reader and the compiler read a bare `T` unambiguously. In a **
 
 `Type` and `@concepts$Int` are compiler-provided concept types. `Type` is the concept of a type; `@concepts$Int` is the concept of a compile-time integer, and is the same concept type an integer literal carries ([`syntax.md`](syntax.md) §2.8). Like every concept type, they **MUST NOT** be used as storage (see [`syntax.md`](syntax.md) §2.8 and §2.11). A value of concept type `Type` is a type; a value of concept type `@concepts$Int` is a compile-time integer, whether it arrives as a number argument in a type expression or as an integer literal passed to a verb, because both are leaf concept types ([`syntax.md`](syntax.md) §2.8). Both are available at compile time and may be used in the positions their concept type allows — a `Type` value in a type position, an `@concepts$Int` value in a number position.
 
-These are the only two concept types a type's `<>` header holds, and a parameterized package's header holds the same two ([`packages.md`](packages.md) §2.6). A header parameter's value is substituted into the body it parameterizes, so every such parameter ends in a slot of a compiler-provided type — `@primitives$Array<T, n>` takes a type and an integer (§8.1) — and its concept is the concept of the argument that slot accepts: a type, or an integer. A header entry of any other concept type is a compile-time error. A new kind of header parameter comes into being only with a compiler-provided type whose slot accepts it. A verb may still declare a value parameter of another concept type, such as `@concepts$Float` (§5.4) or `@concepts$Block`, to accept a literal or a block argument.
+These are the only two concept types a type's `<>` header holds, and a parameterized package's header holds the same two ([`packages.md`](packages.md) §2.6). A header parameter's value is substituted into the body it parameterizes, so every such parameter ends in a slot of a compiler-provided type — `@primitives$Array<T, n>` takes a type and an integer (§8.1) — and its concept is the concept of the argument that slot accepts: a type, or an integer. A header entry of any other concept type is a compile-time error. A new kind of header parameter comes into being only with a compiler-provided type whose slot accepts it. A verb may still declare a value parameter of another concept type, such as `@concepts$Float` (§5.4) or `@concepts$Block<T>`, to accept a literal or a block argument.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
 
@@ -376,7 +376,7 @@ T first(arr Array<T, n>) { ... }               // ILLEGAL in a verb: nothing int
                                                // so the bare names are undefined
 ```
 
-So a `<>` list in a verb may mix three kinds of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). An introduction there is bare, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
+So a `<>` list in a verb may mix three kinds of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). The type argument of `@concepts$Block` is the one `<>` entry that never carries a concept: it neither introduces a parameter nor repeats one's concept, since a block argument fixes none (§5.5). An introduction there is bare, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
 
 ---
 
@@ -481,6 +481,19 @@ No implicit constructor has a concept type as its destination ([`types.md`](type
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
+
+### 5.5 A block argument fixes no parameter
+
+A block argument writes no type, so the compiler infers no type parameter from one. The type argument of `@concepts$Block<T>` names a type that the signature or another argument fixes: a concrete type, a parameter introduced at a value parameter (§3.2), or a parameter in the header of the parameterized package that declares the verb (§4.4). A bare literal differs: it carries a concept type, and at a marked occurrence it fixes the parameter to that type (§5.4). A block carries no type of its own, so it takes the type that the rest of the call settles.
+
+```zane
+Unit in(values List<T Type>, body @concepts$Block<T>)   // legal: values introduces T
+Unit each(body @concepts$Block<T Type>)                 // ILLEGAL: a block's type argument introduces no parameter
+```
+
+A block's binder therefore takes its type from the selected callee ([`control-flow.md`](control-flow.md) §2.5), and the type argument takes no part in selecting it ([`functions.md`](functions.md) §4.1).
+
+> **Story:** [`stories/control-flow.md`](../stories/control-flow.md#a-block-receives-one-value-through-an-untyped-binder) — "A block receives one value through an untyped binder".
 
 ---
 
