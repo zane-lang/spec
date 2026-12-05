@@ -438,7 +438,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.6 block argument
 
-- **Meaning:** A braced run of statements passed to a call and executed by the callee. It captures its surroundings, never becomes a value, and cannot outlive the call. Each run receives one value from the callee, which a binder names.
+- **Meaning:** A braced run of statements passed to a call and executed by the callee. It captures its surroundings, never becomes a value, and cannot outlive the call. Each run receives one value from the callee, which a binder may name.
 - **Why this name:** It is an argument like any other, and what it carries is a block rather than a value.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2
 

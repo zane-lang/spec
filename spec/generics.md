@@ -457,7 +457,7 @@ No implicit constructor has a concept type as its destination ([`types.md`](type
 
 ### 5.5 A block argument fixes no parameter
 
-A block argument writes no type, so the compiler infers no type parameter from one. The type argument of `@concepts$Block<T>` names a type that the signature or another argument fixes: a concrete type, or a parameter introduced at a value parameter (§3.2). A bare literal fixes no parameter for the same reason (§5.4), and like a bare literal, a block takes the type that the rest of the call settles.
+A block argument writes no type, so the compiler infers no type parameter from one. The type argument of `@concepts$Block<T>` names a type that the signature or another argument fixes: a concrete type, a parameter introduced at a value parameter (§3.2), or a parameter in the header of the parameterized package that declares the verb (§4.4). A bare literal fixes no parameter for the same reason (§5.4), and like a bare literal, a block takes the type that the rest of the call settles.
 
 ```zane
 Unit in(values List<T Type>, body @concepts$Block<T>)   // legal: values introduces T
