@@ -223,7 +223,7 @@ import math$sqrt as Root;     // ILLEGAL: a value renamed to a type-shaped name
 
 Two imports may bring one bare name into a file only when the result is a legal overload set: every declaration sharing the name must be a verb, and they must differ in the ordered parameter types that determine overload identity ([`functions.md`](functions.md) §4.1). Dispatch is then an ordinary call-site choice.
 
-Any other collision is a compile-time error reported at the import declaration rather than at the use site, so the conflict shows in the file's own import list. A lambda-variable is a symbol rather than a verb and can never accumulate an overload set ([`functions.md`](functions.md) §7.3), so a collision involving one is always an error. A bare name that collides with a member of the file's own package (§3.2) is an error on the same terms; an import never shadows.
+Any other collision is a compile-time error reported at the import declaration rather than at the use site, so the conflict shows in the file's own import list. A lambda-variable is a symbol rather than a verb and can never accumulate an overload set ([`functions.md`](functions.md) §7.3), so a collision involving one is always an error. A bare name that collides with a member of the file's own package (§3.2) is an error on the same terms; an import never shadows. A local declaration, parameter, or binder that reuses an imported name or a package member's name is an error at that declaration ([`lexical.md`](lexical.md) §4.5).
 
 The narrower forms of §3.3 are the remedy: where `import pkg$` would collide, `import pkg$member` or an `as` alias takes only what the file needs.
 

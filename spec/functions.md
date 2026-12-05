@@ -431,7 +431,7 @@ Float callback(x Int) { ... }   // function declaration
 callback Float(x Int) { ... }   // lambda-variable declaration
 ```
 
-A lambda-variable is an ordinary symbol with a single function type. Because a symbol cannot be redeclared with a different type, a lambda-variable name can never accumulate an overload set, so it is always unambiguous in value position. This single type makes `callee(callback)` well-defined where referencing an overloaded callable would not be.
+A lambda-variable is an ordinary symbol with a single function type. Because no declaration reuses the identifier of a visible one ([`lexical.md`](lexical.md) §4.5), a lambda-variable name can never accumulate an overload set, so it is always unambiguous in value position. This single type makes `callee(callback)` well-defined where referencing an overloaded callable would not be.
 
 > **See also:** [`syntax.md`](syntax.md) §2.13 for function types and §3.8 for lambda literals and lambda-variable declarations.
 
