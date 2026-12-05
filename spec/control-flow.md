@@ -142,7 +142,7 @@ loop(3) {
 
 A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and borrows the value the callee passes ([`memory.md`](memory.md) §2.9), so a block cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
 
-A binder writes no type. The callee's signature fixes `T` before the block is examined: the type argument of `@concepts$Block` introduces no type parameter and drives no inference ([`generics.md`](generics.md) §4.4, §5.5), and it takes no part in overload identity ([`functions.md`](functions.md) §4.1). The compiler therefore selects the callee from the other arguments alone, and never reads a block's body to resolve a call.
+A binder writes no type. The callee's signature fixes `T` before the compiler examines the block: the type argument of `@concepts$Block` introduces no type parameter and drives no inference ([`generics.md`](generics.md) §4.4, §5.5), and it takes no part in overload identity ([`functions.md`](functions.md) §4.1). The compiler therefore selects the callee from the other arguments alone, and never reads a block's body to resolve a call.
 
 A binder **MUST** be the first statement of its block. `(name);` written anywhere else is a compile-time error:
 
@@ -227,7 +227,7 @@ loop(5, 7) {
 
 The counter belongs to the block: the block's binder names it (§2.5), it is read-only, and it ends with each run, so no symbol outside the block holds it and the block cannot change which passes run.
 
-`in(values)` runs its block once for each element of a `List`, an `Array`, an `ArrayRef`, or a `ListRef`, first to last, and passes the element. The call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1). The binder borrows each element in turn, so no element is copied.
+`in(values)` runs its block once for each element of a `List`, an `Array`, an `ArrayRef`, or a `ListRef`, first to last, and passes the element. The call borrows `values` for its duration, so the block reads the container but does not write it ([`memory.md`](memory.md) §2.9.1). The binder borrows each element in turn, so the call copies no element.
 
 ```zane
 total Int = Int(0);
