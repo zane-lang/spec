@@ -15,6 +15,7 @@ Zane treats a type as a definition that is *executed*. A type definition takes p
 - **`Types are templated functions`.** A parameterized *type* lists its parameters in a `<>` header and produces a result. Applying arguments to those parameters (`Vector<Int>`) evaluates the template into a concrete type. A library package may take a header the same way, and each argument list names an instance of it ([`packages.md`](packages.md) §2.6).
 - **`Types use a header; verbs introduce inline`.** A type's parameters are applied positionally, so a type keeps its `<>` header — an ordered, explicit signature. A verb's parameters are always inferred and never applied positionally, so a verb has no header: it introduces each parameter inline at its first marked occurrence (`x T Type`, `Array<T Type, n @concepts$Int>`) and references it bare elsewhere.
 - **`Inferring fills in a type's value`.** Every symbol has a value and a type, and a type is itself a symbol — its value is a type, its type is the concept `Type`. An explicit parameter (`T Type`) supplies that type-value directly; an inferred parameter (`x T Type`) leaves it blank, and the compiler reads it off the value argument (§3.1).
+- **`A marked occurrence fixes a parameter; a bare one converts to it`.** An argument at a marked occurrence (`x T Type`) fixes `T` to the argument's own type, a literal's concept type included, and is never converted. An argument at a bare occurrence (`y T`) converts to the type fixed elsewhere (§5.2). A concept type fills a parameter like any other type, and an instance that stores it is ill-formed (§3.6).
 - **`Parameters are concept-typed`.** A parameter is declared `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types; the case of a parameter's identifier follows the parameter's concept — `T` is a type, `n` is a number.
 - **`References are bare`.** Inside a body or a nested type, a parameter is referenced by its bare name (`T`, `n`). There is no sigil: a parameter name is *introduced* once — by a type's header or by a verb's first inline occurrence carrying its concept — and the casing rule keeps type parameters and number parameters distinct.
 - **`A subject may be a parameter`.** A method with the subject `this S Type` applies to a subject of any type (§3.7).
@@ -153,7 +154,7 @@ Int size(this Buffer<T Type, n @concepts$Int>) { ... }   // T, n introduced on t
 
 A verb has no header because it never needs one: its parameters are always inferred (§5) and never applied positionally, so there is no order to fix and nothing for a header to declare.
 
-A parameter name is introduced by its first **marked** occurrence and referenced bare everywhere else in the signature. A bare reference may appear *before* the introduction: in `T head(arr Array<T Type, n @concepts$Int>)` the return type `T` is a bare reference even though it is written first, because the introduction is the marked `T Type` in the parameter list. Within one verb signature every occurrence of a parameter name is the **same** parameter, so `T add(x T Type, y T Type)` constrains `x` and `y` to a single type `T`; a non-introducing occurrence may be written bare (`T`) or may repeat the concept (`T Type`), and both denote the same parameter.
+A parameter name is introduced by its first **marked** occurrence and referenced bare everywhere else in the signature. A bare reference may appear *before* the introduction: in `T head(arr Array<T Type, n @concepts$Int>)` the return type `T` is a bare reference even though it is written first, because the introduction is the marked `T Type` in the parameter list. Within one verb signature every occurrence of a parameter name is the **same** parameter. A later marked occurrence is not a second parameter, but it takes part in inference as the introduction does: `T add(x T Type, y T Type)` reads `T` off both `x` and `y`, and the two arguments **MUST** have the same type. A bare occurrence takes the type the marked occurrences fix: `T add(x T Type, y T)` reads `T` off `x` alone and converts `y` to it (§5.2).
 
 An introduction on a value parameter's own type carries that parameter's passing mode ([`memory.md`](memory.md) §2.9) the way a concrete type does: `x T Type` borrows, `x ^T Type` takes an owner, and `x &T Type` takes a reference. The marker belongs to the parameter, so a bare `T` elsewhere in the signature names the type without it. A verb that stores its argument needs the marker, since an introduction is the only place `T` is written on that parameter:
 
@@ -182,7 +183,7 @@ These rules let a reader and the compiler read a bare `T` unambiguously. In a **
 
 ### 3.3 `Type` and `@concepts$Int` are concept types
 
-`Type` and `@concepts$Int` are compiler-provided concept types. `Type` is the concept of a type; `@concepts$Int` is the concept of a compile-time integer, and is the same concept type an integer literal carries ([`syntax.md`](syntax.md) §2.8). Like every concept type, they may appear only in parameter positions and **MUST NOT** be used as storage (see [`syntax.md`](syntax.md) §2.8 and §2.11). A value of concept type `Type` is a type; a value of concept type `@concepts$Int` is a compile-time integer, whether it arrives as a number argument in a type expression or as an integer literal passed to a verb, because both are leaf concept types ([`syntax.md`](syntax.md) §2.8). Both are available at compile time and may be used in the positions their concept type allows — a `Type` value in a type position, an `@concepts$Int` value in a number position.
+`Type` and `@concepts$Int` are compiler-provided concept types. `Type` is the concept of a type; `@concepts$Int` is the concept of a compile-time integer, and is the same concept type an integer literal carries ([`syntax.md`](syntax.md) §2.8). Like every concept type, they **MUST NOT** be used as storage (see [`syntax.md`](syntax.md) §2.8 and §2.11). A value of concept type `Type` is a type; a value of concept type `@concepts$Int` is a compile-time integer, whether it arrives as a number argument in a type expression or as an integer literal passed to a verb, because both are leaf concept types ([`syntax.md`](syntax.md) §2.8). Both are available at compile time and may be used in the positions their concept type allows — a `Type` value in a type position, an `@concepts$Int` value in a number position.
 
 These are the only two concept types a type's `<>` header holds, and a parameterized package's header holds the same two ([`packages.md`](packages.md) §2.6). A header parameter's value is substituted into the body it parameterizes, so every such parameter ends in a slot of a compiler-provided type — `@primitives$Array<T, n>` takes a type and an integer (§8.1) — and its concept is the concept of the argument that slot accepts: a type, or an integer. A header entry of any other concept type is a compile-time error. A new kind of header parameter comes into being only with a compiler-provided type whose slot accepts it. A verb may still declare a value parameter of another concept type, such as `@concepts$Float` (§5.4) or `@concepts$Block`, to accept a literal or a block argument.
 
@@ -229,6 +230,16 @@ a Box(MainCharacter());  // legal: a reference type may hold a reference type
 b Box(Int(3));           // legal: and a value type
 ```
 
+A concept type ([`syntax.md`](syntax.md) §2.8) fills a type parameter like any other type, and the same check applies to it. A concept type is never storage, so an instance in which one reaches the type of a local, a field, a return type, an abort type, or an element of a storage type is ill-formed. A concept type may reach a parameter's type, the element type of a `@concepts$Array`, and the key or value type of a `@concepts$Map`:
+
+```zane
+Int total(values @concepts$Array<Int, n @concepts$Int>) { ... }
+Int sum(values @concepts$Array<T Type, n @concepts$Int>) => total(values);
+
+s Int = sum([1, 2, 3]);  // legal: T is @concepts$Int, and each element converts at total
+v Box(3);                // error at 3: T is @concepts$Int, and Box stores T in a field
+```
+
 Such an error is reported at the **origin** of the type: the first position, following the type down from where it is written into the parameters it fills, at which it is a concrete type rather than a parameter. An explicit type argument is its own origin. An inferred one originates at the value argument it is read from. A parameter that only forwards a type to another parameter is never the origin, so a generic verb that passes `T` on is not where its caller's mistake is reported. The diagnostic **MUST** identify the path from the origin to the slot that rejects the type, since the reported line alone does not show why the type was wrong.
 
 ```zane
@@ -244,6 +255,7 @@ r wrap(MainCharacter());           // error at MainCharacter(), not inside wrap
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-wrong-kind-type-argument-is-reported-at-its-origin) — "A wrong-kind type argument is reported at its origin".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
 
 ### 3.7 A method's subject may be a type parameter
 
@@ -268,7 +280,7 @@ The subject is a veiled value (§3.8), so the body reaches it only through verbs
 
 A **veiled value** is a value whose type is a type parameter, a parameterized package's own included ([`packages.md`](packages.md) §2.6): `x` in `Float read(x T Type)`, a value of type `App` inside `package clap<App Type, Dsp Type, Info Type, Params Type>`, the subject of `this S Type` (§3.7), a local of type `T`, or the result of a call or field read that yields a `T`. A generic body may use a veiled value in two ways:
 
-1. **Hold it.** The body may bind it, store it in a slot of type `T`, return it, and pass it on.
+1. **Hold it.** The body may bind it, store it in a slot of type `T`, return it, and pass it on. A concept type that fills `T` is never storage, so for such an instance only passing it on is legal (§3.6).
 2. **Reach it through a verb or a subscript.** The body may call a method with it as the subject (`x:level()`, `x!reset()`), pass it to a function (`clamp(x)`), apply an operator to it (`x + y`, `x == y`), read a subscript of it (`x[i]`), and construct a value of its type (`T(...)`, `T.name(...)`).
 
 Every other use of a veiled value is a compile-time error, reported where the body writes it, whether or not any call instantiates the body:
@@ -386,7 +398,7 @@ A type or number parameter reaches a callable in one of two ways: inferred (intr
 A type or number parameter introduced inline in a verb's signature is inferred from the value arguments. The caller writes no `<>`; the compiler deduces each parameter from the argument types.
 
 ```zane
-Vector<T>(x T Type, y T Type) {  // T introduced inline; x and y share it
+Vector<T>(x T Type, y T Type) {  // T introduced inline; x and y both fix it
     return init{ x; y; }
 }
 
@@ -394,6 +406,20 @@ vec Vector(Int(2), Int(3));      // T inferred as Int from the arguments
 ```
 
 A constructor's name is its return type, so a constructor for a parameterized type names the **applied** type (`Vector<T>`), where the `<...>` holds bare *references* to the inline-introduced parameters — it carries `T`, not `T Type`, so it is a type expression, not a reintroduced header. The call is still by bare name (`Vector(Int(2), Int(3))`); only the declaration shows the applied return type.
+
+An argument at a marked occurrence fixes the parameter to the argument's own type, and the compiler passes it with no conversion. Every marked occurrence of one parameter **MUST** fix the same type. An argument at a bare occurrence takes the type fixed elsewhere — by a marked occurrence, by the subject's type, or by a `Type` value argument (§5.3) — and converts to it through an implicit constructor ([`types.md`](types.md) §4.2):
+
+```zane
+T max(x T Type, y T) { ... }
+T same(x T Type, y T Type) { ... }
+
+a Int(3);
+b Int = max(a, 1);        // legal: a fixes T = Int, and 1 converts to Int
+c Int = same(a, 1);       // ILLEGAL: a fixes T = Int, and 1 fixes T = @concepts$Int
+d Int = same(a, Int(1));  // legal: both arguments fix T = Int
+```
+
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
 
 ### 5.3 Explicit parameters (`Type` / `@concepts$Int` value parameters)
 
@@ -418,24 +444,24 @@ A `Type` value parameter is usable as a type inside the body (for example, `T(0)
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#no-turbofish-passing-types-as-values) — "No turbofish: passing types as values" explains why passing a type directly exists: it makes the no-turbofish decision affordable rather than crippling.
 
-### 5.4 Concept-typed literals must be wrapped
+### 5.4 A literal fixes a parameter to its concept type
 
-A bare source literal carries a compiler concept type, not a concrete storage type. Whether it may drive inference turns on whether that concept type fixes a concrete type. An `@concepts$Int`, `@concepts$Float`, or `@concepts$String` does not — an integer literal may become an `Int` or any other type whose package declares a conversion from `@concepts$Int`, and the compiler does not choose — so such a literal **MUST NOT** drive inference of a type parameter. Wrap it in its destination type:
+A bare source literal carries a compiler concept type ([`syntax.md`](syntax.md) §2.8). At a marked occurrence it fixes the parameter to that concept type, as any argument fixes a parameter to its own type, so `Vector(2, 3)` fixes `T` to `@concepts$Int`. `Vector` stores its `T` in fields, and a concept type is never storage, so that instance is ill-formed, and the compiler reports the error at `2` (§3.6). The compiler never chooses a storage type such as `Int` for a literal. A program wraps the literal in its destination type, or fixes the destination type elsewhere so that the literal converts to it at a bare occurrence (§5.2):
 
 ```zane
-vec Vector(Int(2), Int(3));  // legal: each argument is a concrete Int
-vec Vector(2, 3);            // ILLEGAL: literals cannot drive inference of T
+vec Vector(Int(2), Int(3));  // legal: T = Int
+vec Vector(2, 3);            // ILLEGAL: T = @concepts$Int, and Vector stores T
 ```
 
-A **container literal** is the case where the concept type does carry concrete parameters. A `[ ]` literal's `@concepts$Array<T, n>` (see [`syntax.md`](syntax.md) §2.9) fixes an element type and a length, and §6.1 reads both from it; a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) fixes a key type and a value type on the same terms. Where the entries are to drive inference, the wrap is therefore required of the **entries** — a map literal's keys and values alike — rather than of the bracket. Where another argument fixes `T`, as `Int` does in the third line below, bare elements convert to it instead ([`types.md`](types.md) §4.2). The map literal below stands on its own; §8.7 gives how a verb reads one:
+A container literal's concept type carries the types of its entries. A `[ ]` literal's `@concepts$Array<T, n>` ([`syntax.md`](syntax.md) §2.9) carries an element type and a length, and a `{ }` map literal's `@concepts$Map<K, V>` ([`syntax.md`](syntax.md) §2.10) carries a key type and a value type. An entry that is a bare literal gives the container its concept type, so `[1, 2, 3]` carries `@concepts$Array<@concepts$Int, 3>`. At a marked element type, the literal fixes the parameter to that type, as a lone literal does. At a bare element type fixed elsewhere, as by `Int` in the third line below, each element converts to it instead, and a map literal's keys and values convert on the same terms against a bare `K` and `V` ([`types.md`](types.md) §4.2). The map literals below stand on their own; §8.7 gives how a verb reads one:
 
 ```zane
-arr Array([Int(1), Int(2), Int(3)]);         // legal: elements are concrete, so T = Int and n = 3
-arr Array([1, 2, 3]);                        // ILLEGAL: bare elements fix no T, as in Vector(2, 3)
-arr Array([1, 2, 3], Int);                   // legal: Int is passed, and each element converts to it
+arr Array([Int(1), Int(2), Int(3)]);   // legal: T = Int and n = 3
+arr Array([1, 2, 3]);                  // ILLEGAL: T = @concepts$Int, and Array stores T
+arr Array([1, 2, 3], Int);             // legal: Int fixes T, and each element converts to it
 
-{String("k"), Int(1);}                       // entries are concrete, so K = String and V = Int
-{"k", 1;}                                    // bare entries fix neither K nor V, so this drives no inference
+{String("k"), Int(1);}                 // carries @concepts$Map<String, Int>
+{"k", 1;}                              // carries @concepts$Map<@concepts$String, @concepts$Int>
 ```
 
 This single explicit wrap at the call site is the deliberate cost that replaces a `<>` type-argument list at every call.
@@ -454,6 +480,7 @@ c Vector<Float> = vec(2, 3.5);     // ILLEGAL: no overload takes an integer and 
 No implicit constructor has a concept type as its destination ([`types.md`](types.md) §4.4), so an integer literal never selects a `@concepts$Float` overload and a float literal never selects a `@concepts$Int` one.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
 
 ---
 
@@ -473,7 +500,7 @@ arr Array([Int(1), Int(2), Int(3)]);        // T = Int and n = 3 inferred from t
 
 The value-parameter type `@concepts$Array<T Type, n @concepts$Int>` introduces `T` and `n` inline and lets the compiler read both from the literal's element type and length. The parameter names the **concept** type an array literal actually carries ([`syntax.md`](syntax.md) §2.9), which is what lets the constructor accept the literal directly and lower it. Declaring the parameter as `Array<T, n>` instead would demand a conversion into the very type being constructed; no implicit constructor is involved here, and §4.3's no-chaining rule is never engaged.
 
-A constructor that also takes the element type as an explicit parameter accepts a literal of bare literals. The `T Type` argument fixes `T`, so each element of the literal converts to it ([`types.md`](types.md) §4.2), and the compiler still reads `n` off the literal's length:
+A constructor that also takes the element type as an explicit parameter accepts a literal of bare literals. Its element type is a bare `T`, and the `T Type` argument fixes `T`, so each element of the literal converts to it ([`types.md`](types.md) §4.2), and the compiler still reads `n` off the literal's length:
 
 ```zane
 Array<T, n>(values @concepts$Array<T, n @concepts$Int>, T Type) {
@@ -743,16 +770,17 @@ The following are intentionally not specified in this version:
 | Growing-argument rule | A type that leads back to itself, through any member or other type, passes back each argument as one of its own parameters or as one naming none; passing a parameter inside a larger argument is an error at the declaration |
 | Type parameter | Declared `name Type` with an uppercase name (`T`); ranges over types |
 | Number parameter | Declared `name @concepts$Int` with a lowercase name (`n`); ranges over compile-time integers and resolves to a number value in body positions |
-| `Type` / `@concepts$Int` | Compiler concept types; legal only in parameter positions, never as storage; the only two concept types a type's or a package's `<>` header holds |
+| `Type` / `@concepts$Int` | Compiler concept types; never storage; the only two concept types a type's or a package's `<>` header holds |
 | Reference | A parameter is referenced by bare name; casing separates types from numbers. A type's or a package's header, or a verb's inline concept, marks an identifier as a parameter |
 | Type expression | `Type<arg, ...>`; a compile-time structural description; used in fields, signatures, returns, aliases, and nested arguments |
 | Call | `Type(arg, ...)`; a runtime construction or function call; always by bare name; never takes a `<>` list |
 | Inferred parameter | Introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type; deduced from the value arguments at the call |
+| Marked and bare occurrences | An argument at a marked occurrence (`x T Type`) fixes `T` to its own type and is never converted, and every marked occurrence fixes the same type; an argument at a bare occurrence (`y T`) converts to the type fixed elsewhere |
 | Type-parameter subject | `this S Type` introduces `S` as the subject's whole type, so the method applies to a subject of any type; the subject is a veiled value; lookup reaches it through the spelling the file has for its package |
 | Veiled value | A value whose type is a type parameter; a generic body holds it, calls methods, functions, operators and constructors on it, and reads its subscripts; a field read, enum map read, enum member named without a call (`T.red`), `match`, or call as a function value on it is an error where the body writes it; `T.name(...)` is always a named-constructor call; a missing verb is reported at the type's origin |
 | Explicit parameter | Declared as a `Type`/`@concepts$Int` value parameter in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`) |
-| Concept-typed literal | Must be wrapped in its destination type before driving inference; an array literal of bare literals converts element by element where a parameter or a `T Type` argument fixes its element type, as in `Array([1, 2, 3, 10], Int)` |
-| Wrong-kind type argument | A type that cannot fill the slot its parameter reaches, such as a reference type in a value mould's field, is reported at its origin: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
+| Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
+| Wrong-kind type argument | A type that cannot fill the slot its parameter reaches, such as a reference type in a value mould's field or a concept type in any storage, is reported at its origin: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array<T, n>` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef<T, n>` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which borrows each element and so copies values and `&` values, by `ArrayRef.roaming`, which takes owners, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `core` declares `ArrayRef` over it |
 | `@primitives$List<T>` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
