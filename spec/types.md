@@ -741,19 +741,25 @@ A coercion site is a position that passes a value into a contract whose destinat
 - Entries of an enum-map declaration ([`adt.md`](adt.md) §6)
 - String interpolation sites `\%var`, whose destination is `@primitives$String` (§2.8)
 - Elements of an array literal passed at one of the sites above to a parameter whose element type is fixed
+- Keys and values of a map literal passed at one of the sites above to a parameter whose key or value type is fixed
 
-An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array<T, n>` and either the signature or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A bare element never fixes `T` itself, since bare literals fix no type ([`generics.md`](generics.md) §5.4). A parameter whose own elements are literals, such as `values @concepts$Array<@concepts$Int, n @concepts$Int>`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type:
+A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T max(x T Type, y T)` or the element type of `@concepts$Array<T Type, n @concepts$Int>`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
+
+An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array<T, n>`, `T` is a concrete type or a bare occurrence, and the signature, the subject's type, or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A parameter whose own elements are literals, such as `values @concepts$Array<@concepts$Int, n @concepts$Int>`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type. A map literal's keys and values are coercion sites on the same terms, against the `K` and `V` of a parameter `@concepts$Map<K, V>`:
 
 ```zane
 Int total(values @concepts$Array<Int, n @concepts$Int>) { ... }
 Int forward(values @concepts$Array<@concepts$Int, n @concepts$Int>) => total(values);
+Int lookup(values @concepts$Map<String, Int>, key String) { ... }
 
-total([1, 2, 3]);       // each element converts to Int
-forward([1, 2, 3]);     // the literal passes on, and converts at total
-Array([1, 2, 3], Int);  // the Type argument fixes T, and each element converts to Int
+total([1, 2, 3]);                 // each element converts to Int
+forward([1, 2, 3]);               // the literal passes on, and converts at total
+Array([1, 2, 3], Int);            // the Type argument fixes T, and each element converts to Int
+lookup({ "a", 1; "b", 2; }, "a"); // each key converts to String and each value to Int
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#an-array-literals-bare-elements-convert-where-its-element-type-is-fixed) — "An array literal's bare elements convert where its element type is fixed".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
 
 Anonymous and named positional constructors use their declared parameter types identically, so `Type(...)` and `Type.name(...)` arguments receive the same implicit conversions. A field-constructor call entry fills the constructor's declared slot in the same way, and an enum-map entry fills the slot its declaration's header declares. Control flow needs no entry of its own: branching and repetition are ordinary calls ([`control-flow.md`](control-flow.md) §3) and a program calls the intrinsics beneath them like functions or methods, so the argument entries above already cover their conditions, bounds, and event sources.
 

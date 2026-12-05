@@ -232,7 +232,7 @@ type Expr = #variant {
 
 ### 2.5 Type and number parameters
 
-A parameterized **type** declares its parameters in a `<>` header. Each entry is `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types, legal only in parameter positions (§2.11).
+A parameterized **type** declares its parameters in a `<>` header. Each entry is `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types, never storage (§2.11).
 
 ```zane
 type Vector<T Type> = struct {
@@ -310,7 +310,7 @@ Every intrinsic namespace except `@program$` is reachable from every package wit
 @concepts$Map<K, V>
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. Concept types may appear in parameter positions but **MUST NOT** be used as storage types such as local variables, fields, or nested storage positions. A parameter's own `@concepts$Array` may hold a leaf concept as its element type, `values @concepts$Array<@concepts$Int, n @concepts$Int>`, since that is the type an array literal of bare literals carries (§2.9) and no program stores the literal's elements. Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array<@concepts$Array<@concepts$Int, 2>, n @concepts$Int>` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
 The **leaf** concept types — `Type`, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array<T, n>` and `@concepts$Map<K, V>` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 
@@ -330,7 +330,7 @@ A number or string literal becomes storage through a storage primitive's constru
 
 ### 2.9 Array literals
 
-An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array<T, n>`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** have the one type `T`; there is no search for a common type across elements that differ. Elements that are bare literals give `T` their concept type, so `[1, 2]` carries `@concepts$Array<@concepts$Int, 2>`; such a literal fixes no element type, and its elements convert one by one where an argument's parameter fixes the element type ([`types.md`](types.md) §4.2). The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
+An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array<T, n>`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** have the one type `T`; there is no search for a common type across elements that differ. Elements that are bare literals give `T` their concept type, so `[1, 2]` carries `@concepts$Array<@concepts$Int, 2>`, and elements that are array literals give `T` theirs, so `[[1, 2], [3, 4]]` carries `@concepts$Array<@concepts$Array<@concepts$Int, 2>, 2>`. The elements of a literal convert one by one where an argument's parameter fixes the element type at a bare occurrence ([`types.md`](types.md) §4.2). The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
 
 A literal with no elements fixes no `T`, so an array literal **MUST** hold at least one element. An empty collection is built by naming its type, which supplies the element type the literal cannot:
 
@@ -345,7 +345,7 @@ empty [];                              // ILLEGAL: an empty literal fixes no ele
 
 ### 2.10 Map literals
 
-A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map<K, V>`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
+A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map<K, V>`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map<@concepts$String, @concepts$Int>`. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
 
 ```zane
 {
@@ -377,7 +377,7 @@ The examples above show the literal alone, with no consumer, because this sectio
 
 ### 2.11 Parameter concept types
 
-The concept type `Type` declares a type parameter, and `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8: legal in parameter positions, never as storage. A `Type` parameter accepts a type; an `@concepts$Int` parameter accepts a compile-time integer.
+The concept type `Type` declares a type parameter, and `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A `Type` parameter accepts a type; an `@concepts$Int` parameter accepts a compile-time integer.
 
 ### 2.12 The block-argument type
 
