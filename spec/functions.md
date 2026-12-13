@@ -193,7 +193,7 @@ A subscript expression denotes the place its body projects, so it is a reference
 
 ```zane
 type Squad = #struct {
-    _members ArrayRef<Player, 4>;
+    _members ArrayRef[Player, 4];
 }
 (this Squad)[index Int] => this._members[index];
 
@@ -279,13 +279,13 @@ So `sqrt(x)`, `min(a, b)`, and `atan2(y, x)` are calls by name, with every input
 
 ### 4.1 Overload identity is parameter types only
 
-Two declarations in the same package conflict when they have the same ordered parameter types, where a `@concepts$Block<T>` parameter counts as `@concepts$Block` whatever its `T`. Parameter names, `this`, `mut`, return type, and the type argument of a `@concepts$Block` parameter therefore do not distinguish overloads.
+Two declarations in the same package conflict when they have the same ordered parameter types, where a `@concepts$Block[T]` parameter counts as `@concepts$Block` whatever its `T`. Parameter names, `this`, `mut`, return type, and the type argument of a `@concepts$Block` parameter therefore do not distinguish overloads.
 
 A block argument writes no type, so a call has nothing to select by in a block's type argument. The callee's signature fixes that type instead, and the block's binder takes it ([`control-flow.md`](control-flow.md) §2.5):
 
 ```zane
-Unit each(this Grid, body @concepts$Block<Cell>)
-Unit each(this Grid, body @concepts$Block<Int>)   // ERROR: differs only by the block's type argument
+Unit each(this Grid, body @concepts$Block[Cell])
+Unit each(this Grid, body @concepts$Block[Int])   // ERROR: differs only by the block's type argument
 ```
 
 Two overloads **MUST NOT** differ only by the **passing mode** at the same parameter position — that is, only by whether that position is `T`, `^T`, or `&T`, or, for a parameter of `@concepts$Array` type, only by whether its element is ([`generics.md`](generics.md) §3.2). Such declarations are illegal and the compiler **MUST** reject them with a compile-time error, for example: "illegal overload set: differs only by the passing mode on a parameter; rename one declaration or choose a single signature."
@@ -293,8 +293,8 @@ Two overloads **MUST NOT** differ only by the **passing mode** at the same param
 ```zane
 Unit consume(this Car, engine ^Engine)
 Unit consume(this Car, engine &Engine)  // ERROR: differs only by the passing mode
-Unit fleet(engines @concepts$Array<^T Type, n @concepts$Int>)
-Unit fleet(engines @concepts$Array<T Type, n @concepts$Int>)  // ERROR: the same, on each element
+Unit fleet(engines @concepts$Array[^T Type, n @concepts$Int])
+Unit fleet(engines @concepts$Array[T Type, n @concepts$Int])  // ERROR: the same, on each element
 ```
 
 The mode changes what the caller must supply and what state the call leaves the caller in — not the shape of the call. Overloading on it would give `consume(e)` two different effects on `e`'s ownership with nothing at the call site to tell them apart, and `fleet([e])` two such effects on each element.
@@ -302,8 +302,8 @@ The mode changes what the caller must supply and what state the call leaves the 
 Two overloads **MUST NOT** differ only by the `mut` of a function-type parameter at the same parameter position either. A function value that does not declare `mut` may be passed where a `mut` function type is expected (§7.2), so it would match both.
 
 ```zane
-Unit tune(f Unit[this Engine])
-Unit tune(f Unit[this Engine] mut)  // ERROR: differs only by `mut` on a function type
+Unit tune(f [Unit|this Engine])
+Unit tune(f [Unit|this Engine] mut)  // ERROR: differs only by `mut` on a function type
 ```
 > **Story:** [`stories/functions.md`](../stories/functions.md#lambda-mut-permission-in-overload-matching) — "Lambda `mut` permission in overload matching".
 
@@ -324,7 +324,7 @@ Legal overload sets must differ in the number of parameters or in at least one p
 For function calls, constructor calls, and desugared method calls, overload resolution proceeds in three phases:
 
 1. **Direct match.** A candidate is viable only if the call type-checks with no implicit constructor insertions. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
-2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A block argument fixes no parameter ([`generics.md`](generics.md) §5.5). A call never carries a `<>` type-argument list; a type or number may instead be passed as an ordinary argument to a `Type` or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions. A bare literal at a marked occurrence fixes its parameter to the literal's concept type ([`generics.md`](generics.md) §5.4). If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
+2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A block argument fixes no parameter ([`generics.md`](generics.md) §5.5). A call never carries a type-argument list; a type or number may instead be passed as an ordinary argument to a `Type` or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions. A bare literal at a marked occurrence fixes its parameter to the literal's concept type ([`generics.md`](generics.md) §5.4). If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
 3. **Implicit match.** If the direct and generic phases find no viable candidate, implicit constructors may be inserted at coercion sites. An argument at a marked occurrence of a type parameter is never one ([`types.md`](types.md) §4.2), so for a generic candidate the compiler converts every other argument: one at a bare occurrence to the type fixed elsewhere — by a marked occurrence, the subject's type, or a `Type` argument ([`generics.md`](generics.md) §5.2) — and one at a concrete parameter to that parameter's type. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
 
 If no phase yields a viable candidate, the call is a normal no-match type error.
@@ -411,12 +411,12 @@ Because a lambda carries its complete type, it is a single value with one exact 
 `mut` is part of the lambda's written type. A lambda that does not declare `mut` may still be assigned or passed to a `mut` function type — it simply does not use the mutation permission — but a `mut` lambda may not be assigned or passed to a non-`mut` function type:
 
 ```zane
-onEventCallback Unit[this Node, EventData] mut = Unit(this Node, data EventData) {
+onEventCallback [Unit|this Node, EventData] mut = Unit(this Node, data EventData) {
     ...
     return Unit();
 } // OK: non-`mut` lambda assigned to a `mut` function type
 
-readonlyCallback Unit[this Node, EventData] = Unit(this Node, data EventData) mut {
+readonlyCallback [Unit|this Node, EventData] = Unit(this Node, data EventData) mut {
     ...
     return Unit();
 } // ILLEGAL: expected a non-`mut` function value

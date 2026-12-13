@@ -281,7 +281,7 @@ The console's own method borrows a string primitive ([`types.md`](types.md) §2.
 The runtime's `arguments` method gives the arguments the program was started with:
 
 ```zane
-@primitives$List<@primitives$String> arguments(this @runtime$Runtime)
+@primitives$List[@primitives$String] arguments(this @runtime$Runtime)
 ```
 
 It returns a new list holding one string per argument, in the order they were given, without the program's own name. Where the system passes arguments as bytes, each string holds those bytes unchanged. Where it passes them as UTF-16, each string holds their UTF-8 encoding. A program started with no arguments gets an empty list.
@@ -311,7 +311,7 @@ Its own methods borrow string primitives. A path is relative to the directory th
 @primitives$Unit?@primitives$I64 removeFile(this @filesystem$Filesystem, path @primitives$String) mut
 @primitives$Unit?@primitives$I64 makeDirectory(this @filesystem$Filesystem, path @primitives$String) mut
 @primitives$Unit?@primitives$I64 removeDirectory(this @filesystem$Filesystem, path @primitives$String) mut
-@primitives$List<@primitives$String>?@primitives$I64 listDirectory(this @filesystem$Filesystem, path @primitives$String)
+@primitives$List[@primitives$String]?@primitives$I64 listDirectory(this @filesystem$Filesystem, path @primitives$String)
 @primitives$Unit?@primitives$I64 rename(this @filesystem$Filesystem, from @primitives$String, to @primitives$String) mut
 @primitives$I64 fileKind(this @filesystem$Filesystem, path @primitives$String)
 ```

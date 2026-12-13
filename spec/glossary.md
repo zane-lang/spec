@@ -70,13 +70,13 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.9 worker / step
 
-- **Meaning:** A repetition with no written bound: a subject and a step, a non-capturing `Bool[this S] mut` function value that runs on that subject until it returns `false`. `core`'s `work`, `register`, and `setInterval` run one, over `@controlflow$work` and `@controlflow$register`; none takes a block, so a program may spawn a worker.
+- **Meaning:** A repetition with no written bound: a subject and a step, a non-capturing `[Bool|this S] mut` function value that runs on that subject until it returns `false`. `core`'s `work`, `register`, and `setInterval` run one, over `@controlflow$work` and `@controlflow$register`; none takes a block, so a program may spawn a worker.
 - **Why this name:** It is a unit of ongoing work with state of its own, which is what separates it from a loop, a step of the program that contains it; `step` is the single advance that the worker repeats.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §3.7
 
 ### 2.10 worker pool / element
 
-- **Meaning:** `@primitives$WorkerPool<T, S, E>`, which runs bulk work: each worker is an **element** that `start` copies in, or moves in when it is a reference type, and a step the runtime calls again right away, or when an event source is ready or the shared state changed. Workers share a value-typed state that only the funnel writes.
+- **Meaning:** `@primitives$WorkerPool[T, S, E]`, which runs bulk work: each worker is an **element** that `start` copies in, or moves in when it is a reference type, and a step the runtime calls again right away, or when an event source is ready or the shared state changed. Workers share a value-typed state that only the funnel writes.
 - **Why this name:** A pool holds many workers in the sense of [`control-flow.md`](control-flow.md) §3.7, each a subject and its step, and "pool" is the usual word for many interchangeable workers; "element" is the standard term for an item that a container holds.
 - **Canonical home:** [`concurrency.md`](concurrency.md) §6
 
@@ -116,7 +116,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.3 unified type parameters
 
-- **Meaning:** A **type parameter** (`name Type`, uppercase, ranging over types, concept types included) or a **number parameter** (`name @concepts$Int`, lowercase, ranging over compile-time integers). Both share one reference system — bare names, with casing separating types from numbers — and differ only in where they are introduced: a `<>` header on a type or a package, inline on a verb.
+- **Meaning:** A **type parameter** (`name Type`, uppercase, ranging over types, concept types included) or a **number parameter** (`name @concepts$Int`, lowercase, ranging over compile-time integers). Both share one reference system — bare names, with casing separating types from numbers — and differ only in where they are introduced: a `[ ]` header on a type or a package, inline on a verb.
 - **Why this name:** Type and number parameters share one concept-and-reference system (the `Type`/`@concepts$Int` concepts, bare references, and the casing rule) across types and verbs; only the introduction site differs — a header for types and packages, which are applied positionally, and inline for verbs, whose parameters are always inferred.
 - **Canonical home:** [`generics.md`](generics.md) §3
 
@@ -164,7 +164,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.11 type expression vs constructor call
 
-- **Meaning:** `Type<...>` is a compile-time type expression that applies arguments to a parameterized type and describes architecture; `Type(...)` is a runtime constructor call that builds a value. A constructor call is always by bare name and never carries a `<>` list.
+- **Meaning:** `Type[...]` is a compile-time type expression that applies arguments to a parameterized type and describes architecture; `Type(...)` is a runtime constructor call that builds a value. A constructor call is always by bare name and never carries a type-argument list.
 - **Why this name:** The two forms mention the same type name but belong to different systems — the type system versus the value system — so the contrast names the boundary.
 - **Canonical home:** [`generics.md`](generics.md) §4 and §5
 
@@ -182,7 +182,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.14 `Type` and `@concepts$Int` parameter concepts
 
-- **Meaning:** `Type` and `@concepts$Int` are compiler concept types used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only two concept types a type's or a package's `<>` header holds. Like other concept types they are never storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `<>` header they are applied positionally at use sites.
+- **Meaning:** `Type` and `@concepts$Int` are compiler concept types used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only two concept types a type's or a package's `[ ]` header holds. Like other concept types they are never storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `[ ]` header they are applied positionally at use sites.
 - **Why this name:** A type or size handed to a declaration is a compile-time value, so its parameter has a concept type like any other — for a size, the concept that an integer literal already carries — rather than a bespoke parameter-kind keyword.
 - **Canonical home:** [`generics.md`](generics.md) §3.3
 
@@ -224,7 +224,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.21 bracket-picked separator
 
-- **Meaning:** The bracket determines how its contents are separated: a `{ }` terminates each with `;` — entries of a body, always trailing, and statements of a code block alike, save a statement or a `match` arm a `}` already ends, a rule package-scope declarations follow too; a `[ ]`, `( )`, or `< >` list separates its entries with `,`, never trailing.
+- **Meaning:** The bracket determines how its contents are separated: a `{ }` terminates each with `;` — entries of a body, always trailing, and statements of a code block alike, save a statement or a `match` arm a `}` already ends, a rule package-scope declarations follow too; a `[ ]` or `( )` list separates its entries with `,`, never trailing.
 - **Why this name:** The rule turns on the bracket alone rather than on the construct's meaning, so the name states that the bracket does the picking.
 - **Canonical home:** [`lexical.md`](lexical.md) §6
 
@@ -398,7 +398,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.50 veiled value
 
-- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap<App Type, Dsp Type, Info Type, Params Type>`, a `this S Type` subject, or a `T` read from a field of `Box<T>`. The body may hold it and reach it through methods, functions, operators, subscripts and constructors, and `T.name(...)` is always a named-constructor call; a field read or write, an enum map read, naming an enum member, a `match`, or a call as a function value on it is an error.
+- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App Type, Dsp Type, Info Type, Params Type]`, a `this S Type` subject, or a `T` read from a field of `Box[T]`. The body may hold it and reach it through methods, functions, operators, subscripts and constructors, and `T.name(...)` is always a named-constructor call; a field read or write, an enum map read, naming an enum member, a `match`, or a call as a function value on it is an error.
 - **Why this name:** A veiled object is present and whole but its face is hidden; the generic body handles the value without seeing its type, and the caller, who supplies the type, always sees it. The name names the restriction itself, and it borrows no meaning from "opaque", which the spec already uses for a foreign handle's C object.
 - **Canonical home:** [`generics.md`](generics.md) §3.8
 
@@ -558,7 +558,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.26 exported lambda / export line
 
-- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, with the rights of root-package code. An **export line**, `export lib;` or `export lib<Args>;`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
+- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, with the rights of root-package code. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
 - **Why this name:** "Export" is the word C toolchains already use for a symbol a dynamic library offers, and it is the mirror of `foreign`, which brings a C symbol in.
 - **Canonical home:** [`packages.md`](packages.md) §8.2, §8.3
 
@@ -588,12 +588,12 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.31 parameterized package / package instance
 
-- **Meaning:** A **parameterized package** is a library package whose declaration carries a `<>` header of type and number parameters, `package clap<App Type, Dsp Type, Info Type, Params Type>;`. A **package instance** is the package with one argument list applied, `clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>`: a package of its own, imported by that full name, with types distinct from every other instance's.
+- **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App Type, Dsp Type, Info Type, Params Type];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]`: a package of its own, imported by that full name, with types distinct from every other instance's.
 - **Why this name:** The terms follow the terms a parameterized type already has. A package is parameterized as a type is, and *instance* is the word the compiler already uses for one concrete copy of a generic.
 - **Canonical home:** [`packages.md`](packages.md) §2.6, §3.10
 
 ### 4.32 binder
 
 - **Meaning:** The identifier a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run. Like every declaration, a binder never reuses the identifier of a visible declaration ([`lexical.md`](lexical.md) §4.5).
-- **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block<T>`.
+- **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block[T]`.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2.5; [`adt.md`](adt.md) §5.1; [`error-handling.md`](error-handling.md) §3.1

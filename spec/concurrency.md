@@ -290,11 +290,11 @@ Zane does not define a dedicated `Process` type, actor primitive, or channel pri
 
 `spawn` starts one call that runs alongside the rest of the program. A **worker pool** runs bulk work: many workers that run the same step, such as one worker per network connection. Each worker in a pool has the two parts of any worker ([`control-flow.md`](control-flow.md) §3.7): an **element**, which plays the role of the subject, and a **step**. The pool's workers may share a state, which only the pool's **funnel** writes.
 
-`@primitives$WorkerPool<T, S, E>` is a reference-type primitive. `T` is the element type, `S` the shared state, and `E` the event a step publishes to the funnel. `core` declares `WorkerPool<T, S, E>` over it, and `EventSource` over `@primitives$EventSource` (§6.3). The primitive's two constructors take the element type as an explicit parameter ([`generics.md`](generics.md) §5.3):
+`@primitives$WorkerPool[T, S, E]` is a reference-type primitive. `T` is the element type, `S` the shared state, and `E` the event a step publishes to the funnel. `core` declares `WorkerPool[T, S, E]` over it, and `EventSource` over `@primitives$EventSource` (§6.3). The primitive's two constructors take the element type as an explicit parameter ([`generics.md`](generics.md) §5.3):
 
 ```zane
-@primitives$WorkerPool<T, S, E>(T Type, state S Type, funnel @primitives$Unit[this S, E Type] mut)
-@primitives$WorkerPool<T, @primitives$Unit, @primitives$Unit>(T Type)
+@primitives$WorkerPool[T, S, E](T Type, state S Type, funnel [@primitives$Unit|this S, E Type] mut)
+@primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T Type)
 ```
 
 The first builds a pool with shared state `state` and the funnel that writes it. `S` **MUST** be a value type, since workers read it by snapshot (§4.4). `E` **MUST** be a value type too, since a published event waits in the funnel's queue after the step that published it has returned (§6.5). The second builds a pool whose workers share nothing.
@@ -310,8 +310,8 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 ### 6.2 `start` adds a worker
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool<T, S, E>, element ^T, step @primitives$Bool[this T, S, @primitives$Unit[E]] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool<T, S, E>, element ^T, sources @primitives$List<@primitives$EventSource>, step @primitives$Bool[this T, S, @primitives$Unit[E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T, S, E], element ^T, step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T, S, E], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
 ```
 
 `start` takes the element into the pool and returns at once. A reference-typed element moves in, and a value-typed one is copied in, as a `ListRef` takes its elements ([`memory.md`](memory.md) §2.9). The step then runs concurrently with the caller and with every other worker. Each call of the step receives the element as `this`, the pool's state as a read-only parameter, and a function value that publishes an event to the funnel. The state a step call receives is a coherent snapshot taken when the call begins (§4.4), so that state does not change during the call. When the step returns `false`, the element is destroyed and leaves the pool.
@@ -319,12 +319,12 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 A pool built without state has `start` overloads whose step takes only its element:
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool<T, @primitives$Unit, @primitives$Unit>, element ^T, step @primitives$Bool[this T] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool<T, @primitives$Unit, @primitives$Unit>, element ^T, sources @primitives$List<@primitives$EventSource>, step @primitives$Bool[this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit], element ^T, step [@primitives$Bool|this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T] mut) mut
 ```
 
 ```zane
-chat!start(session, [EventSource.every(Duration.milliseconds(Int(50)))], Bool(this Session, shared Room, publish Unit[Said]) mut {
+chat!start(session, [EventSource.every(Duration.milliseconds(Int(50)))], Bool(this Session, shared Room, publish [Unit|Said]) mut {
     return this!talk(shared, publish);
 });
 ```
@@ -374,8 +374,8 @@ A publish is a write of the pool's state, made when the funnel applies the event
 ### 6.6 Reading a pool
 
 ```zane
-S state(this @primitives$WorkerPool<T, S, E>)
-@primitives$List<T> elements(this @primitives$WorkerPool<T, S, E>)
+S state(this @primitives$WorkerPool[T, S, E])
+@primitives$List[T] elements(this @primitives$WorkerPool[T, S, E])
 ```
 
 `state` returns a snapshot of the shared state. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it.
@@ -396,7 +396,7 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 | Water tower | A scope exits only after all spawned work completes, and every worker of a pool it owns has finished |
 | Mutation | A spawned mutating call requires a value-typed subject, which is the only path by which a call writes caller-visible state, except that a root-package verb may write the program's console, runtime, and filesystem; at most one mutable borrow per storage location; the spawning scope writes no owner it lent a spawn until its block drains; a spawn in a loop body completes before the next pass; concurrent reads take a coherent snapshot |
 | Snapshot of a boxed value | A value owning boxed members is snapshotted by a walk bounded at the scope's live block count — a depth no correct walk can reach, so exhaustion always indicates recycled bytes and stays retryable — that validates structure-directing metadata before typed interpretation and validates each handle's complete payload span — address, size, and alignment, inside a live region; the copy allocates in its destination binding's scope, rejected attempts return all provisional blocks before retrying, and a retry costs O(structure) |
-| Worker pool | `@primitives$WorkerPool<T, S, E>` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
+| Worker pool | `@primitives$WorkerPool[T, S, E]` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
 | Pool element | A value type, or a reference type whose every `&` names a package constant or a capability; a value is copied in and a reference-typed element moved in; a step call uses a fixed-size region from its start until it returns |
 | Funnel | The one writer of a pool's value-typed shared state; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |

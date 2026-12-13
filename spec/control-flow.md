@@ -24,7 +24,7 @@ Zane has no `if` statement, no `loop` statement, and no exit keyword. It has a m
 
 ### 2.1 A block argument is a run of statements passed to a call
 
-A **block argument** is a braced run of statements written at a call site and executed by the callee. Its type is the compiler concept type `@concepts$Block<T>`, where `T` is the type of the value the callee passes each time it runs the block (§2.5). A verb with no value to pass declares `@concepts$Block<@primitives$Unit>`.
+A **block argument** is a braced run of statements written at a call site and executed by the callee. Its type is the compiler concept type `@concepts$Block[T]`, where `T` is the type of the value the callee passes each time it runs the block (§2.5). A verb with no value to pass declares `@concepts$Block[@primitives$Unit]`.
 
 ```zane
 ran Bool = if(ready) {
@@ -122,7 +122,7 @@ A block has no value. A callee runs it for its effects, through the control-flow
 
 ### 2.5 A binder names the value a block receives
 
-Each run of a block receives one value from its callee, of the type `T` in the callee's `@concepts$Block<T>` parameter. The block names the value by writing `(name);` as its first statement. That statement is the block's **binder**, and `name` is in scope for the rest of the run.
+Each run of a block receives one value from its callee, of the type `T` in the callee's `@concepts$Block[T]` parameter. The block names the value by writing `(name);` as its first statement. That statement is the block's **binder**, and `name` is in scope for the rest of the run.
 
 ```zane
 total Int = Int(0);
@@ -321,9 +321,9 @@ Work that should run when the condition holds and then carry on is an `if` block
 A **worker** is a subject and a **step**: a function value that takes the subject as `this`, advances it, and returns `true` to run again or `false` to stop. `core` declares three ways to run one, as `mut` methods on a subject of any type ([`generics.md`](generics.md) §3.7):
 
 ```zane
-Unit work(this S Type, step Bool[this S] mut) mut;
-Unit register(this S Type, source EventSource, step Bool[this S] mut) mut;
-Unit setInterval(this S Type, every Duration, step Bool[this S] mut) mut;
+Unit work(this S Type, step [Bool|this S] mut) mut;
+Unit register(this S Type, source EventSource, step [Bool|this S] mut) mut;
+Unit setInterval(this S Type, every Duration, step [Bool|this S] mut) mut;
 ```
 
 `work` calls the step again as soon as it returns `true`, until it returns `false`. `register` calls the step again only once `source` is ready, and waits for `source` in between. An **event source** is a timer or another source the runtime can watch ([`concurrency.md`](concurrency.md) §6.3), and `EventSource.every(interval)` makes a timer that is ready each time `interval` has passed, at most once per call of the step, so a step that ran past several intervals is called once more rather than once for each. `setInterval` is `register` on `EventSource.every(every)`. Its timer counts each `every` from the moment the timer was last ready, not from the end of a step: with `every` at 10 ms, `setInterval` calls the step again 7 ms after a 3 ms step returns, and at once after a 12 ms step returns. None of the three waits before the first step. `Duration` is `core`'s span of time, a whole number of nanoseconds ([`types.md`](types.md) §2.6).
@@ -372,12 +372,12 @@ A spawned worker mutates its subject, so the subject is value-typed ([`concurren
 The language provides exactly six control-flow operations:
 
 ```zane
-@controlflow$branch(condition @primitives$Bool, body @concepts$Block<@primitives$Unit>)
-@controlflow$repeat(count @primitives$I64, body @concepts$Block<@primitives$I64>)
-@controlflow$run(value T Type, body @concepts$Block<T>)
+@controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
+@controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
+@controlflow$run(value T Type, body @concepts$Block[T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Type, step R Type[this S] mut) mut
-@controlflow$register(this S Type, source @primitives$EventSource, step R Type[this S] mut) mut
+@controlflow$work(this S Type, step [R Type|this S] mut) mut
+@controlflow$register(this S Type, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
 `branch` executes `body` when `condition` is true and does nothing otherwise; there is no fallback parameter, because the fallback case is `branch` on the complement. `repeat` executes `body` exactly `count` times and passes each pass its number, `1` through `count`; a `count` below `1` executes it zero times. `run` executes `body` once and passes it `value`. `value` introduces `T`, and `body` must be a block whose type argument is that `T`, so a verb hands on a block parameter whose declared type matches the value. `exitFromCall` ends the run of the block that a call to the verb containing it is written in (§4.2). `work` calls `step` on its subject, and calls it again each time it returns `true`, until it returns `false`. `register` does the same, but calls `step` again only once `source` is ready, and waits for it in between ([`concurrency.md`](concurrency.md) §3.4, §6.3). The worker pair introduce `S` at the subject and `R` at the step's result, as a verb introduces a parameter at its first marked occurrence ([`generics.md`](generics.md) §3.2), and the compiler reads both off the arguments. `R` is `@primitives$Bool` or a type with an implicit constructor to it, and each result reaches `@primitives$Bool` through that constructor, as a condition reaches `branch`; the compiler therefore accepts a step that returns `core`'s `Bool` as written.
@@ -445,12 +445,12 @@ A repetition without a written bound has two forms, and a reader can recognize e
 A package that wants a repetition policy, a branching form, or a scoped resource construct declares a verb taking a `@concepts$Block` parameter and calls the control-flow intrinsics, exactly as `core` does for §3. `twice` hands its block to `repeat`, which passes the pass number; `both` runs its block once with each of two values:
 
 ```zane
-Unit twice(body @concepts$Block<@primitives$I64>) {
+Unit twice(body @concepts$Block[@primitives$I64]) {
     @controlflow$repeat(Int(2), body);
     return Unit();
 }
 
-Unit both(first Int, second Int, body @concepts$Block<Int>) {
+Unit both(first Int, second Int, body @concepts$Block[Int]) {
     @controlflow$run(first, body);
     @controlflow$run(second, body);
     return Unit();
@@ -494,7 +494,7 @@ A sequence of `n` elements has the positions `1` through `n`. An intrinsic that 
 An intrinsic that takes a **range**, a `count` of positions from a position `start`, checks it the same way. The range lies in a sequence of `n` elements when `count` is at least `0`, `start` is at least `1`, and `start + count - 1` is at most `n`. A range of no positions may therefore start at `n + 1`, just past the last element. Any other range stops the program.
 
 ```zane
-list List<Int> = List(Int);
+list List[Int] = List(Int);
 list!push(10);
 list!push(20);
 last Int = list[2];               // 20
@@ -512,8 +512,8 @@ The section that specifies each intrinsic names the position or range it checks,
 
 | Concept | Rule |
 |---|---|
-| Block argument | A braced run of statements passed to a call; type `@concepts$Block<T>`, where `T` is the type of the value its callee passes; no name, never a value |
-| Binder | `(name);` as a block's first statement names the value the run receives; read-only; borrows a value or an owner, and holds a passed `&` reference; never shadows (`lexical.md` §4.5); a block without one ignores the value; `@concepts$Block<T>` introduces no type parameter, drives no inference, and takes no part in overload identity |
+| Block argument | A braced run of statements passed to a call; type `@concepts$Block[T]`, where `T` is the type of the value its callee passes; no name, never a value |
+| Binder | `(name);` as a block's first statement names the value the run receives; read-only; borrows a value or an owner, and holds a passed `&` reference; never shadows (`lexical.md` §4.5); a block without one ignores the value; `@concepts$Block[T]` introduces no type parameter, drives no inference, and takes no part in overload identity |
 | Capture | A block reads and writes its enclosing scope's bindings |
 | Escape | A block may not be stored, returned, bound, placed in storage, or spawned; it may be handed to another verb |
 | Scope | A block is the scope of its own declarations and is transparent to `return` and `abort`; an exiting verb such as `guard`, when it exits, ends the run of the innermost block argument around its call, and a call to one is legal only in a block argument |
@@ -523,7 +523,7 @@ The section that specifies each intrinsic names the position or range it checks,
 | Condition evaluation | A condition is an ordinary argument and is evaluated before the call; one that must run only when reached is nested in the chain's `else` |
 | Counted repetition | `loop(count)` passes `1` through `count`, and `loop(start, end)` passes `start` through `end`, to the block's binder; `in(values)` lends the binder each element of a `List`, `Array`, `ArrayRef`, or `ListRef` and borrows `values` |
 | `guard` | `guard(condition)` ends the run of the block its call is written in when the condition is `true`; `guard(condition) { … }` runs its own block first |
-| Worker | `subject!work(step)` runs a non-capturing `Bool[this S] mut` step on the subject until it returns `false`; `subject!register(source, step)` runs it again each time the event source is ready, and `subject!setInterval(every, step)` is `register` on a timer; none takes a block, so each may be spawned |
+| Worker | `subject!work(step)` runs a non-capturing `[Bool|this S] mut` step on the subject until it returns `false`; `subject!register(source, step)` runs it again each time the event source is ready, and `subject!setInterval(every, step)` is `register` on a timer; none takes a block, so each may be spawned |
 | Control-flow intrinsics | `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`; stated over `@primitives$Bool`, `@primitives$I64`, `@primitives$EventSource`, a value of any type with a block over its type, a step function value whose result converts to `@primitives$Bool`, a subject of any type, or nothing; `repeat` passes each pass number and `run` passes its value; the worker pair are `mut` methods of their subject, called as `subject!@controlflow$work(...)`; reachable from any package, with ordinary values reaching them through the implicit constructors their types' packages declare |
 | Bounded repetition | `repeat` takes a count, so one invocation runs its body at most that many times and every loop built on it carries a written bound; recursion and workers are the unbounded forms, and each is recognizable in the source |
 | Exit | `@controlflow$exitFromCall()` makes the verb holding it, when the intrinsic runs, end the run of the block its call is written in, which is what lets `core` declare `guard` as an ordinary verb; the exit carries no value and a block yields none, so a call to an exiting verb is legal only in a block; a lambda's frame may not contain the intrinsic |

@@ -81,7 +81,7 @@ package opengl;
 
 The directory determines package membership; the declaration asserts that the file is in the package its author intended.
 
-A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap<App Type, Dsp Type, Info Type, Params Type>;`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
+A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap[App Type, Dsp Type, Info Type, Params Type];`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
 
 ### 2.5 A package is one order-independent compilation unit
 
@@ -91,10 +91,10 @@ All source files of one package form a single compilation unit; a parameterized 
 
 ### 2.6 A library package may take type and number parameters
 
-A library package may declare type and number parameters in its package declaration, in the `<>` form a type's header uses ([`generics.md`](generics.md) §2.1). It is then a **parameterized package**, and each distinct argument list applied to it names a **package instance**: `clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>` is the full name of a package, as `List<Int>` is the full name of a type. A program, plugin, or test package takes no parameters.
+A library package may declare type and number parameters in its package declaration, in the `[ ]` form a type's header uses ([`generics.md`](generics.md) §2.1). It is then a **parameterized package**, and each distinct argument list applied to it names a **package instance**: `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]` is the full name of a package, as `List[Int]` is the full name of a type. A program, plugin, or test package takes no parameters.
 
 ```zane
-package clap<App Type, Dsp Type, Info Type, Params Type>;
+package clap[App Type, Dsp Type, Info Type, Params Type];
 
 import clapinfo;
 
@@ -160,7 +160,7 @@ For a dependency's package, `pkg` is the name the project's manifest reaches it 
 
 An import is a **spelling**, not a linkage. Every imported name resolves to its fully qualified declaration before any later stage, and the package name a compiled symbol carries is always the defining package's own name, followed for an instance by its argument list (see [`dependencies.md`](dependencies.md) §6.1), whatever spelling the importing file chose.
 
-Every import form works unchanged on an instance's full name (§3.10): `import clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params> as synthclap;` lets a file write `synthclap$Instance`.
+Every import form works unchanged on an instance's full name (§3.10): `import clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params] as synthclap;` lets a file write `synthclap$Instance`.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 
@@ -239,17 +239,17 @@ The parser treats the left operand of `$` as a package namespace and the right o
 
 ### 3.10 An import of a parameterized package names an instance
 
-A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full: `import clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>;`. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, or a parameter of the importing package, and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
+A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full: `import clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params];`. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, or a parameter of the importing package, and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
 
 ```zane
-package clap<App Type, Dsp Type, Info Type, Params Type>;
+package clap[App Type, Dsp Type, Info Type, Params Type];
 
-import plugingui<App>;   // passes one of clap's own parameters
+import plugingui[App];   // passes one of clap's own parameters
 ```
 
-Inside the instance `clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>`, this import names `plugingui<synth$Synth>`. An import may pass some of the importing package's parameters and leave others out.
+Inside the instance `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]`, this import names `plugingui[synth$Synth]`. An import may pass some of the importing package's parameters and leave others out.
 
-A file writes the members of an instance as the import form gives them (§3.3), with the instance's full name in place of `pkg`: `clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>$Instance` after a plain import, or `synthclap$Instance` after one with an `as` alias. Two instances imported into one file follow the ordinary collision rule (§3.8): the qualified forms `pkg<Int>$f()` and `pkg<Float>$f()` keep them apart, and two `pkg<...>$` imports collide wherever their bare names do.
+A file writes the members of an instance as the import form gives them (§3.3), with the instance's full name in place of `pkg`: `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]$Instance` after a plain import, or `synthclap$Instance` after one with an `as` alias. Two instances imported into one file follow the ordinary collision rule (§3.8): the qualified forms `pkg[Int]$f()` and `pkg[Float]$f()` keep them apart, and two `pkg<...>$` imports collide wherever their bare names do.
 
 An `export` line names an instance the same way (§8.3) but gives the file no spelling, so a plugin package that also writes the instance's members imports it as well.
 
@@ -282,7 +282,7 @@ What a package may import depends on where it lies in its project:
 | Program package or plugin package | the project's top-level library packages and the public library packages of its dependencies |
 | Test package | as §7.3 states |
 
-A package's **own subpackages** are those whose parent it is; a subpackage of one of them is not among them. A subpackage never imports its parent or a sibling. No package imports a program, plugin, or test package, and the imports among a project's library packages form no cycle ([`dependencies.md`](dependencies.md) §10). An import of an instance counts as an import of its parameterized package, so `package a<T Type>; import a<List<T>>;` is a cycle.
+A package's **own subpackages** are those whose parent it is; a subpackage of one of them is not among them. A subpackage never imports its parent or a sibling. No package imports a program, plugin, or test package, and the imports among a project's library packages form no cycle ([`dependencies.md`](dependencies.md) §10). An import of an instance counts as an import of its parameterized package, so `package a[T Type]; import a[List[T]];` is a cycle.
 
 The **public library packages** of a project are its top-level library packages whose names do not begin with `_`. They are the only packages another project reaches.
 
@@ -430,7 +430,7 @@ package synthclap;
 
 import synth;
 
-export clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>;
+export clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params];
 ```
 
 The dynamic library's C symbols are the plugin package's own exported lambdas, the exports of every library its `export` lines name, and the symbols of the C code in the packages it reaches ([`ffi.md`](ffi.md) §2.5). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
@@ -470,7 +470,7 @@ Every C name is unique in a dynamic library or test build. Two exports of one na
 
 ### 8.3 `export` lines select a build's exports
 
-An `export` line names a library package whose exported lambdas the build gives C symbols: `export somelib;`, or, for a parameterized library, an instance of it (§2.6), `export clap<synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params>;`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
+An `export` line names a library package whose exported lambdas the build gives C symbols: `export somelib;`, or, for a parameterized library, an instance of it (§2.6), `export clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params];`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
 
 An exported lambda becomes a C symbol only in two kinds of build:
 
@@ -519,7 +519,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Package source | The `.zn` files directly in the package's directory, beside any C code ([`ffi.md`](ffi.md) §2.1) |
 | Subpackage | A directory with `.zn` files inside a library package; imported only by its parent, never by another project; its name differs from every name its project reaches a dependency's package under |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
-| Parameterized package | A library package with a `<>` header of `Type` and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
+| Parameterized package | A library package with a `[ ]` header of `Type` and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, and the importing package's own parameters; every import form works on the instance's full name |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
@@ -538,7 +538,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Test result | Passed when the program ends with status `0` |
 | Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; its console and runtime are created once per loaded file |
 | Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; C names unique per build |
-| `export` line | `export lib;` or `export lib<Args>;` in a plugin or test package; gives that library's exported lambdas C symbols in this build |
+| `export` line | `export lib;` or `export lib[Args];` in a plugin or test package; gives that library's exported lambdas C symbols in this build |
 | Entry-point rights | An exported lambda has root-package rights in every build; only a root package's code calls one |
 | C-held object | An owner returned to C, settled in a top-level scope of its own; borrowed by `T` or `this T mut`, ended by a `^T` parameter, which never moves it; no `&` between two of them |
 | Stop in a dynamic library | Ends the host's process |

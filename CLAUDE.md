@@ -75,7 +75,8 @@ merged chapter violates it); chapters your own branch adds are not (Before you e
 **Retired generics forms** (`spec/generics.md`, casing `spec/lexical.md`); no hits:
 
 ```sh
-grep -RIn -E "Array\[|\[size\]|Array[0-9]+|Matrix10|\[rows\]|\[cols\]|inferred type generic|type-parameter symbol|root form|'[A-Z]|@concepts[$](Number|Integer|Decimal|Text)\b|[a-z] Number\b|'[*/+<>=~-]|@operators[$](and|or)\b" spec/
+grep -RIn -E "[A-Za-z0-9_]<[A-Za-z@^&]" spec/ | grep -vF -e 'Result<T, E>' -e '<sup>'
+grep -RIn -E "\[size\]|Array[0-9]+|Matrix10|\[rows\]|\[cols\]|inferred type generic|type-parameter symbol|root form|'[A-Z]|@concepts[$](Number|Integer|Decimal|Text)\b|[a-z] Number\b|'[*/+<>=~-]|@operators[$](and|or)\b" spec/
 ```
 
 - `Number` / `Integer` / `Decimal` / `Text` as concepts: retired at the literal
@@ -86,9 +87,14 @@ grep -RIn -E "Array\[|\[size\]|Array[0-9]+|Matrix10|\[rows\]|\[cols\]|inferred t
   `@operators[$](and|or)` the machine operations renamed when those words
   became reserved (`spec/lexical.md` §4.4). Never widen `'` to a bare `'`
   (English apostrophe).
+- The first grep hunts the retired `<>` generic bracket (`spec/lexical.md`
+  §5); Rust's `Result<T, E>` in `spec/error-handling.md` and the HTML `<sup>`
+  are its legal hits, filtered out.
+  The retired function-type form `ReturnType[ParamType]` reads as a type
+  application, so no grep finds it: read every function type you write for
+  its `|` (`spec/syntax.md` §2.13).
 - The `$` sits in a bracket because inside double quotes the shell strips `\$`
   and `grep -E` reads a bare `$` as an anchor.
-- Only legitimate stray `<...>`: `Result<T, E>` in `spec/error-handling.md`.
 - Run with `-R` on the directory, not a `spec/*.md` glob plus a directory.
 - A guard for `&X = bareSymbol` was removed and must not return: it needs both
   sides' declaration scopes (`spec/lifetimes.md` §1.1) and cannot be grepped.
@@ -137,7 +143,7 @@ today:
 
 ```sh
 grep -RIn "init{[^}]*," spec/
-grep -RIn -E "\b[A-Z][A-Za-z0-9_]*(<[^>]*>)?\{[^}]*," spec/
+grep -RIn -E "\b[A-Z][A-Za-z0-9_]*(\[[^]]*\])?\{[^}]*," spec/
 ```
 
 A hit is **not automatically a defect** — a `,` inside a single entry is legal
