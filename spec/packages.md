@@ -249,7 +249,7 @@ import plugingui[App];   // passes one of clap's own parameters
 
 Inside the instance `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]`, this import names `plugingui[synth$Synth]`. An import may pass some of the importing package's parameters and leave others out.
 
-A file writes the members of an instance as the import form gives them (§3.3), with the instance's full name in place of `pkg`: `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]$Instance` after a plain import, or `synthclap$Instance` after one with an `as` alias. Two instances imported into one file follow the ordinary collision rule (§3.8): the qualified forms `pkg[Int]$f()` and `pkg[Float]$f()` keep them apart, and two `pkg<...>$` imports collide wherever their bare names do.
+A file writes the members of an instance as the import form gives them (§3.3), with the instance's full name in place of `pkg`: `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]$Instance` after a plain import, or `synthclap$Instance` after one with an `as` alias. Two instances imported into one file follow the ordinary collision rule (§3.8): the qualified forms `pkg[Int]$f()` and `pkg[Float]$f()` keep them apart, and two `pkg[...]$` imports collide wherever their bare names do.
 
 An `export` line names an instance the same way (§8.3) but gives the file no spelling, so a plugin package that also writes the instance's members imports it as well.
 

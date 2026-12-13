@@ -75,7 +75,7 @@ merged chapter violates it); chapters your own branch adds are not (Before you e
 **Retired generics forms** (`spec/generics.md`, casing `spec/lexical.md`); no hits:
 
 ```sh
-grep -RIn -E "[A-Za-z0-9_]<[A-Za-z@^&]" spec/ | grep -vF -e 'Result<T, E>' -e '<sup>'
+grep -RIn -E "[A-Za-z0-9_]<[A-Za-z@^&.]" spec/ | grep -vF -e 'Result<T, E>' -e 'Box<' -e '<sup>'
 grep -RIn -E "\[size\]|Array[0-9]+|Matrix10|\[rows\]|\[cols\]|inferred type generic|type-parameter symbol|root form|'[A-Z]|@concepts[$](Number|Integer|Decimal|Text)\b|[a-z] Number\b|'[*/+<>=~-]|@operators[$](and|or)\b" spec/
 ```
 
@@ -88,8 +88,8 @@ grep -RIn -E "\[size\]|Array[0-9]+|Matrix10|\[rows\]|\[cols\]|inferred type gene
   became reserved (`spec/lexical.md` §4.4). Never widen `'` to a bare `'`
   (English apostrophe).
 - The first grep hunts the retired `<>` generic bracket (`spec/lexical.md`
-  §5); Rust's `Result<T, E>` in `spec/error-handling.md` and the HTML `<sup>`
-  are its legal hits, filtered out.
+  §5); Rust's `Result<T, E>` in `spec/error-handling.md`, Rust's `Box<…>` in
+  `spec/adt.md` and the HTML `<sup>` are its legal hits, filtered out.
   The retired function-type form `ReturnType[ParamType]` reads as a type
   application, so no grep finds it: read every function type you write for
   its `|` (`spec/syntax.md` §2.13).

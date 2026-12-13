@@ -394,7 +394,7 @@ Rust's `enum` is a sum type: payloadless variants and payload-carrying variants 
 **Rust:**
 ```rust
 enum Color { Red, Green, Blue }            // payloadless
-enum Expr { IntLit(String), Flip(Box[Expr]) }  // payload-carrying
+enum Expr { IntLit(String), Flip(Box<Expr>) }  // payload-carrying
 ```
 
 **Zane:**
@@ -407,7 +407,7 @@ type Expr = #variant { intLit String; flip Expr; }   // recursive sum: reference
 |---|---|---|
 | One keyword vs. two | `enum` covers both roles | `enum` for peers, `variant` for sums |
 | Iteration / total tables | available, but mixed with payload cases | first-class on `enum`, whose members stay payloadless |
-| Recursive boxing | `Box[T]` written on the recursive field | nothing written: the recursive member is an ordinary member the compiler boxes (§4) |
+| Recursive boxing | `Box<T>` written on the recursive field | nothing written: the recursive member is an ordinary member the compiler boxes (§4) |
 | Match | pattern matching (destructures shape, nests, guards) | variant matching (tag only; no nesting or guards) |
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#separate-enum-and-variant-keywords) — "Separate `enum` and `variant` keywords".

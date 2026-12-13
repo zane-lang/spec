@@ -173,8 +173,9 @@ A `[ ]` has several readings. The parser picks one from the bracket's content an
 
 1. A `[ ]` that holds a `|` outside any nested bracket is a **function type** ([`syntax.md`](syntax.md) §2.13), wherever it stands. No other construct holds a `|`.
 2. Otherwise, a `[` directly after a type — an uppercase-initial identifier, qualified or not — opens a **type argument list** or a type's parameter header ([`generics.md`](generics.md) §4). A `[` after the package name of a `package`, `import` or `export` line opens a package's parameter header or argument list ([`packages.md`](packages.md) §2.6).
-3. Otherwise, a `[` directly after a value — a lowercase-initial identifier, a literal, or the closing `)` or `]` of an expression — opens a **subscript** ([`functions.md`](functions.md) §2.9).
-4. Otherwise, a `[ ]` is a flat list: an array literal, an `enum` body or a `match` case group (§6.4).
+3. Otherwise, a `[` that opens a `match` arm's selector, after the arm's optional binder, opens a **case group** ([`adt.md`](adt.md) §5.1). So `x [ident, qualifiedIdent] => body` is a binder and a case group.
+4. Otherwise, a `[` directly after a value — a lowercase-initial identifier, a literal, or the closing `)` or `]` of an expression — opens a **subscript** ([`functions.md`](functions.md) §2.9).
+5. Otherwise, a `[ ]` is a flat list: an array literal or an `enum` body (§6.4).
 
 ```zane
 type Holder = struct {
@@ -186,7 +187,7 @@ step [Int|Int] = Int(n Int) { return n + 1; }  // the [ ] holds a |: a function 
 pair Array([Int(1), Int(2)]);    // an array literal
 ```
 
-Rules 2 and 3 inspect the first letter of a single identifier token. Rule 1 inspects the bracket's whole content, so the parser reads a `[ ]` up to its closing `]` before it settles a declaration such as `step [Int|Int]` apart from a subscript such as `step[i]`.
+Rules 2 and 4 inspect the first letter of a single identifier token, and rule 3 the position in a `match` arm. Rule 1 inspects the bracket's whole content, so the parser reads a `[ ]` up to its closing `]` before it settles a declaration such as `step [Int|Int]` apart from a subscript such as `step[i]`.
 
 `<` and `>` are always comparison operators. Either operand may be any expression, a type included ([`operators.md`](operators.md) §2.8).
 
@@ -406,7 +407,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
-| `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list and a value (lowercase) a subscript; `<` and `>` are always comparisons |
+| `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list, a `match` arm's selector a case group, and a value (lowercase) a subscript; `<` and `>` are always comparisons |
 | Entry terminator | `;` terminates every entry of a `{ }` body (`struct`/`variant` members marked or unmarked with `#`, `=> expr` `match` arms, `init{ }` fields, field-constructor entries, enum-map entries); always trailing, inline or multiline; a block-bodied `match` arm is ended by its brace instead; newlines are insignificant there |
 | Entry separator | `,` separates the entries of a `[ ]` or `( )` list (arrays, `enum`, `match` case groups, function-type parameter lists, call/constructor args, parameter lists, generic args and headers); never trailing |
 | Statement and declaration terminator | `;` terminates every statement in a code block and every package-scope declaration, except one ending in `}` — that brace ends it, so a `(` or `[` after it opens the next statement; newlines are insignificant |
