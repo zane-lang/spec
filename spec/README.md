@@ -38,7 +38,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | Document | Purpose |
 |---|---|
 | [`control-flow.md`](control-flow.md) | Block arguments, the control-flow intrinsics, the `core` branching, repetition, and workers built on them, and 1-based ordinal rules |
-| [`operators.md`](operators.md) | Operator set, derived operators, intersection and union, operands passed as written, and precedence |
+| [`operators.md`](operators.md) | Operator set, derived operators, intersection and union, operands passed as written, types as operands, and precedence |
 | [`math.md`](math.md) | The `@math$` intrinsics — bit operations, square root, rounding, trigonometry — exact and approximate functions, and the `math` package that declares them over `core`'s `Int` and `Float` |
 | [`error-handling.md`](error-handling.md) | Bifurcated return paths, `?` handlers, and abort/resolve semantics |
 | [`packages.md`](packages.md) | The `lib/`, `bin/` and `test/` project layout, library packages and their subpackages, file-scoped imports, explicit member access, package visibility, package-scope state, parameterized packages and their instances, the program and test packages that hold `main`, and the plugin packages and exported lambdas a host loads |

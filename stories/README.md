@@ -9,7 +9,7 @@ The spec states the language's behaviour. The stories, one per spec document, re
 | [`lexical.md`](lexical.md) | [`spec/lexical.md`](../spec/lexical.md): why an identifier's case shows whether the identifier names a type or a value, and why the bracket determines the separator |
 | [`types.md`](types.md) | [`spec/types.md`](../spec/types.md): the value/reference model, why `#` marks a distinct type, and how constructors and literals reach storage |
 | [`adt.md`](adt.md) | [`spec/adt.md`](../spec/adt.md): splitting `enum` from `variant`, the central `match` block, and how a variant can contain itself |
-| [`generics.md`](generics.md) | [`spec/generics.md`](../spec/generics.md): one parameter model for types and sizes, the `<>`/`()` split, and why a second container primitive was needed |
+| [`generics.md`](generics.md) | [`spec/generics.md`](../spec/generics.md): one parameter model for types and sizes, the split between a type argument list and a call, and why a second container primitive was needed |
 | [`dependencies.md`](dependencies.md) | [`spec/dependencies.md`](../spec/dependencies.md): packages identified by URL, the manifest/lock split, prebuilt releases, and `core` as an ordinary package |
 | [`memory.md`](memory.md) | [`spec/memory.md`](../spec/memory.md): memory safety with no garbage collector and no lifetime annotations: owners, references and arenas |
 | [`lifetimes.md`](lifetimes.md) | [`spec/lifetimes.md`](../spec/lifetimes.md): lexical scope in place of a borrow checker, and the single owner comparison made at every store |

@@ -317,7 +317,7 @@ Mark clearly illegal syntax or semantics with a `// ILLEGAL` or `// compile erro
 
 ```zane
 [Int|Node, Int] mut   // ILLEGAL: mut requires this as first parameter
-[Void|Int, this Node] // ILLEGAL: this must be the first parameter
+[Unit|Int, this Node] // ILLEGAL: this must be the first parameter
 ```
 
 ---
