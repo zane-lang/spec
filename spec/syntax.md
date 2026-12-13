@@ -96,12 +96,12 @@ import packageName$member
 import packageName$member as alias
 import packageName$[memberA, memberB]
 import packageName$
-import packageName<Argument, ...>
-import packageName<Argument, ...> as alias
-import packageName<Argument, ...>$member
-import packageName<Argument, ...>$member as alias
-import packageName<Argument, ...>$[memberA, memberB]
-import packageName<Argument, ...>$
+import packageName[Argument, ...]
+import packageName[Argument, ...] as alias
+import packageName[Argument, ...]$member
+import packageName[Argument, ...]$member as alias
+import packageName[Argument, ...]$[memberA, memberB]
+import packageName[Argument, ...]$
 ```
 
 An import of a parameterized package writes its argument list in every form; each `Argument` is a type or a compile-time integer ([`packages.md`](packages.md) §3.10). The trailing `$` form carries no member list and no `*`. An `as` clause is legal on the whole-package form and on a single-member form, never on the bracket list or the trailing-`$` form.
@@ -118,7 +118,7 @@ import math$ as m;             // ILLEGAL: nothing is qualified to rename
 ```zane
 type Name = TypeExpr
 alias Name = TypeExpr
-type Name<T Type, n @concepts$Int> = TypeExpr
+type Name[T Type, n @concepts$Int] = TypeExpr
 type Name = struct { field FieldType; ... }
 type Name = #struct { field FieldType; ... }
 type Name = variant { member FieldType; ... }
@@ -127,7 +127,7 @@ type Name = enum [ memberA, memberB, ... ]
 type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 ```
 
-`type` declares a new distinct named type; `alias` declares an interchangeable name. The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `<>` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
+`type` declares a new distinct named type; `alias` declares an interchangeable name. The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
 
 ### 1.7 Variant declarations
 
@@ -171,7 +171,7 @@ EnumName.property FieldType {
 
 ### 2.1 Fundamental types
 
-`Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Array<T, n>`, `ArrayRef<T, n>`, `List<T>`, `ListRef<T>`
+`Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Array[T, n]`, `ArrayRef[T, n]`, `List[T]`, `ListRef[T]`
 
 These are the types the `core` package declares. They are reached through an import like any other package's members ([`packages.md`](packages.md) §3.3), so `import core` writes them `core$Int` and `import core$` writes them unqualified. See [`types.md`](types.md) §2.6 for their semantics.
 
@@ -192,7 +192,7 @@ TypeName
 `&TypeName` is a **reference** type. It is legal in storage sites (local-variable declarations, fields, and nested storage types such as the example below), as well as in function and constructor parameter positions, return-type positions, and abort-type positions.
 
 ```zane
-ArrayRef<&Node, 4>
+ArrayRef[&Node, 4]
 ```
 
 `^TypeName` is a **roaming** owner of a reference type. It is legal on a local-variable declaration, a parameter, a return type, and an abort type, and nowhere else: never on a field, and never inside another type's arguments, except on the introduction that is the element of a parameter's own `@concepts$Array`, where it is the mode each literal element is passed in ([`generics.md`](generics.md) §3.2). In a function type it marks a return or parameter slot (§2.13). `^` and `&` are the only markers a type may carry, and never together.
@@ -207,16 +207,16 @@ See [`memory.md`](memory.md) §2.1 for settled and roaming owners, and §2.9 for
 
 ### 2.4 Type expressions
 
-A type expression applies arguments to a parameterized type with `<>`. Arguments are positional.
+A type expression applies arguments to a parameterized type with `[ ]`. Arguments are positional.
 
 ```zane
-TypeName<Arg, ...>
-Vector<Int>
-Array<Int, 10000>
-Matrix<Float, 3>
+TypeName[Arg, ...]
+Vector[Int]
+Array[Int, 10000]
+Matrix[Float, 3]
 ```
 
-A type argument fills a type-parameter slot; a number argument fills a number-parameter slot. A type expression is legal in any type position: fields, parameter and return types, aliases, and nested arguments. A constructor call **MUST NOT** carry a `<>` list. Inside a verb's value parameter, a `<>` entry may also *introduce* a type or number parameter by carrying its concept (`param Array<T Type, n @concepts$Int>`); see [`generics.md`](generics.md) §4.4. See [`generics.md`](generics.md) §4 and §5.
+A type argument fills a type-parameter slot; a number argument fills a number-parameter slot. A type expression is legal in any type position: fields, parameter and return types, aliases, and nested arguments. A constructor call **MUST NOT** carry a type-argument list. Inside a verb's value parameter, a `[ ]` entry may also *introduce* a type or number parameter by carrying its concept (`param Array[T Type, n @concepts$Int]`); see [`generics.md`](generics.md) §4.4. See [`generics.md`](generics.md) §4 and §5.
 
 A **mould** — a `struct { ... }`, `#struct { ... }`, `variant { ... }`, `#variant { ... }`, `enum [ ... ]`, or `#enum [ ... ]` — **MUST** appear only as the right-hand side of a `type` or `alias` declaration (§1.6); every other type position names a declared type or an instantiation (see [`types.md`](types.md) §5.3). A leading `#` marks a reference type (§2.14).
 
@@ -232,33 +232,33 @@ type Expr = #variant {
 
 ### 2.5 Type and number parameters
 
-A parameterized **type** declares its parameters in a `<>` header. Each entry is `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types, never storage (§2.11).
+A parameterized **type** declares its parameters in a `[ ]` header. Each entry is `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types, never storage (§2.11).
 
 ```zane
-type Vector<T Type> = struct {
+type Vector[T Type] = struct {
     x T;
     y T;
 }
 
-type Buffer<T Type, n @concepts$Int> = struct {
-    data Array<T, n>;
+type Buffer[T Type, n @concepts$Int] = struct {
+    data Array[T, n];
 }
 ```
 
 Parameters are referenced by bare name. The case of a parameter's identifier marks whether it is a type or a number: `T` is a type, `n` is a number. Type expressions (§2.4) supply arguments positionally at use sites.
 
-A **verb** — a function, method, or constructor — has no `<>` header. It introduces its type and number parameters inline within its value parameters, at each parameter's first marked occurrence, by carrying the concept there (`x T Type`, `param Array<T Type, n @concepts$Int>`); see §3.1 and [`generics.md`](generics.md) §3. See also [`lexical.md`](lexical.md) §3.
+A **verb** — a function, method, or constructor — has no `[ ]` header. It introduces its type and number parameters inline within its value parameters, at each parameter's first marked occurrence, by carrying the concept there (`x T Type`, `param Array[T Type, n @concepts$Int]`); see §3.1 and [`generics.md`](generics.md) §3. See also [`lexical.md`](lexical.md) §3.
 
 ### 2.6 Container storage primitives
 
 ```zane
-@primitives$Array<T, n>
-@primitives$ArrayRef<T, n>
-@primitives$List<T>
-@primitives$ListRef<T>
+@primitives$Array[T, n]
+@primitives$ArrayRef[T, n]
+@primitives$List[T]
+@primitives$ListRef[T]
 ```
 
-`@primitives$Array<T, n>` is `n` contiguous elements of type `T`, a value type; `@primitives$ArrayRef<T, n>` is the same layout as a reference type; `@primitives$List<T>` and `@primitives$ListRef<T>` are their dynamically sized counterparts, a value type and a reference type. `core` declares `Array<T, n>`, `ArrayRef<T, n>`, `List<T>`, and `ListRef<T>` over them (§2.1), and source writes those names. Both parameters of `Array` may be concrete (`Array<Int, 10000>`), forwarded from an enclosing scope (`Array<T, n>`), or inferred by a constructor from a literal (`Array([Int(1), Int(2), Int(3)])`). See [`generics.md`](generics.md) §8.
+`@primitives$Array[T, n]` is `n` contiguous elements of type `T`, a value type; `@primitives$ArrayRef[T, n]` is the same layout as a reference type; `@primitives$List[T]` and `@primitives$ListRef[T]` are their dynamically sized counterparts, a value type and a reference type. `core` declares `Array[T, n]`, `ArrayRef[T, n]`, `List[T]`, and `ListRef[T]` over them (§2.1), and source writes those names. Both parameters of `Array` may be concrete (`Array[Int, 10000]`), forwarded from an enclosing scope (`Array[T, n]`), or inferred by a constructor from a literal (`Array([Int(1), Int(2), Int(3)])`). See [`generics.md`](generics.md) §8.
 
 ### 2.7 Intrinsic namespaces
 
@@ -306,13 +306,13 @@ Every intrinsic namespace except `@program$` is reachable from every package wit
 @concepts$Int
 @concepts$Float
 @concepts$String
-@concepts$Array<T, n>
-@concepts$Map<K, V>
+@concepts$Array[T, n]
+@concepts$Map[K, V]
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array<@concepts$Array<@concepts$Int, 2>, n @concepts$Int>` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
-The **leaf** concept types — `Type`, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array<T, n>` and `@concepts$Map<K, V>` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
+The **leaf** concept types — `Type`, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 
 A number or string literal becomes storage through a storage primitive's constructor from its concept (see [`types.md`](types.md) §2.7). Each primitive has one, and the string primitive a second, `escaped`. An integer literal may become either integer primitive or the byte primitive, a float literal either float primitive:
 
@@ -330,7 +330,7 @@ A number or string literal becomes storage through a storage primitive's constru
 
 ### 2.9 Array literals
 
-An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array<T, n>`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** have the one type `T`; there is no search for a common type across elements that differ. Elements that are bare literals give `T` their concept type, so `[1, 2]` carries `@concepts$Array<@concepts$Int, 2>`, and elements that are array literals give `T` theirs, so `[[1, 2], [3, 4]]` carries `@concepts$Array<@concepts$Array<@concepts$Int, 2>, 2>`. The elements of a literal convert one by one where an argument's parameter fixes the element type, as a concrete type or a bare occurrence ([`types.md`](types.md) §4.2). The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
+An **array literal** — a `[ ]` list of values, not an `enum` body or a `match` case group — carries `@concepts$Array[T, n]`, where `T` is the type of its elements and `n` is how many there are. Every element **MUST** have the one type `T`; there is no search for a common type across elements that differ. Elements that are bare literals give `T` their concept type, so `[1, 2]` carries `@concepts$Array[@concepts$Int, 2]`, and elements that are array literals give `T` theirs, so `[[1, 2], [3, 4]]` carries `@concepts$Array[@concepts$Array[@concepts$Int, 2], 2]`. The elements of a literal convert one by one where an argument's parameter fixes the element type, as a concrete type or a bare occurrence ([`types.md`](types.md) §4.2). The one exception is a literal whose elements are of a reference type `T` and of `&T`, both: it carries no element type of its own, and is legal only where it is passed as `&T` elements, which take each element on its own ([`generics.md`](generics.md) §8.4). Carrying both parameters is what lets a constructor read an element type and a length off a literal — `Array([Int(1), Int(2), Int(3)])` fixes `T = Int` and `n = 3` (see [`generics.md`](generics.md) §8.1).
 
 A literal with no elements fixes no `T`, so an array literal **MUST** hold at least one element. An empty collection is built by naming its type, which supplies the element type the literal cannot:
 
@@ -345,7 +345,7 @@ empty [];                              // ILLEGAL: an empty literal fixes no ele
 
 ### 2.10 Map literals
 
-A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map<K, V>`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map<@concepts$String, @concepts$Int>`. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
+A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map[K, V]`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map[@concepts$String, @concepts$Int]`. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
 
 ```zane
 {
@@ -381,56 +381,62 @@ The concept type `Type` declares a type parameter, and `@concepts$Int` — the c
 
 ### 2.12 The block-argument type
 
-`@concepts$Block<T>` is the type of a **block argument** — a braced run of statements written at a call site and executed by the callee (§4.8). It takes exactly one type argument, the type of the value the callee passes to each run of the block. The argument names a concrete type or a parameter introduced elsewhere in the signature, and never introduces one ([`generics.md`](generics.md) §4.4). It follows the rule of §2.8 and may never be stored.
+`@concepts$Block[T]` is the type of a **block argument** — a braced run of statements written at a call site and executed by the callee (§4.8). It takes exactly one type argument, the type of the value the callee passes to each run of the block. The argument names a concrete type or a parameter introduced elsewhere in the signature, and never introduces one ([`generics.md`](generics.md) §4.4). It follows the rule of §2.8 and may never be stored.
 
 ```zane
-@concepts$Block<T>
-@concepts$Block<@primitives$Unit>
-@concepts$Block<T Type>    // ILLEGAL: a block's type argument introduces no parameter
+@concepts$Block[T]
+@concepts$Block[@primitives$Unit]
+@concepts$Block[T Type]    // ILLEGAL: a block's type argument introduces no parameter
 ```
 
 > **See also:** [`control-flow.md`](control-flow.md) §2 for the behaviour of a block argument.
 
 ### 2.13 Function types
 
-A function type leads with its return type, then lists parameter types inside `[ ]`, then any trailing `mut`. There is no `->` arrow. This mirrors the order of function declarations (§3.1–§3.2) and lambda literals (§3.8): the return contract is written first.
+A function type is a `[ ]` that holds the return type, then `|`, then the parameter types, separated by `,`. Any `mut` follows the closing `]`. There is no `->` arrow. The return type comes first, as in function declarations (§3.1–§3.2) and lambda literals (§3.8). A function type with no parameters keeps the `|`: `[Unit|]`.
 
 ```zane
-ReturnType[ParamType, ...]
-ReturnType?AbortType[ParamType, ...]
-ReturnType[this SubjectType, ParamType, ...]
-ReturnType[this SubjectType, ParamType, ...] mut
-&ReturnType[this SubjectType, ParamType, ...]
-ReturnType?AbortType[this SubjectType, ParamType, ...]
-ReturnType?AbortType[this SubjectType, ParamType, ...] mut
+[ReturnType|ParamType, ...]
+[ReturnType?AbortType|ParamType, ...]
+[ReturnType|this SubjectType, ParamType, ...]
+[ReturnType|this SubjectType, ParamType, ...] mut
+[&ReturnType|this SubjectType, ParamType, ...]
+[ReturnType?AbortType|this SubjectType, ParamType, ...]
+[ReturnType?AbortType|this SubjectType, ParamType, ...] mut
 ```
 
-The abort type stays attached to the return type, exactly as in a declaration's `ReturnType?AbortType name(...)` header.
+The abort type stays attached to the return type inside the brackets, exactly as in a declaration's `ReturnType?AbortType name(...)` header. A `?` outside the brackets belongs to an enclosing return type, so the two forms below differ:
+
+```zane
+Unit?[Unit|] retry()   // returns Unit; its abort type is the function type [Unit|]
+[Unit?Unit|] retry()   // returns a function type whose own abort type is Unit
+```
 
 Reference-typed parameters and returns use the ordinary type form. A parameter slot accepts all three passing modes — `ParamType`, `^ParamType`, and `&ParamType` — and a reference-typed return or abort slot accepts a `^` or `&` type (§2.3):
 
 ```zane
-ReturnType[&ParamType, ...]
-^ReturnType[^ParamType, ...]
-&ReturnType[this SubjectType, &ParamType, ...]
-ReturnType[this SubjectType, ParamType, ...] mut
+[ReturnType|&ParamType, ...]
+[^ReturnType|^ParamType, ...]
+[&ReturnType|this SubjectType, &ParamType, ...]
+[ReturnType|this SubjectType, ParamType, ...] mut
 ```
 
 When the function type is a value parameter's own type, a slot may also introduce a type parameter of the verb whose signature contains it, as `T Type`, `^T Type` or `&T Type`, where the marker is the slot's mode ([`generics.md`](generics.md) §3.2):
 
 ```zane
-^T Type[Int]                  // the return slot introduces T
-Unit[T Type, Int]             // a parameter slot introduces T
+[^T Type|Int]                  // the return slot introduces T
+[Unit|T Type, Int]             // a parameter slot introduces T
 ```
 
 `mut` is legal only when the first parameter is `this`.
 
 ```zane
-Int[Node, Int] mut    // ILLEGAL: mut requires this as first parameter
-Unit[Int, this Node]  // ILLEGAL: this must be the first parameter
+[Int|Node, Int] mut   // ILLEGAL: mut requires this as first parameter
+[Unit|Int, this Node] // ILLEGAL: this must be the first parameter
 ```
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#two-orders-and-the-order-we-had-already-turned-down) — "Two orders, and the order we had already turned down".
+> **Story:** [`stories/syntax.md`](../stories/syntax.md#function-types-and-type-arguments-share-square-brackets-and-types-become-operands) — "Function types and type arguments share square brackets, and types become operands".
 
 ### 2.14 The `#` reference modifier
 
@@ -496,12 +502,12 @@ ReturnType name(param ParamType, ...) => expr
 ReturnType name(param &ParamType, ...) => expr
 ReturnType?AbortType name(param ParamType, ...) => expr
 ReturnType name(param T Type, ...) { body }
-ReturnType name(param Container<T Type, n @concepts$Int>, ...) { body }
+ReturnType name(param Container[T Type, n @concepts$Int], ...) { body }
 ```
 
 A **reference-type** parameter independently selects one of the three passing modes (see [`memory.md`](memory.md) §2.9): bare `ParamType` borrows, `^ParamType` takes the owner, `&ParamType` takes a reference. A **value-type** parameter has no such choice — it is always a read-only borrow — so neither `^` nor `&` is written on one. A reference-typed return type or abort type carries `^` or `&` (`^ReturnType`, `&AbortType`); a bare one is ill-formed, because a borrow is never returned or aborted.
 
-A function, method, or constructor has no `<>` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Type` or `param &T Type`) or inside a value parameter's nested type (`param Container<T Type, n @concepts$Int>`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Type` or `&T Type`), or in a slot of a value parameter's function type (`make ^T Type[Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. Inline parameters are inferred from the value arguments at the call; the same `Type` / `@concepts$Int` concepts are used as in a type definition's header (§2.5). See [`generics.md`](generics.md) §3 and §5.
+A function, method, or constructor has no `[ ]` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Type` or `param &T Type`) or inside a value parameter's nested type (`param Container[T Type, n @concepts$Int]`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Type` or `&T Type`), or in a slot of a value parameter's function type (`make [^T Type|Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. Inline parameters are inferred from the value arguments at the call; the same `Type` / `@concepts$Int` concepts are used as in a type definition's header (§2.5). See [`generics.md`](generics.md) §3 and §5.
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#two-orders-and-the-order-we-had-already-turned-down) — "Two orders, and the order we had already turned down".
 
@@ -520,7 +526,7 @@ ReturnType name(this SubjectType, param ParamType, ...) mut => expr
 ReturnType name(this SubjectType, param &ParamType, ...) mut => expr
 ReturnType?AbortType name(this SubjectType, param ParamType, ...) => expr
 ReturnType?AbortType name(this SubjectType, param ParamType, ...) mut => expr
-ReturnType name(this SubjectType<T Type, n @concepts$Int>, param ParamType, ...) { body }
+ReturnType name(this SubjectType[T Type, n @concepts$Int], param ParamType, ...) { body }
 ReturnType name(this S Type, param ParamType, ...) { body }
 ```
 
@@ -541,8 +547,8 @@ TypeName(param &ParamType, ...) {
 }
 TypeName(param ParamType, ...) => init{ field = expr; ... }
 TypeName(param &ParamType, ...) => init{ field = expr; ... }
-TypeName<T>(param T Type, ...) { return init{ field = expr; ... } }
-TypeName<T, n>(param Container<T Type, n @concepts$Int>, ...) { return init{ field = expr; ... } }
+TypeName[T](param T Type, ...) { return init{ field = expr; ... } }
+TypeName[T, n](param Container[T Type, n @concepts$Int], ...) { return init{ field = expr; ... } }
 ```
 
 Constructors use the same package-scope declaration shapes as other functions, except that the written type name is the return type. A `struct` constructor's body constructs the value with `init{ ... }`; an `enum` constructor's body returns a member, and a `variant` constructor's body returns a case ([`types.md`](types.md) §3.1):
@@ -552,7 +558,7 @@ EnumName() => EnumName.member
 VariantName(payload PayloadType) => VariantName.case(payload)
 ```
 
-A constructor for a parameterized type has no `<>` header; its name carries the **applied** return type (`TypeName<T>`, `TypeName<T, n>`), whose `<...>` holds bare references to the parameters. It introduces those type and number parameters inline within its value parameters — directly (`param T Type`) or inside a parameter's nested type (`param Container<T Type, n @concepts$Int>`) — in which case they are inferred from the value arguments; or it accepts a type or compile-time integer as an ordinary value parameter of concept type `Type` or `@concepts$Int` (passed explicitly). A constructor is always called by its bare name and **MUST NOT** carry a `<>` list at the call. See [`types.md`](types.md) §3.10 and [`generics.md`](generics.md) §5.
+A constructor for a parameterized type has no `[ ]` header; its name carries the **applied** return type (`TypeName[T]`, `TypeName[T, n]`), whose `[...]` holds bare references to the parameters. It introduces those type and number parameters inline within its value parameters — directly (`param T Type`) or inside a parameter's nested type (`param Container[T Type, n @concepts$Int]`) — in which case they are inferred from the value arguments; or it accepts a type or compile-time integer as an ordinary value parameter of concept type `Type` or `@concepts$Int` (passed explicitly). A constructor is always called by its bare name and **MUST NOT** carry a type-argument list at the call. See [`types.md`](types.md) §3.10 and [`generics.md`](generics.md) §5.
 
 A constructor may be **named** — carry a `.name` suffix on the type — in either the positional or the field form (§3.4), giving a type several named construction paths (see [`types.md`](types.md) §3.4). It is declared and called by that qualified name and yields the base type. Its name **MUST** differ from every member and case of the type (see [`types.md`](types.md) §3.4):
 
@@ -698,7 +704,7 @@ name ReturnType(this SubjectType, param ParamType, ...) mut { body }
 The shorthand expands to a symbol declaration whose type is the function type (§2.13) and whose value is the lambda literal:
 
 ```zane
-callback Unit[this Player] mut = Unit(this Player) mut {
+callback [Unit|this Player] mut = Unit(this Player) mut {
     this.shooting = Bool(false);
     return Unit();
 }
@@ -1024,12 +1030,12 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 ### 5.1 Control-flow intrinsics
 
 ```zane
-@controlflow$branch(condition @primitives$Bool, body @concepts$Block<@primitives$Unit>)
-@controlflow$repeat(count @primitives$I64, body @concepts$Block<@primitives$I64>)
-@controlflow$run(value T Type, body @concepts$Block<T>)
+@controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
+@controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
+@controlflow$run(value T Type, body @concepts$Block[T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Type, step R Type[this S] mut) mut
-@controlflow$register(this S Type, source @primitives$EventSource, step R Type[this S] mut) mut
+@controlflow$work(this S Type, step [R Type|this S] mut) mut
+@controlflow$register(this S Type, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
 `branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
@@ -1125,7 +1131,7 @@ packageName$member
 
 ```zane
 package packageName
-package packageName<Param Type, n @concepts$Int, ...>
+package packageName[Param Type, n @concepts$Int, ...]
 ```
 
 The second form declares a parameterized library package, and every source file of the package repeats the same list ([`packages.md`](packages.md) §2.4, §2.6).
@@ -1136,5 +1142,5 @@ A plugin or test package may carry `export` lines beside its imports, each namin
 
 ```zane
 export packageName
-export packageName<TypeArgument, ...>
+export packageName[TypeArgument, ...]
 ```

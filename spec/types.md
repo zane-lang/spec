@@ -23,7 +23,7 @@ Zane keeps data layout and construction separate from behavior.
 
 ### 2.1 The value/reference axis and the `#` modifier
 
-Every mould is a **value mould** unless it is marked with `#`, which makes it a **reference mould**; these are its **value form** and its **reference form**. A type declared with a value mould is a **value type**; one declared with a reference mould is a **reference type**. The compiler instead fixes whether an intrinsic type is a value type or a reference type: the scalar primitives `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String` (§2.7), `@primitives$Array<T, n>`, and `@primitives$List<T>` are value types, and `@primitives$ArrayRef<T, n>`, `@primitives$ListRef<T>` ([`generics.md`](generics.md) §8), the runtime types ([`effects.md`](effects.md) §6.6), and the filesystem type ([`effects.md`](effects.md) §6.7) are reference types. This value/reference axis is orthogonal to the *shape* of the mould (such as a product `struct` or a sum `variant`, see §2.5). For the product shape, `struct` is the value mould and `#struct` the reference mould. The `#` mark applies only to a **mould** — `#struct`, `#variant`, or `#enum` (see [`adt.md`](adt.md) §2 and §3 for `#enum` and `#variant`) — or to a foreign handle, `#handle`, which has no value form ([`ffi.md`](ffi.md) §4.1), and only where a type is declared (§5.3). A reference type is a **distinct type** from any value type; it reuses only the field layout of its mould and otherwise has its own identity, its own constructors, and its own methods (see [`memory.md`](memory.md) §2).
+Every mould is a **value mould** unless it is marked with `#`, which makes it a **reference mould**; these are its **value form** and its **reference form**. A type declared with a value mould is a **value type**; one declared with a reference mould is a **reference type**. The compiler instead fixes whether an intrinsic type is a value type or a reference type: the scalar primitives `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String` (§2.7), `@primitives$Array[T, n]`, and `@primitives$List[T]` are value types, and `@primitives$ArrayRef[T, n]`, `@primitives$ListRef[T]` ([`generics.md`](generics.md) §8), the runtime types ([`effects.md`](effects.md) §6.6), and the filesystem type ([`effects.md`](effects.md) §6.7) are reference types. This value/reference axis is orthogonal to the *shape* of the mould (such as a product `struct` or a sum `variant`, see §2.5). For the product shape, `struct` is the value mould and `#struct` the reference mould. The `#` mark applies only to a **mould** — `#struct`, `#variant`, or `#enum` (see [`adt.md`](adt.md) §2 and §3 for `#enum` and `#variant`) — or to a foreign handle, `#handle`, which has no value form ([`ffi.md`](ffi.md) §4.1), and only where a type is declared (§5.3). A reference type is a **distinct type** from any value type; it reuses only the field layout of its mould and otherwise has its own identity, its own constructors, and its own methods (see [`memory.md`](memory.md) §2).
 
 A **value type** is copied on assignment, has no identity, and is *transitively* a value: it may contain only other value types, never a reference-type or `&` field (§2.2, [`memory.md`](memory.md) §2.10). A **reference type** has single ownership and stable identity, follows the rules in [`memory.md`](memory.md) §2, may be aliased through `&`, may hold reference-type and `&` fields, and is moved rather than copied. Either kind may **recurse**, through a member the compiler boxes (see [`adt.md`](adt.md) §4). Placement — stack or heap — is an unobservable implementation choice for both kinds (see [`memory.md`](memory.md) §3.5).
 
@@ -98,7 +98,7 @@ type Color = struct { r Int; g Int; b Int; }    // value product type: has r and
 type Shape = variant { dot Dot; line Line; }      // value sum type: has dot or line
 ```
 
-The `#` modifier (§2.1) is the other axis: `struct`/`#struct` are the product pair, `variant`/`#variant` the sum pair. A value mould — `struct` or `variant` — declares a value type: transitively value, so it **MUST NOT** contain a reference-type field or an `&` field (§2.2, [`memory.md`](memory.md) §2.10). A reference mould — `#struct` or `#variant` — declares a reference type, which may hold reference-type and `&` fields. Both may recurse, their recursive members boxed into the dynamic region (see [`adt.md`](adt.md) §4). The body syntax is symmetric across these four combinations; the keyword picks product versus sum and the `#` picks value versus reference. Because `#` marks only a mould or a foreign handle, a reference type defined in Zane comes into being only through such a declaration and is always named there (§5.3). An intrinsic type is defined nowhere in Zane — the compiler supplies it — so it carries no `#`: `@primitives$ListRef<T>`, `@runtime$Console`, `@runtime$Runtime`, and `@filesystem$Filesystem` are reference types without one.
+The `#` modifier (§2.1) is the other axis: `struct`/`#struct` are the product pair, `variant`/`#variant` the sum pair. A value mould — `struct` or `variant` — declares a value type: transitively value, so it **MUST NOT** contain a reference-type field or an `&` field (§2.2, [`memory.md`](memory.md) §2.10). A reference mould — `#struct` or `#variant` — declares a reference type, which may hold reference-type and `&` fields. Both may recurse, their recursive members boxed into the dynamic region (see [`adt.md`](adt.md) §4). The body syntax is symmetric across these four combinations; the keyword picks product versus sum and the `#` picks value versus reference. Because `#` marks only a mould or a foreign handle, a reference type defined in Zane comes into being only through such a declaration and is always named there (§5.3). An intrinsic type is defined nowhere in Zane — the compiler supplies it — so it carries no `#`: `@primitives$ListRef[T]`, `@runtime$Console`, `@runtime$Runtime`, and `@filesystem$Filesystem` are reference types without one.
 
 > **Story:** [`stories/types.md`](../stories/types.md#confining--to-the-body-forms) — "Confining `#` to the body forms".
 
@@ -106,7 +106,7 @@ The `#` modifier (§2.1) is the other axis: `struct`/`#struct` are the product p
 
 ### 2.6 The fundamental types and the `core` package
 
-`Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Duration`, `Array<T, n>`, `ArrayRef<T, n>`, `List<T>`, and `ListRef<T>` are the **fundamental types**: the types the `core` package declares and nearly every Zane program uses. The term *fundamental* describes their purpose, not a standing in the language. `core` is an ordinary package — a project fetches, versions, pins, and remaps it like any other dependency ([`dependencies.md`](dependencies.md) §14) — and a program reaches its members through an import on the same terms as any other package's ([`packages.md`](packages.md) §3).
+`Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Duration`, `Array[T, n]`, `ArrayRef[T, n]`, `List[T]`, and `ListRef[T]` are the **fundamental types**: the types the `core` package declares and nearly every Zane program uses. The term *fundamental* describes their purpose, not a standing in the language. `core` is an ordinary package — a project fetches, versions, pins, and remaps it like any other dependency ([`dependencies.md`](dependencies.md) §14) — and a program reaches its members through an import on the same terms as any other package's ([`packages.md`](packages.md) §3).
 
 The language names none of them. The control-flow intrinsics take storage primitives, a value of any type and a block over its type, a subject of any type and a function value over it, or no arguments at all ([`control-flow.md`](control-flow.md) §4.1), so no construct in the grammar depends on a declaration in any package.
 
@@ -118,10 +118,10 @@ The language names none of them. The control-flow intrinsics take storage primit
 
 > **Story:** [`stories/types.md`](../stories/types.md#core-gains-i32-and-f32-as-storage-types-and-int-stays-the-default) — "`core` gains `I32` and `F32` as storage types, and `Int` stays the default".
 
-`U8` holds `@primitives$U8`, a byte from 0 to 255, so a `List<U8>` holds one byte per element. It is a storage type with no arithmetic: a program converts a byte with `Int(b)` to compute with it and stores an `Int` as a byte with `U8.wrap(i)`, which keeps the integer's low 8 bits. `Int(b)` and `I32(b)` are exact. `U8` converts implicitly from `@concepts$Int`, so a literal from 0 to 255 is a byte at a coercion site, and it has `==` and `<`, each with an overload taking the literal's concept on either side.
+`U8` holds `@primitives$U8`, a byte from 0 to 255, so a `List[U8]` holds one byte per element. It is a storage type with no arithmetic: a program converts a byte with `Int(b)` to compute with it and stores an `Int` as a byte with `U8.wrap(i)`, which keeps the integer's low 8 bits. `Int(b)` and `I32(b)` are exact. `U8` converts implicitly from `@concepts$Int`, so a literal from 0 to 255 is a byte at a coercion site, and it has `==` and `<`, each with an overload taking the literal's concept on either side.
 
 ```zane
-data List<U8> = List(U8);
+data List[U8] = List(U8);
 data!push(U8.wrap(code));      // stores code's low 8 bits
 next Int = Int(data[1]) + 1;   // computes in Int
 ```
@@ -137,14 +137,14 @@ A file that writes `Int` therefore imports `core` first, most often with the who
 `Unit` is the unit type. Its `core` declaration is an empty value `struct`, so it has exactly one logical value and zero-sized storage. `Unit()` is its ordinary `core` constructor. It may appear wherever any other value type may appear, including symbols, fields, arrays, generic arguments, function parameters, and return types.
 
 ```zane
-type Player<T Type> = #struct {
+type Player[T Type] = #struct {
     name String;
     extraSettings T;
 }
 
-Player<T>(name String, extraSettings ^T Type) => init{name; extraSettings;}
+Player[T](name String, extraSettings ^T Type) => init{name; extraSettings;}
 
-player Player<Unit> = Player("Manuel", Unit());
+player Player[Unit] = Player("Manuel", Unit());
 completed Unit = performWork();
 ```
 
@@ -369,7 +369,7 @@ first @primitives$U8 = word:byteAt(@primitives$I64(1));   // 98, the byte of b
 A **byte set** is a set of the 256 byte values, and the value type `@primitives$ByteSet` holds one. A copy of one is a set of its own. Its layout is the compiler's, and the only way to build one is the method `byteSet`:
 
 ```zane
-@primitives$ByteSet byteSet(this @primitives$ArrayRef<T Type, 256>)
+@primitives$ByteSet byteSet(this @primitives$ArrayRef[T Type, 256])
 ```
 
 `byteSet` gives the set of the bytes whose flags are set: the flag of the byte `b` is at position `b + 1`. `T` is `@primitives$Bool`, whose flag is set when it is `true`, `@primitives$U8`, whose flag is set when it is not `0`, or a struct whose only field is one of those types or another such struct, as `core`'s `Bool` and `U8` are. A `byteSet` call with any other `T` is a compile-time error.
@@ -598,7 +598,7 @@ Constructors are not methods. They create new values rather than mutating an exi
 
 ### 3.9 `&` fields require `&` constructor parameters
 
-An `&` field is legal only in a reference type (`#struct`/`#variant`), since a value type is transitively value (§2.2). A constructor that assigns a value to an `&` field must declare the corresponding parameter as `&T`. A borrow `T` is never stored, and a taken `^T` is roaming, which nothing references ([`memory.md`](memory.md) §2.9). The caller must then supply a reference under [`memory.md`](memory.md) §2.8: either an existing `&T` value or a settled place that may mint one. A bare settled symbol, or a path from a settled root through struct fields and `ArrayRef` elements, may mint a reference; a roaming owner, a `ListRef` element, a variant payload, and any temporary may not. A read whose value is already `&T`, such as `weapons[1]` for `ArrayRef<&Weapon, 2>` or `racks[1].weapon` for a list of objects with an `&Weapon` field, remains legal because it copies the stored reference rather than minting one from the element slot.
+An `&` field is legal only in a reference type (`#struct`/`#variant`), since a value type is transitively value (§2.2). A constructor that assigns a value to an `&` field must declare the corresponding parameter as `&T`. A borrow `T` is never stored, and a taken `^T` is roaming, which nothing references ([`memory.md`](memory.md) §2.9). The caller must then supply a reference under [`memory.md`](memory.md) §2.8: either an existing `&T` value or a settled place that may mint one. A bare settled symbol, or a path from a settled root through struct fields and `ArrayRef` elements, may mint a reference; a roaming owner, a `ListRef` element, a variant payload, and any temporary may not. A read whose value is already `&T`, such as `weapons[1]` for `ArrayRef[&Weapon, 2]` or `racks[1].weapon` for a list of objects with an `&Weapon` field, remains legal because it copies the stored reference rather than minting one from the element slot.
 
 ```zane
 package Vehicle;
@@ -653,21 +653,21 @@ car Car(Engine());  // legal: a temporary moves into the field
 
 ### 3.10 Type and number parameters
 
-A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a `<>` type-argument list. A constructor has no `<>` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a `Type` or `@concepts$Int` value parameter is passed explicitly as an ordinary argument.
+A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a type-argument list. A constructor has no `[ ]` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a `Type` or `@concepts$Int` value parameter is passed explicitly as an ordinary argument.
 
 ```zane
 // inferred: T is introduced inline and deduced from the value arguments
-Vector<T>(x T Type, y T Type) {
+Vector[T](x T Type, y T Type) {
     return init{x; y;}
 }
 
 // explicit: the type and size are passed as arguments
-Array<T, n>(T Type, n @concepts$Int) {
+Array[T, n](T Type, n @concepts$Int) {
     // zero-initialise n elements of type T
 }
 ```
 
-The constructor's name is its return type, so a constructor for a parameterized type names the applied type (`Vector<T>`, `Array<T, n>`); the `<...>` holds bare references to the inline-introduced or explicitly passed parameters (it carries `T`, not `T Type`, so it is not a reintroduced header). The call is always by bare name.
+The constructor's name is its return type, so a constructor for a parameterized type names the applied type (`Vector[T]`, `Array[T, n]`); the `[...]` holds bare references to the inline-introduced or explicitly passed parameters (it carries `T`, not `T Type`, so it is not a reintroduced header). The call is always by bare name.
 
 A `Type` value parameter is usable as a type inside the body (for example, `T(0)`); an `@concepts$Int` value parameter is usable as a number. A constructor is always called by its bare name: `Vector(Int(2), Int(3))` infers `T`, while `Array(Int, 10000)` passes the type and size explicitly.
 
@@ -743,14 +743,14 @@ A coercion site is a position that passes a value into a contract whose destinat
 - Elements of an array literal passed at one of the sites above to a parameter whose element type is fixed
 - Keys and values of a map literal passed at one of the sites above to a parameter whose key or value type is fixed
 
-A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T max(x T Type, y T)` or the element type of `@concepts$Array<T Type, n @concepts$Int>`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
+A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T max(x T Type, y T)` or the element type of `@concepts$Array[T Type, n @concepts$Int]`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
 
-An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array<T, n>`, `T` is a concrete type or a bare occurrence, and the signature, the subject's type, or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A parameter whose own elements are literals, such as `values @concepts$Array<@concepts$Int, n @concepts$Int>`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type. A map literal's keys and values are coercion sites on the same terms, against the `K` and `V` of a parameter `@concepts$Map<K, V>`:
+An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array[T, n]`, `T` is a concrete type or a bare occurrence, and the signature, the subject's type, or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A parameter whose own elements are literals, such as `values @concepts$Array[@concepts$Int, n @concepts$Int]`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type. A map literal's keys and values are coercion sites on the same terms, against the `K` and `V` of a parameter `@concepts$Map[K, V]`:
 
 ```zane
-Int total(values @concepts$Array<Int, n @concepts$Int>) { ... }
-Int forward(values @concepts$Array<@concepts$Int, n @concepts$Int>) => total(values);
-Int lookup(values @concepts$Map<String, Int>, key String) { ... }
+Int total(values @concepts$Array[Int, n @concepts$Int]) { ... }
+Int forward(values @concepts$Array[@concepts$Int, n @concepts$Int]) => total(values);
+Int lookup(values @concepts$Map[String, Int], key String) { ... }
 
 total([1, 2, 3]);                 // each element converts to Int
 forward([1, 2, 3]);               // the literal passes on, and converts at total
@@ -873,27 +873,27 @@ Zane names types with two declaration keywords. `type` introduces a new distinct
 A `type` declaration introduces a new, distinct named type. The new type is structurally equal to its right-hand side but is **not** interchangeable with it.
 
 ```zane
-type VectorInt = Vector<Int>;  // distinct type; NOT interchangeable with Vector<Int>
+type VectorInt = Vector[Int];  // distinct type; NOT interchangeable with Vector[Int]
 ```
 
-A value of `VectorInt` and a value of `Vector<Int>` do not substitute for each other implicitly, even though their layouts match.
+A value of `VectorInt` and a value of `Vector[Int]` do not substitute for each other implicitly, even though their layouts match.
 
 ### 5.2 `alias` declares an interchangeable name
 
 An `alias` declaration introduces a true alias: the new name and its right-hand side are fully interchangeable everywhere.
 
 ```zane
-alias VectorInt = Vector<Int>;  // fully interchangeable with Vector<Int>
+alias VectorInt = Vector[Int];  // fully interchangeable with Vector[Int]
 ```
 
 ### 5.3 The right-hand side is a type expression
 
-The right-hand side of a `type` or `alias` declaration is any type expression: an applied generic (`Vector<Int>`), an `Array<Int, 10000>`, or an inline mould — `struct { ... }`, `variant { ... }`, or `enum [ ... ]` — in either its value form or its `#` reference form.
+The right-hand side of a `type` or `alias` declaration is any type expression: an applied generic (`Vector[Int]`), an `Array[Int, 10000]`, or an inline mould — `struct { ... }`, `variant { ... }`, or `enum [ ... ]` — in either its value form or its `#` reference form.
 
 ```zane
 type Wrapper = struct {
-    vec Vector<Int>;
-    arr Array<Int, 10000>;
+    vec Vector[Int];
+    arr Array[Int, 10000];
 }
 ```
 
@@ -901,7 +901,7 @@ A named type is therefore always declared this way: `type Name = struct { ... }`
 
 A foreign handle, `#handle{ ... }`, is the one other right-hand side that declares a new type. It is no mould: it has no body and no value form, and it appears only after `type` ([`ffi.md`](ffi.md) §4.1).
 
-These three forms — `struct`, `variant`, and `enum` — are the **moulds**: the constructs that give a type its shape. Each has a value form and a `#` reference form (§2.1), and a mould **MUST** appear only as the right-hand side of a `type` or `alias` declaration. Every other type position — a field, a parameter, a return type — names a declared type or an instantiation of one (`Weapon`, `Vector<Int>`, `Array<Int, 10000>`, `&Node`). Every type therefore has a type name, and a program calls the type's constructors by that name (§3.1). The fundamental types follow the same declaration model inside `core`; see §2.6.
+These three forms — `struct`, `variant`, and `enum` — are the **moulds**: the constructs that give a type its shape. Each has a value form and a `#` reference form (§2.1), and a mould **MUST** appear only as the right-hand side of a `type` or `alias` declaration. Every other type position — a field, a parameter, a return type — names a declared type or an instantiation of one (`Weapon`, `Vector[Int]`, `Array[Int, 10000]`, `&Node`). Every type therefore has a type name, and a program calls the type's constructors by that name (§3.1). The fundamental types follow the same declaration model inside `core`; see §2.6.
 
 > **Story:** [`stories/types.md`](../stories/types.md#every-type-is-named-because-construction-calls-it-by-name) — "Every type is named, because construction calls it by name".
 > **Story:** [`stories/types.md`](../stories/types.md#naming-the-moulds-and-marking-every-one) — "Naming the moulds, and marking every one".
@@ -921,10 +921,10 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Type body | Fields only — no methods or constructors inside the body |
 | Value/reference axis | A type is a value type unless marked `#`; `#` marks only a mould — `#struct`/`#variant`/`#enum` — or a foreign handle, `#handle` (declared and named), each a distinct reference type with identity and `&`-aliasing, moved rather than copied; the unmarked moulds declare value types, and either kind may recurse |
 | Mould | One of the three type-shaping forms — `struct`, `variant`, or `enum`; each has a value form and a `#` reference form; appears only as a `type`/`alias` right-hand side, so every constructible type is named |
-| Use-site types | A field, parameter, or return type names a declared type or an instantiation (`Weapon`, `Vector<Int>`, `&Node`); a mould appears only as a `type`/`alias` right-hand side |
+| Use-site types | A field, parameter, or return type names a declared type or an instantiation (`Weapon`, `Vector[Int]`, `&Node`); a mould appears only as a `type`/`alias` right-hand side |
 | Value type | Copied on assignment; transitively value (no reference-type or `&` field, anywhere downstream); mutable in place through a borrowed `mut` subject; storage may also be overwritten wholesale |
 | Reference type (`#`) | Single ownership and stable identity; may hold reference-type and `&` fields; moved rather than copied; placement is unobservable |
-| Fundamental type | `Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Duration`, `Array<T, n>`, `ArrayRef<T, n>`, `List<T>`, or `ListRef<T>`; `core` declares them, and it is an ordinary package with no standing in the language |
+| Fundamental type | `Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Duration`, `Array[T, n]`, `ArrayRef[T, n]`, `List[T]`, or `ListRef[T]`; `core` declares them, and it is an ordinary package with no standing in the language |
 | Literal storage primitive | `@primitives$U8`, `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, `@primitives$F64`, or `@primitives$String`; each has a compiler-provided constructor, not `implicit`, taking its literal's concept type, and `@primitives$String` also has `escaped`; packages may declare implicit conversions to primitives under §4; a literal the primitive cannot represent is a compile-time error |
 | Scalar conversion | Each scalar primitive converts to each other through a constructor of the target, never `implicit`; an exact one is the anonymous constructor, and a lossy one is named for its loss: `wrap`, `truncate`, or `round`; `@primitives$U8` converts to the integer scalars exactly and from them by `wrap` |
 | String primitive | `@primitives$String`: a value type with owned bytes in the dynamic region and a fixed-size handle; no terminator or stored reference; copies are deep |

@@ -27,7 +27,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | [`types.md`](types.md) | Fundamental types, value/reference types, fields, constructors, implicit conversions, `type`/`alias` declarations, and the string primitive's numbers, bytes, and byte sets |
 | [`adt.md`](adt.md) | Enums, variants, the struct/variant symmetry, pattern matching, `match`, and enum maps |
 | [`functions.md`](functions.md) | Methods, free functions, subscripts, overload resolution, function values, and lambdas |
-| [`generics.md`](generics.md) | Unified type parameters, `<>` type expressions, constructor calls, and the `Array`, `ArrayRef`, `List`, and `ListRef` container primitives and their operations, and how a verb reads a map literal's entries |
+| [`generics.md`](generics.md) | Unified type parameters, `[ ]` type expressions, constructor calls, and the `Array`, `ArrayRef`, `List`, and `ListRef` container primitives and their operations, and how a verb reads a map literal's entries |
 | [`memory.md`](memory.md) | Ownership, settled and roaming owners, references, and arena layout |
 | [`lifetimes.md`](lifetimes.md) | Lexical lifetime rules, moves, scope rules, and deterministic destruction |
 | [`effects.md`](effects.md) | The effect model, `mut`, read-only bindings, what each kind of verb may write, capability wiring, the program's console, runtime, and filesystem, and compile-time evaluation, implicit and marked with `comptime` |
@@ -38,7 +38,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | Document | Purpose |
 |---|---|
 | [`control-flow.md`](control-flow.md) | Block arguments, the control-flow intrinsics, the `core` branching, repetition, and workers built on them, and 1-based ordinal rules |
-| [`operators.md`](operators.md) | Operator set, derived operators, intersection and union, operands passed as written, and precedence |
+| [`operators.md`](operators.md) | Operator set, derived operators, intersection and union, operands passed as written, types as operands, and precedence |
 | [`math.md`](math.md) | The `@math$` intrinsics — bit operations, square root, rounding, trigonometry — exact and approximate functions, and the `math` package that declares them over `core`'s `Int` and `Float` |
 | [`error-handling.md`](error-handling.md) | Bifurcated return paths, `?` handlers, and abort/resolve semantics |
 | [`packages.md`](packages.md) | The `lib/`, `bin/` and `test/` project layout, library packages and their subpackages, file-scoped imports, explicit member access, package visibility, package-scope state, parameterized packages and their instances, the program and test packages that hold `main`, and the plugin packages and exported lambdas a host loads |

@@ -204,8 +204,8 @@ A foreign verb's parameter and result types are drawn from the table below. Each
 | `@primitives$Unit` | `void`, as a result only | nothing |
 | `@primitives$String` | `zane_bytes` | a view of its bytes (§3.4); a returned view is copied (§3.5) |
 | `@primitives$String`, as a parameter only | `const char *` | its bytes followed by a NUL byte (§3.4) |
-| `@primitives$Array<T, n>` or `@primitives$ArrayRef<T, n>`, `T` a C-compatible element type (below) | `const E *`, `E` the C type of `T` | a view of its `n` elements (§3.4) |
-| `@primitives$List<T>` or `@primitives$ListRef<T>`, `T` a C-compatible element type | `zane_span`, its elements of the C type of `T` | a view of its elements (§3.4) |
+| `@primitives$Array[T, n]` or `@primitives$ArrayRef[T, n]`, `T` a C-compatible element type (below) | `const E *`, `E` the C type of `T` | a view of its `n` elements (§3.4) |
+| `@primitives$List[T]` or `@primitives$ListRef[T]`, `T` a C-compatible element type | `zane_span`, its elements of the C type of `T` | a view of its elements (§3.4) |
 | a C-compatible value type (below) | a `struct` of corresponding fields (below) | a copy of its value, laid out as the `struct` |
 | a foreign handle `H` (§4) | `C *`, `C` the handle's C type; as a parameter, `const C *` where §4.4 says so | the C object it refers to (§4.2, §4.4) |
 | a function type (§3.6) | a pointer to a function of corresponding types | a callable C function (§3.6) |
@@ -215,7 +215,7 @@ A C type of the first, third, and fourth rows corresponds to its primitive only 
 
 A **C-compatible element type** is a scalar primitive, `@primitives$U8`, or a C-compatible value type. Its **C type** is a full-width C type of the primitive, or the `struct` corresponding to the value type. Only the element type determines whether a container crosses: an array or a list of C-compatible elements crosses whatever those elements are.
 
-A **C-compatible value type** is a value type declared with `struct` whose every field is a C-compatible element type, an `@primitives$Array<T, n>` of one, or an `@primitives$List<T>` of one. Its C `struct` has the same number of fields, in the same order, each of the C type of the Zane field's element type, an array of that C type, or a `zane_span` for a list; their names need not match. A C-compatible value type that holds a list, at any depth, crosses only where a list does (§3.5). A value of the type crosses as a copy, which the program lays out as that C `struct`, each field at the offset of the C field it corresponds to; placement determines the order in which Zane lays out the type's own fields ([`memory.md`](memory.md) §3.3). Zane never shares a C-compatible value in place: C receives a copy and returns one. The `struct`'s padding bytes hold no Zane value, so Zane fills them with zero whenever such a value crosses into C, as an argument or as a function value's result (§3.6). C that reads the object's bytes then sees the same bytes at compile time (§5.4) and at run time.
+A **C-compatible value type** is a value type declared with `struct` whose every field is a C-compatible element type, an `@primitives$Array[T, n]` of one, or an `@primitives$List[T]` of one. Its C `struct` has the same number of fields, in the same order, each of the C type of the Zane field's element type, an array of that C type, or a `zane_span` for a list; their names need not match. A C-compatible value type that holds a list, at any depth, crosses only where a list does (§3.5). A value of the type crosses as a copy, which the program lays out as that C `struct`, each field at the offset of the C field it corresponds to; placement determines the order in which Zane lays out the type's own fields ([`memory.md`](memory.md) §3.3). Zane never shares a C-compatible value in place: C receives a copy and returns one. The `struct`'s padding bytes hold no Zane value, so Zane fills them with zero whenever such a value crosses into C, as an argument or as a function value's result (§3.6). C that reads the object's bytes then sees the same bytes at compile time (§5.4) and at run time.
 
 ```zane
 type Vec3 = struct {
@@ -271,8 +271,8 @@ A parameter of function type ([`syntax.md`](syntax.md) §2.13) whose parameter t
 | a C-compatible value type | the corresponding `struct` |
 | `@primitives$Unit`, as the result only | `void` |
 | `@primitives$String`, as a parameter | `zane_bytes` |
-| `@primitives$List<T>`, `T` a C-compatible element type (§3.3), as a parameter | `zane_span`, its elements of the C type of `T` |
-| `@primitives$Array<T, n>`, `T` a C-compatible element type, as a parameter | `const E *`, `E` the C type of `T` |
+| `@primitives$List[T]`, `T` a C-compatible element type (§3.3), as a parameter | `zane_span`, its elements of the C type of `T` |
+| `@primitives$Array[T, n]`, `T` a C-compatible element type, as a parameter | `const E *`, `E` the C type of `T` |
 | a data handle `H` (§4), as a parameter | `C *` or `const C *`, `C` the handle's C type |
 | a roaming owner `^H` of a data handle, as a parameter | `C *` or `const C *` |
 
@@ -306,7 +306,7 @@ The subject's type determines how the subject crosses. A subject of a C-compatib
 ```zane
 type Running = #struct { app App; }
 
-Unit runLoop(this Running mut, onResize Unit[this Running, @primitives$I32, @primitives$I32] mut)
+Unit runLoop(this Running mut, onResize [Unit|this Running, @primitives$I32, @primitives$I32] mut)
     foreign "app_run_loop";
 
 running!runLoop(Unit(this Running, w @primitives$I32, h @primitives$I32) mut {

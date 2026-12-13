@@ -386,7 +386,7 @@ do() {
 A `^T` parameter is recorded the same way for the references it carries, and this record settles an argument that carries a reference. Neither frame sees the problem alone — the argument's reference names an owner in the call-site scope, and inside the callee the parameter lands in another parameter's object:
 
 ```zane
-cars ListRef<Car>;
+cars ListRef[Car];
 do() {
     innerHolder Holder(Engine(Int(2)));
     arriving ^Car = Car(innerHolder.engine);

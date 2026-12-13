@@ -11,7 +11,7 @@ This document specifies Zane's memory model: ownership, references, and arena la
 Zane eliminates dangling references by combining single ownership, an owner that never moves once anything may point at it, and lexical lifetime rules.
 
 - **`Settled and roaming owners`.** An owner is either **settled** — it may be referenced, and it never moves again — or **roaming** — it may move anywhere, and nothing references it. A roaming owner settles by moving into a settled place (§2.1, §2.8.1).
-- **`References name settled owners`.** An `&` — a **reference** — is a non-owning handle to a settled owner of a **reference type** (a `#`-marked type, or a reference-type intrinsic such as `@primitives$ListRef<T>`). A value type has no identity to point at, so it is shared by copy or borrow, never by a stored reference (§2.4).
+- **`References name settled owners`.** An `&` — a **reference** — is a non-owning handle to a settled owner of a **reference type** (a `#`-marked type, or a reference-type intrinsic such as `@primitives$ListRef[T]`). A value type has no identity to point at, so it is shared by copy or borrow, never by a stored reference (§2.4).
 - **`A value copy is deep`.** A value owns whatever it holds out of line, so copying one copies its backing stores and boxed payloads into fresh storage instead of sharing them (§2.3, §2.10).
 - **`Three passing modes`.** A bare reference-type parameter, and every subject, is a **borrow**; `^T` takes the owner; `&T` takes a reference. A value-type parameter is always a borrow, and nothing else in a call writes what the call borrows (§2.9, §2.9.1).
 - **`Lexical lifetime enforcement`.** Every store is checked against declaration scopes alone (see [`lifetimes.md`](lifetimes.md) §1), and objects are destroyed when their owner's scope drains; there is no tracing garbage collector (see [`lifetimes.md`](lifetimes.md) §2).
@@ -103,7 +103,7 @@ Destruction is the mirror. When a value dies — its owner dies, its container d
 
 ### 2.4 `&` is a reference: non-owning storage
 
-`&` creates a **reference**: non-owning storage that points at a settled owner of a **reference type**. An `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle ([`ffi.md`](ffi.md) §4.1), or a reference-type intrinsic such as `@primitives$ListRef<T>` — because only a reference type has an owner to point at. A value type is shared by copying it or by a borrow (see [`functions.md`](functions.md) §2.4), never by a stored reference. Writing `&Node` names a reference to a reference type; a bare `&Int` over a value type is ill-formed.
+`&` creates a **reference**: non-owning storage that points at a settled owner of a **reference type**. An `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle ([`ffi.md`](ffi.md) §4.1), or a reference-type intrinsic such as `@primitives$ListRef[T]` — because only a reference type has an owner to point at. A value type is shared by copying it or by a borrow (see [`functions.md`](functions.md) §2.4), never by a stored reference. Writing `&Node` names a reference to a reference type; a bare `&Int` over a value type is ill-formed.
 
 An explicitly declared `&T` slot is **reference-only**: it stores only the reference and can never own a `T`. A slot declared as `T` or `^T` is an **owning slot**. After a roaming owner's value moves out, that same full-size slot is **spent** ([`lifetimes.md`](lifetimes.md) §1.6): it denotes no object until a store refills it.
 
@@ -192,7 +192,7 @@ type Rack = #struct {
 }
 
 armory Armory();
-racks ListRef<Rack> = [Rack(armory.primary), Rack(armory.backup)];
+racks ListRef[Rack] = [Rack(armory.primary), Rack(armory.backup)];
 current &Weapon = racks[1].weapon;  // legal: reads an `&Weapon` already stored in an element
 ```
 
@@ -345,7 +345,7 @@ A call is a compile-time error when one of its borrows overlaps a place written 
 
 ```zane
 Unit setFrom(this V, other V) mut { ... }
-Unit readAfter(engine Engine, body @concepts$Block<@primitives$Unit>) { ... }
+Unit readAfter(engine Engine, body @concepts$Block[@primitives$Unit]) { ... }
 Engine readLater(engine Engine, size Int) { ... }
 
 v!setFrom(v);                                   // ILLEGAL: other borrows the subject itself
@@ -359,9 +359,9 @@ readLater(engines[Int(1)], engines!grow());     // ILLEGAL: the later argument w
 first String = names[Int(1)];
 names!push(first);                              // legal: first is a place of its own
 
-same &ListRef<String> = names;
+same &ListRef[String] = names;
 same!push(names[Int(1)]);                       // ILLEGAL: same stands for names
-other &ListRef<String> = spares;
+other &ListRef[String] = spares;
 names!push(other[Int(1)]);                      // legal: other stands for spares
 this.left!push(this.right[Int(1)]);             // ILLEGAL: two & fields may name one list
 ```
@@ -369,11 +369,11 @@ this.left!push(this.right[Int(1)]);             // ILLEGAL: two & fields may nam
 An `&T` parameter moves the check to the call, where the argument's place is visible:
 
 ```zane
-Unit append(this ListRef<String>, from &ListRef<String>) mut {
+Unit append(this ListRef[String], from &ListRef[String]) mut {
     this!push(from[Int(1)]);                    // legal: from is apart from this; the signature records it
     return Unit();
 }
-Unit relay(this ListRef<String>, via &ListRef<String>) mut {
+Unit relay(this ListRef[String], via &ListRef[String]) mut {
     this!append(via);                           // legal: relay records that via is apart from this
     return Unit();
 }
@@ -403,7 +403,7 @@ An `&T` argument is not a borrow. It names a settled owner, which an overwrite r
 
 ### 2.10 Value-downstream enforcement (transitive value-only field restriction)
 
-Value types form a closed world of plain value storage. A value-type field may contain only value types, value-type storage primitives among them (see [`syntax.md`](syntax.md) §2.6), and it **MUST NOT** contain a reference type (a `#`-marked type or a reference-type intrinsic such as `@primitives$ListRef<T>`) or an `&`. This rule applies transitively: a value type containing another value type that eventually contains a reference-type or `&` field is also illegal.
+Value types form a closed world of plain value storage. A value-type field may contain only value types, value-type storage primitives among them (see [`syntax.md`](syntax.md) §2.6), and it **MUST NOT** contain a reference type (a `#`-marked type or a reference-type intrinsic such as `@primitives$ListRef[T]`) or an `&`. This rule applies transitively: a value type containing another value type that eventually contains a reference-type or `&` field is also illegal.
 
 Here, **downstream** means "through nested value-type fields." The restriction is checked recursively through the full value graph.
 
@@ -468,7 +468,7 @@ A store and a `!` call each name a place they write: a store its destination, a 
 A store evaluates the operands of its destination in written order, such as the index in `list[i]`, then its right-hand side, and only then locates the destination. A `!` call evaluates the operands of its subject, then its arguments in written order, and only then locates the subject. The write lands where the place is at that moment.
 
 ```zane
-Int growBy(this List<Int>, count Int) mut { ... }  // appends count elements
+Int growBy(this List[Int], count Int) mut { ... }  // appends count elements
 Unit bump(this Int, by Int) mut { ... }
 
 ints[Int(1)] = ints!growBy(Int(1000));     // the store lands in ints's block after it grew
@@ -513,7 +513,7 @@ The dynamic region adds exact-size reuse on top of its bump frontier. Each scope
 
 A block's size comes from its contents, and the two kinds of block differ in their size requirements. A **growable backing store** doubles from its first block (§3.6), so its sizes are that block's size times a power of two; those sizes are a consequence of growth, not a classification imposed on the region. A **boxed payload** (§3.3) never grows, so it requests exactly the size of the one instance it holds — value type or reference type alike — and is aligned to that type's alignment requirement, and to at least 8 bytes, the unit its handle counts in (§3.6). There is no size class to round up to and no floor: a twelve-byte node occupies twelve bytes.
 
-Returning a dynamic block pushes its native base address onto the stack for its own size and alignment. The stacks are shared by all dynamic payloads in the scope, whatever produced them: a 128-byte block previously used by a `List<Int64>` may later hold string bytes, another list's elements, or a boxed node that happens to match it on both keys. Reuse within a chunk is therefore exact and never approximate — a freed block of at most 1 MiB serves only a request for the same number of bytes. This suits boxed payloads particularly well, because every instance of one type is the same size (a variant has room for its widest case, whichever case is live), so the block a destroyed node returns is precisely what the next node of that type needs. An oversized span participates in the same policy, and its reservation widens it. An oversized block other than a boxed payload takes a returned span whose reservation holds as many addresses as a fresh one's would: from the stack for its own size first, else from the top of the smallest oversized stack that holds such a span, and only then maps a fresh span. Only a returned span made at the start of a reservation is taken this way; the chunks a boxed payload above 1 MiB returns serve only another boxed payload of their size (§3.6). A span taken this way keeps its reservation, so the block grows in place within it as any list's span does. A list growing past 1 MiB extends its own reserved span before any of this (§3.6). A boxed payload above 1 MiB keeps to chunks within the image's reach and never takes an oversized span (§3.6).
+Returning a dynamic block pushes its native base address onto the stack for its own size and alignment. The stacks are shared by all dynamic payloads in the scope, whatever produced them: a 128-byte block previously used by a `List[Int64]` may later hold string bytes, another list's elements, or a boxed node that happens to match it on both keys. Reuse within a chunk is therefore exact and never approximate — a freed block of at most 1 MiB serves only a request for the same number of bytes. This suits boxed payloads particularly well, because every instance of one type is the same size (a variant has room for its widest case, whichever case is live), so the block a destroyed node returns is precisely what the next node of that type needs. An oversized span participates in the same policy, and its reservation widens it. An oversized block other than a boxed payload takes a returned span whose reservation holds as many addresses as a fresh one's would: from the stack for its own size first, else from the top of the smallest oversized stack that holds such a span, and only then maps a fresh span. Only a returned span made at the start of a reservation is taken this way; the chunks a boxed payload above 1 MiB returns serve only another boxed payload of their size (§3.6). A span taken this way keeps its reservation, so the block grows in place within it as any list's span does. A list growing past 1 MiB extends its own reserved span before any of this (§3.6). A boxed payload above 1 MiB keeps to chunks within the image's reach and never takes an oversized span (§3.6).
 
 When a scope drains — after all its spawned work completes and every worker of a pool it owns has finished ([`concurrency.md`](concurrency.md) §4.1) — the runtime restores the fixed-size frontier and releases the dynamic region in bulk, with no per-object teardown pass threaded through the exit. Logical destruction timing is independent of this: a value dies when its owner, container, or scope does ([`lifetimes.md`](lifetimes.md) §2.1); it is the *memory* that is reclaimed together at drain.
 
@@ -573,7 +573,7 @@ A type that contains a handle-typed field therefore stays statically sized:
 
 ```zane
 type Inventory = #struct {
-    items List<Item>;   // fixed-size handle inline; elements in the dynamic region
+    items List[Item];   // fixed-size handle inline; elements in the dynamic region
     count Int;
 }
 ```

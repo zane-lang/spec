@@ -1,8 +1,8 @@
 # Zane Lexical Rules
 
-This document specifies Zane's lexical layer: how source text is tokenised, how identifiers are formed, and how literals are written. Identifier casing distinguishes type names from value names during parsing, including where `<>` type expressions meet comparison syntax.
+This document specifies Zane's lexical layer: how source text is tokenised, how identifiers are formed, and how literals are written. Identifier casing distinguishes type names from value names during parsing, including whether a `[` opens a type argument list or a subscript.
 
-> **See also:** [`syntax.md`](syntax.md) for the surface grammar built on these tokens. [`generics.md`](generics.md) §4.3 for how casing disambiguates `<>` type expressions. [`types.md`](types.md) §5 for `type` and `alias` declarations.
+> **See also:** [`syntax.md`](syntax.md) for the surface grammar built on these tokens. [`generics.md`](generics.md) §4.3 for how casing disambiguates `[ ]` type expressions. [`types.md`](types.md) §5 for `type` and `alias` declarations.
 
 ---
 
@@ -14,8 +14,8 @@ Zane is case-sensitive. The first letter of an identifier selects its lexical cl
 - **`Casing determines kind`.** An uppercase-initial name is a type, including a type parameter such as `T`; a lowercase-initial name is a value, binding, field, or any other parameter. Using a lowercase name as a type, or giving a binding, a field, or a parameter other than a type parameter an uppercase name, is a compile-time error.
 - **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member or an imported name; at any one point, only verbs that form an overload set share an identifier, while declarations whose visible regions do not overlap may share one (§4.5).
 - **`Digits are ordinary identifier characters`.** A digit may appear in an identifier except as its first character, so names such as `Vec2` and `Tensor3` are ordinary names.
-- **`Casing keeps the grammar unambiguous`.** Because only a type may precede `<` in a type expression, the parser distinguishes `Vector<Int>` from `a < b` by casing alone.
-- **`The bracket picks the separator`.** A `{ }` body terminates each entry with `;` (always trailing), except a `match` arm whose body is a block, which its brace ends; a `[ ]`, `( )`, or `< >` list separates its entries with `,` (never trailing). A `{ }` holding statements is a code block, where a `;` terminates each statement too — except a statement ending in `}`, which takes none. A package-scope declaration ends the same way.
+- **`Casing keeps the grammar unambiguous`.** A `[` after a type opens a type argument list, as in `Vector[Int]`, and a `[` after a value opens a subscript, as in `values[i]`. A `[ ]` that holds a `|` is a function type. `<` and `>` are always comparison operators (§5).
+- **`The bracket picks the separator`.** A `{ }` body terminates each entry with `;` (always trailing), except a `match` arm whose body is a block, which its brace ends; a `[ ]` or `( )` list separates its entries with `,` (never trailing). A `{ }` holding statements is a code block, where a `;` terminates each statement too — except a statement ending in `}`, which takes none. A package-scope declaration ends the same way.
 - **`Newlines are never structural`.** Every entry, statement, and declaration has its own end mark — a `;`, or for a statement, a declaration or a block-bodied `match` arm ending in `}`, that brace — so line breaks are free everywhere.
 - **`String structure is language-defined`.** Double quotes delimit a string; quote and backslash escapes and interpolation are recognized by the compiler. Other backslash sequences remain text for the consumer (§7.1).
 - **`The spelling picks the numeric concept`.** A numeric literal written without a `.` is an integer literal; one written with a `.` is a float literal. The two carry different concept types. A `'` groups the digits before the `.` and changes neither (§7).
@@ -58,15 +58,15 @@ vec vector(int(2));          // ILLEGAL: lowercase names are not types
 
 ### 3.2 Values must be lowercase
 
-The name of a binding, a field, or a parameter other than a type parameter is lowercase-initial; a type parameter names a type and is uppercase-initial (§3.1). This is why a number parameter such as `n` is known to be a number and not a type: its casing places it in the value class even when it appears inside a `<>` slot.
+The name of a binding, a field, or a parameter other than a type parameter is lowercase-initial; a type parameter names a type and is uppercase-initial (§3.1). This is why a number parameter such as `n` is known to be a number and not a type: its casing places it in the value class even when it appears inside a `[ ]` slot.
 
 ```zane
-type Buffer<T Type, n @concepts$Int> = struct {   // T is a type parameter, n is a number parameter
-    data Array<T, n>;
+type Buffer[T Type, n @concepts$Int] = struct {   // T is a type parameter, n is a number parameter
+    data Array[T, n];
 }
 ```
 
-A type parameter such as `T` is uppercase because it names a type; a number parameter such as `n` is lowercase because it names a compile-time integer. A parameter is introduced by a type's or a package's `<>` header or inline in a verb's signature, and referenced by its bare name. See [`generics.md`](generics.md) §3.
+A type parameter such as `T` is uppercase because it names a type; a number parameter such as `n` is lowercase because it names a compile-time integer. A parameter is introduced by a type's or a package's `[ ]` header or inline in a verb's signature, and referenced by its bare name. See [`generics.md`](generics.md) §3.
 
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#casing-separates-types-from-values) — "Casing separates types from values".
 
@@ -84,7 +84,7 @@ Tensor3    // legal
 2Vec       // ILLEGAL: an identifier cannot start with a digit
 ```
 
-Digits carry no special meaning inside an identifier; `Vec2` is an ordinary type name, not a parameterised form. Parameters are supplied only through `<>` (see [`generics.md`](generics.md) §4).
+Digits carry no special meaning inside an identifier; `Vec2` is an ordinary type name, not a parameterised form. Parameters are supplied only through `[ ]` (see [`generics.md`](generics.md) §4).
 
 ### 4.2 Leading underscore
 
@@ -123,7 +123,7 @@ A declaration **MUST NOT** introduce an identifier that already names a declarat
 
 - a **local symbol**, a lambda-variable included, from its declaration to the end of the block that declares it ([`syntax.md`](syntax.md) §1.1);
 - a **parameter** a verb or lambda declares, throughout its body;
-- a **type or number parameter** a verb's signature or a type's `<>` header introduces, throughout that verb or type definition ([`generics.md`](generics.md) §4);
+- a **type or number parameter** a verb's signature or a type's `[ ]` header introduces, throughout that verb or type definition ([`generics.md`](generics.md) §4);
 - a **binder**, throughout the run, arm, or handler it names a value for ([`control-flow.md`](control-flow.md) §2.5, [`adt.md`](adt.md) §5.1, [`error-handling.md`](error-handling.md) §3.1);
 - a **package member** (a verb, a type, a package constant, or a package parameter), in every file of its package ([`packages.md`](packages.md) §2.5, §2.6, §3.2);
 - an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
@@ -140,7 +140,7 @@ Int clamp(value Int, low Int, high Int) {
     return value;
 }
 
-Int largest(values List<Int>, max Int) { ... }   // ILLEGAL: the parameter `max` names the imported verb
+Int largest(values List[Int], max Int) { ... }   // ILLEGAL: the parameter `max` names the imported verb
 ```
 
 The remedy is renaming the local declaration, or narrowing the import so the imported verb never enters the file ([`packages.md`](packages.md) §3.3).
@@ -169,26 +169,37 @@ Two cases are not collisions:
 
 ## 5. How Casing Disambiguates the Grammar
 
-The `<>` type-expression syntax shares its characters with the `<` and `>` comparison operators. Casing resolves the overlap without lookahead: the operand on the left of `<` in a type expression is always a type, and a type is always uppercase-initial.
+A `[ ]` has several readings. The parser picks one from the bracket's content and from the token on the `[`'s left:
+
+1. A `[ ]` that holds a `|` outside any nested bracket is a **function type** ([`syntax.md`](syntax.md) §2.13), wherever it stands. No other construct holds a `|`.
+2. Otherwise, a `[` directly after a type — an uppercase-initial identifier, qualified or not — opens a **type argument list** or a type's parameter header ([`generics.md`](generics.md) §4). A `[` after the package name of a `package`, `import` or `export` line opens a package's parameter header or argument list ([`packages.md`](packages.md) §2.6).
+3. Otherwise, a `[` that opens a `match` arm's selector, after the arm's optional binder, opens a **case group** ([`adt.md`](adt.md) §5.1). So `x [ident, qualifiedIdent] => body` is a binder and a case group.
+4. Otherwise, a `[` directly after a value — a lowercase-initial identifier, a literal, or the closing `)` or `]` of an expression — opens a **subscript** ([`functions.md`](functions.md) §2.9).
+5. Otherwise, a `[ ]` is a flat list: an array literal or an `enum` body (§6.4).
 
 ```zane
 type Holder = struct {
-    data Array<Int, 9>;   // type expression: Array is uppercase, so < opens a type argument list
+    data Array[Int, 9];          // Array is a type: [ opens a type argument list
 }
 
-ok Bool = a < b;         // comparison: a is lowercase, so < is the comparison operator
+first Int = values[1];           // values is a value: [ opens a subscript
+step [Int|Int] = Int(n Int) { return n + 1; }  // the [ ] holds a |: a function type
+pair Array([Int(1), Int(2)]);    // an array literal
 ```
 
-A comparison never has a type on its immediate left, and a type expression never has a value on its immediate left. The parser therefore distinguishes the two by inspecting the first letter of a single identifier token. A value on the left that is not an identifier, such as the literal `1` in `1 < count`, has no first letter, and the `<` after it is the comparison operator.
+Rules 2 and 4 inspect the first letter of a single identifier token, and rule 3 the position in a `match` arm. Rule 1 inspects the bracket's whole content, so the parser reads a `[ ]` up to its closing `]` before it settles a declaration such as `step [Int|Int]` apart from a subscript such as `step[i]`.
 
-> **See also:** [`generics.md`](generics.md) §4.3 for the type-expression rule and [`operators.md`](operators.md) for comparison-operator semantics.
+`<` and `>` are always comparison operators. Either operand may be any expression, a type included ([`operators.md`](operators.md) §2.8).
+
+> **See also:** [`generics.md`](generics.md) §4.3 for the type-expression rule, [`syntax.md`](syntax.md) §2.13 for function types, and [`operators.md`](operators.md) for comparison-operator semantics.
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#casing-separates-types-from-values) — "Casing separates types from values".
+> **Story:** [`stories/syntax.md`](../stories/syntax.md#function-types-and-type-arguments-share-square-brackets-and-types-become-operands) — "Function types and type arguments share square brackets, and types become operands".
 
 ---
 
 ## 6. Delimiters and Brackets
 
-The **bracket picks the separator**. A `{ }` body terminates each entry with `;`, except a `match` arm whose body is a block, which its brace ends (§6.1); a `[ ]`, `( )`, or `< >` list separates its entries with `,`. The rule depends only on the bracket, not on the meaning of the construct, so a separator character never has two meanings in one context.
+The **bracket picks the separator**. A `{ }` body terminates each entry with `;`, except a `match` arm whose body is a block, which its brace ends (§6.1); a `[ ]` or `( )` list separates its entries with `,`. The rule depends only on the bracket, not on the meaning of the construct, so a separator character never has two meanings in one context.
 
 ### 6.1 `;` terminates an entry inside `{ }`
 
@@ -223,9 +234,9 @@ Vec2(x Float, y Float) => init{x; y;}
 
 A `,` may still appear *inside* an entry, where it separates a nested list under §6.2 — a map entry's `key, value` pair, a `match` arm's per-scrutinee selectors, or the arguments of a call in a field's initializer. The `;` terminates the entry; a `,` separates parts within one.
 
-### 6.2 `,` separates an entry inside `[ ]`, `( )`, and `< >`
+### 6.2 `,` separates an entry inside `[ ]` and `( )`
 
-A `,` separates the entries of a `[ ]`, `( )`, or `< >` list: array literals, an `enum` body, a `match` case group, a function-type parameter list, call and constructor arguments, parameter lists, and generic arguments and headers. It is **never trailing**: a `,` appears only *between* entries, never after the last entry. A list written with no bracket at all separates with `,` on the same terms: a `match` arm's per-scrutinee selectors ([`syntax.md`](syntax.md) §4.7), and the `key, value` pair of a map entry (§2.10 there).
+A `,` separates the entries of a `[ ]` or `( )` list: array literals, an `enum` body, a `match` case group, a function type's parameter list, call and constructor arguments, parameter lists, and generic arguments and headers. It is **never trailing**: a `,` appears only *between* entries, never after the last entry. A list written with no bracket at all separates with `,` on the same terms: a `match` arm's per-scrutinee selectors ([`syntax.md`](syntax.md) §4.7), and the `key, value` pair of a map entry (§2.10 there).
 
 ```zane
 arr Array([Int(1), Int(2), Int(3)]);
@@ -284,7 +295,7 @@ Int triple(value Int) {
 
 ### 6.3.1 A `{ }` may not open a statement
 
-A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block<@primitives$Unit>)` — which reads the same and needs no rule of its own.
+A code block is never written on its own. A `{ }` in statement position is a compile-time error, so the only braces a reader meets at the start of a statement are braces belonging to a declaration. Scoping a run of work is an ordinary call taking a block argument — `core`'s `do(block @concepts$Block[@primitives$Unit])` — which reads the same and needs no rule of its own.
 
 ```zane
 do() {
@@ -301,9 +312,9 @@ Each bracket takes exactly one separator, so the bracket predicts both the mark 
 |---|---|---|
 | `{ }` | a body of entries: `struct`, `variant`, and their `#` forms; a `match` block of arms; an `init{ }`; a field-constructor header or call site; an enum-map declaration; a map literal | `;`, always trailing, except after a block-bodied `match` arm (§6.1) |
 | `{ }` | a code block: a function body, a lambda body, or a block argument | `;`, terminating each statement (§6.3) |
-| `[ ]` | a flat list: an array, an `enum` body, a `match` case group, a function-type parameter list | `,`, never trailing |
+| `[ ]` | a flat list: an array, an `enum` body, a `match` case group, a generic header or a generic argument list, a subscript's arguments | `,`, never trailing |
+| `[ ]` | a function type: the return type, then `\|`, then the parameter list (§5) | `,` between the parameters, never trailing |
 | `( )` | a parameter list or an argument list | `,`, never trailing |
-| `< >` | a generic header or a generic argument list | `,`, never trailing |
 
 A `{ }` is the one bracket with two readings. Most are introduced by a token that shows which reading applies — a mould keyword, `match`, `init`, a type name, or a verb's signature. A **map literal** and a **block argument** are the two readings with no such token, and both hold `;`-terminated entries or statements, so the `;` alone does not distinguish them. In **argument position**, where both can appear, the parser distinguishes them by the mark after the first entry: it parses one expression, then reads the next mark. A `,` opens a map entry's value; a `;` ends a statement. A map literal is never empty, so a bare `{}` is a block ([`syntax.md`](syntax.md) §2.10).
 
@@ -390,17 +401,17 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Type names | Uppercase-initial; a lowercase name in a type position is a compile-time error |
 | Value names | Lowercase-initial; bindings, parameters, and fields |
 | Package names | camelCase (lowercase-initial); appear only after `package`, after `import`, after the `as` of a whole-package import alias, or as the left operand of `$` |
-| Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `<>` header, or inline in a verb); a compile-time integer, not a type |
-| Type parameter | An uppercase name (`T`) declared `T Type` (in a type's or a package's `<>` header, or inline in a verb); referenced bare |
+| Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `[ ]` header, or inline in a verb); a compile-time integer, not a type |
+| Type parameter | An uppercase name (`T`) declared `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |
 | No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
-| `<>` disambiguation | A type (uppercase) on the left marks a type argument list; a value (lowercase) marks comparison |
+| `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list, a `match` arm's selector a case group, and a value (lowercase) a subscript; `<` and `>` are always comparisons |
 | Entry terminator | `;` terminates every entry of a `{ }` body (`struct`/`variant` members marked or unmarked with `#`, `=> expr` `match` arms, `init{ }` fields, field-constructor entries, enum-map entries); always trailing, inline or multiline; a block-bodied `match` arm is ended by its brace instead; newlines are insignificant there |
-| Entry separator | `,` separates the entries of a `[ ]`, `( )`, or `< >` list (arrays, `enum`, `match` case groups, function-type parameter lists, call/constructor args, parameter lists, generic args and headers); never trailing |
+| Entry separator | `,` separates the entries of a `[ ]` or `( )` list (arrays, `enum`, `match` case groups, function-type parameter lists, call/constructor args, parameter lists, generic args and headers); never trailing |
 | Statement and declaration terminator | `;` terminates every statement in a code block and every package-scope declaration, except one ending in `}` — that brace ends it, so a `(` or `[` after it opens the next statement; newlines are insignificant |
-| Brackets | The bracket picks the separator: `{ }` takes `;` as a body and as a code block, `[ ]`/`( )`/`< >` take `,` |
+| Brackets | The bracket picks the separator: `{ }` takes `;` as a body and as a code block, `[ ]`/`( )` take `,` |
 | Integer literal | One or more digits, which a `'` may group; carries `@concepts$Int` |
 | Float literal | Digits, a `.`, and digits, with at least one digit on each side; a `'` may group the digits before the `.`; carries `@concepts$Float`, whatever its value |
 | String literal | Double-quoted; `\"` inserts a quote, `\\` inserts a backslash, `\%name` interpolates; other backslash sequences remain consumer-interpreted text |
