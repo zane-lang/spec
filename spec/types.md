@@ -11,8 +11,9 @@ This document specifies Zane's data types: fundamental, value, and reference typ
 Zane keeps data layout and construction separate from behavior.
 
 - **`Fields-only type bodies`.** A type body declares storage only — no methods or constructors live inside the body.
-- **`One kind axis`.** A type is a **value type** unless its mould is marked `#`, which makes it a **reference type** — identity-bearing, aliasable through `&`, able to hold reference-type and `&` fields, and moved rather than copied. `struct` is a value mould; `#struct` a reference mould. Either kind may recurse (see [`adt.md`](adt.md) §4).
+- **`One value/reference axis`.** A type is a **value type** unless its mould is marked `#`, which makes it a **reference type** — identity-bearing, aliasable through `&`, able to hold reference-type and `&` fields, and moved rather than copied. `struct` is a value mould; `#struct` a reference mould. A type on either side of the axis may recurse (see [`adt.md`](adt.md) §4).
 - **`Package-scope constructors`.** A constructor is a verb at package scope, and every mould may declare one. A `struct` constructor builds the value with `init{ }`; an `enum` constructor returns a member, and a `variant` constructor returns a case.
+- **`Associated members`.** A type's home package may declare constants, functions, and aliases on the type, written `Type.member`; a function that returns its own type is a named constructor (§3.4).
 - **`Name-based field privacy`.** A leading `_` makes a field private to the package that declares its type.
 - **`Strings are values`.** `String` and its storage primitive own their bytes and copy deeply. Interpolated literals remain string concepts (§2.7–§2.8). The string primitive reads and writes numbers (§2.10–§2.11) and reads its own bytes (§2.12).
 - **`Fundamental and declared types`.** `Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Array`, `ArrayRef`, `List`, and `ListRef` are types that the `core` package declares over storage primitives; `type` introduces a new distinct named type and `alias` an interchangeable name.
@@ -23,9 +24,9 @@ Zane keeps data layout and construction separate from behavior.
 
 ### 2.1 The value/reference axis and the `#` modifier
 
-Every mould is a **value mould** unless it is marked with `#`, which makes it a **reference mould**; these are its **value form** and its **reference form**. A type declared with a value mould is a **value type**; one declared with a reference mould is a **reference type**. The compiler instead fixes whether an intrinsic type is a value type or a reference type: the scalar primitives `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String` (§2.7), `@primitives$Array[T, n]`, and `@primitives$List[T]` are value types, and `@primitives$ArrayRef[T, n]`, `@primitives$ListRef[T]` ([`generics.md`](generics.md) §8), the runtime types ([`effects.md`](effects.md) §6.6), and the filesystem type ([`effects.md`](effects.md) §6.7) are reference types. This value/reference axis is orthogonal to the *shape* of the mould (such as a product `struct` or a sum `variant`, see §2.5). For the product shape, `struct` is the value mould and `#struct` the reference mould. The `#` mark applies only to a **mould** — `#struct`, `#variant`, or `#enum` (see [`adt.md`](adt.md) §2 and §3 for `#enum` and `#variant`) — or to a foreign handle, `#handle`, which has no value form ([`ffi.md`](ffi.md) §4.1), and only where a type is declared (§5.3). A reference type is a **distinct type** from any value type; it reuses only the field layout of its mould and otherwise has its own identity, its own constructors, and its own methods (see [`memory.md`](memory.md) §2).
+Every mould is a **value mould** unless it is marked with `#`, which makes it a **reference mould**; these are its **value form** and its **reference form**. A type declared with a value mould is a **value type**; one declared with a reference mould is a **reference type**. The compiler instead fixes whether an intrinsic type is a value type or a reference type: the scalar primitives `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String` (§2.7), `@primitives$Array[T, n]`, and `@primitives$List[T]` are value types, and `@primitives$ArrayRef[T, n]`, `@primitives$ListRef[T]` ([`generics.md`](generics.md) §8), the runtime types ([`effects.md`](effects.md) §6.6), and the filesystem type ([`effects.md`](effects.md) §6.7) are reference types. Each side of this value/reference axis is a kind a type parameter ranges over: `Type` holds the value types and `#Type` the reference types ([`generics.md`](generics.md) §3.3). The axis is orthogonal to the *shape* of the mould (such as a product `struct` or a sum `variant`, see §2.5). For the product shape, `struct` is the value mould and `#struct` the reference mould. The `#` mark applies only to a **mould** — `#struct`, `#variant`, or `#enum` (see [`adt.md`](adt.md) §2 and §3 for `#enum` and `#variant`) — or to a foreign handle, `#handle`, which has no value form ([`ffi.md`](ffi.md) §4.1), and only where a type is declared (§5.3). A reference type is a **distinct type** from any value type; it reuses only the field layout of its mould and otherwise has its own identity, its own constructors, and its own methods (see [`memory.md`](memory.md) §2).
 
-A **value type** is copied on assignment, has no identity, and is *transitively* a value: it may contain only other value types, never a reference-type or `&` field (§2.2, [`memory.md`](memory.md) §2.10). A **reference type** has single ownership and stable identity, follows the rules in [`memory.md`](memory.md) §2, may be aliased through `&`, may hold reference-type and `&` fields, and is moved rather than copied. Either kind may **recurse**, through a member the compiler boxes (see [`adt.md`](adt.md) §4). Placement — stack or heap — is an unobservable implementation choice for both kinds (see [`memory.md`](memory.md) §3.5).
+A **value type** is copied on assignment, has no identity, and is *transitively* a value: it may contain only other value types, never a reference-type or `&` field (§2.2, [`memory.md`](memory.md) §2.10). A **reference type** has single ownership and stable identity, follows the rules in [`memory.md`](memory.md) §2, may be aliased through `&`, may hold reference-type and `&` fields, and is moved rather than copied. Either sort may **recurse**, through a member the compiler boxes (see [`adt.md`](adt.md) §4). Placement — stack or heap — is an unobservable implementation choice for both sorts (see [`memory.md`](memory.md) §3.5).
 
 ```zane
 package Graph;
@@ -366,13 +367,13 @@ length @primitives$I64 = word:byteCount();      // 4
 first @primitives$U8 = word:byteAt(@primitives$I64(1));   // 98, the byte of b
 ```
 
-A **byte set** is a set of the 256 byte values, and the value type `@primitives$ByteSet` holds one. A copy of one is a set of its own. Its layout is the compiler's, and the only way to build one is the method `byteSet`:
+A **byte set** is a set of the 256 byte values, and the value type `@primitives$ByteSet` holds one. A copy of one is a set of its own. Its layout is the compiler's, and the only way to build one is its constructor, which takes 256 flags:
 
 ```zane
-@primitives$ByteSet byteSet(this @primitives$ArrayRef[T Type, 256])
+@primitives$ByteSet(flags @primitives$ArrayRef[@primitives$Bool, 256])
 ```
 
-`byteSet` gives the set of the bytes whose flags are set: the flag of the byte `b` is at position `b + 1`. `T` is `@primitives$Bool`, whose flag is set when it is `true`, `@primitives$U8`, whose flag is set when it is not `0`, or a struct whose only field is one of those types or another such struct, as `core`'s `Bool` and `U8` are. A `byteSet` call with any other `T` is a compile-time error.
+The constructor gives the set of the bytes whose flags are `true`: the flag of the byte `b` is at position `b + 1`. `core`'s `Bool` is a struct around `@primitives$Bool`, so an `ArrayRef[Bool, 256]` of `core`'s holds no array of the primitive, and `core`'s `byteSet(this ArrayRef[Bool, 256])` fills one from the field of each flag and passes it to the constructor.
 
 Two methods search a string for the bytes in a set:
 
@@ -384,11 +385,12 @@ Two methods search a string for the bytes in a set:
 `findAny` gives the first of the `count` positions from `from` whose byte is in `set`, or `0` when none is. `findPair` gives the first of those positions whose byte is in `first` and whose byte `gap` positions later is in `second`, or `0` when none is. Each search reads the bytes it tests, so a call whose `count` is below `1` reads none and gives `0`. Otherwise `findAny`'s `count` positions from `from` lie in the string, `findPair`'s `gap` is at least `0`, and its `count + gap` positions from `from` lie in it; any other call stops the program ([`control-flow.md`](control-flow.md) §5.2).
 
 ```zane
-vowels @primitives$ByteSet = flags:byteSet();      // flags marks a, e, i, o and u
+vowels @primitives$ByteSet(flags);                 // flags marks a, e, i, o and u
 at @primitives$I64 = word:findAny(@primitives$I64(1), word:byteCount(), vowels);   // 4, the e
 ```
 
 > **Story:** [`stories/types.md`](../stories/types.md#the-string-primitives-bytes-and-numbers-are-specified-and-a-byte-set-becomes-its-own-primitive) — "The string primitive's bytes and numbers are specified, and a byte set becomes its own primitive".
+> **Story:** [`stories/types.md`](../stories/types.md#a-byte-set-is-built-from-an-array-of-the-primitive-bool) — "A byte set is built from an array of the primitive `Bool`".
 
 ---
 
@@ -412,7 +414,7 @@ Colors() => Colors.red;
 Countdown() => Countdown.done(Unit());
 ```
 
-Because every mould may declare constructors, a generic body may construct a value of a type parameter (`T()`) whatever mould the type argument has, as long as the argument's type declares a matching constructor ([`generics.md`](generics.md) §5).
+Because every mould may declare constructors, a generic body may construct a value of a type parameter (`T()`) whatever mould the type argument has, as long as the kind of the parameter requires a matching constructor, such as `Shooter();`, and every type that satisfies `Shooter` therefore declares one ([`generics.md`](generics.md) §3.11, §3.12).
 
 > **Story:** [`stories/types.md`](../stories/types.md#naming-a-type-by-its-meaning-not-by-its-construction) — "Naming a type by its meaning, not by its construction".
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
@@ -500,9 +502,41 @@ Weapon{
 starter Weapon{fireRate = Float(2.0);}
 ```
 
-### 3.4 Named constructors
+### 3.4 Associated members
 
-The by-type-name constructor (§3.2, §3.3) is the **anonymous** constructor. A type may also declare **named** constructors, each a verb whose name is the type followed by a `.name` suffix, giving one type several construction paths that a bare `Type(...)` cannot distinguish.
+A type may carry **associated members**: declarations named `Type.member` that belong to the type rather than to any value of it. There are three sorts, told apart by their declaration forms and, for the third, by the casing of the member's name ([`lexical.md`](lexical.md) §3):
+
+- An **associated constant** is declared in the form of a package constant ([`syntax.md`](syntax.md) §1.2) with a qualified name, and is read as a value: `Synth.name`.
+- An **associated function** is a verb whose name is the type followed by a `.name` suffix, and is called on the type: `Synth.maxVoices()`.
+- An **associated alias** is declared with `alias` and an uppercase member name, and stands for a type wherever a type is expected: `Synth.Dsp`.
+
+```zane
+package synth;
+
+type Synth = #struct { _voices Int; }
+type SynthDsp = #struct { _rate Float; }
+
+Synth.name String("Synth");                 // an associated constant
+Int Synth.maxVoices() => Int(16);           // an associated function
+Synth.mono() => init{ _voices = Int(1); }   // a named constructor
+alias Synth.Dsp = SynthDsp;                 // an associated alias
+SynthDsp.sampleRate Float(48000.0);
+
+title String = Synth.name;
+rate Float = Synth.Dsp.sampleRate;          // SynthDsp's constant, read through the alias
+```
+
+Every associated member is declared in the home package of its type, and an import that brings the type brings its associated members with it ([`packages.md`](packages.md) §3.5). Two packages therefore never declare the same member of one type, and a library that reads a member of its user's type, such as `App.name` in a parameterized package ([`packages.md`](packages.md) §2.6), reads what that type's own package declared, through a kind that requires the member ([`generics.md`](generics.md) §3.11). Within one type, the name of each constant, each alias, and each set of overloaded functions differs from the others, and from every variant case the compiler declares for the type and every member of an enum ([`adt.md`](adt.md) §2, §3.2). Associated functions of one name overload by parameter types, as any verb does ([`functions.md`](functions.md) §4).
+
+An associated constant is a package constant in every other respect: the program initializes it once, it is immutable ([`packages.md`](packages.md) §5.1), and it lives for the whole program. It is a value, so it never stands in a type position, and `Array[Int, Synth.size]` is not a type ([`generics.md`](generics.md) §9).
+
+No member written after a type is a place, whatever the mould. The compiler rejects an assignment to an associated constant, an associated function, an associated alias, a variant case, or an enum member alike: `Synth.name = String("Pad");` and `Colors.red = Colors.blue;` are both compile-time errors. A type's members are fixed where its home package declares them, and no other code replaces one.
+
+An associated function that writes no return type returns its own type and is a **named constructor**, the counterpart of the anonymous constructor (§3.2, §3.3). Naming a verb after a type, with or without the suffix, is the capability marker that makes it a constructor ([`functions.md`](functions.md) §8.2): the return type is implicit, and for a type with fields `init{ }` is unlocked. So a named constructor:
+
+- declares positional parameters or, on a `struct` or `#struct`, the field-header form (§3.2, §3.3) like any constructor;
+- overloads by parameter types, alongside the anonymous constructor and the other named constructors;
+- is called by its qualified name and yields the type itself: `Vector2.zeros()` is a `Vector2`.
 
 ```zane
 package Math;
@@ -512,21 +546,19 @@ type Vector2 = struct { x Float; y Float; }
 Vector2.zeros() => init{ x = Float(0.0); y = Float(0.0); }
 Vector2.diagonal(n Float) => init{ x = n; y = n; }
 
-o Vector2.zeros();           // o : Vector2
+o Vector2.zeros();              // o : Vector2
 d Vector2.diagonal(Float(3.0)); // d : Vector2
 ```
 
-A named constructor is an ordinary constructor in every other respect. Naming a verb after a type — with or without the `.name` suffix — is the capability marker that makes it a constructor (see [`functions.md`](functions.md) §8.2): the return type is implicit (the type named, `Vector2`) and, for a type with fields, `init{ }` is unlocked. The suffix only distinguishes the named constructor from the other constructors of the type; it does not change the type the constructor returns. So a named constructor:
+An associated function that writes a return type is not a constructor. It returns what it declares, unlocks no `init{ }`, and is called on its type the same way: `Synth.maxVoices()` is an `Int`. The instantiation shorthand `name Type.f(args)` ([`syntax.md`](syntax.md) §1.1) applies only to a function that returns its own type.
 
-- declares positional parameters or, on a `struct` or `#struct`, the field-header form (§3.2, §3.3) like any constructor;
-- overloads by parameter types, alongside the anonymous constructor and the other named constructors;
-- is called by its qualified name and yields the **base type** — `Vector2.zeros()` is a `Vector2`, never a `Vector2.zeros` type.
+The casing rule keeps a member unambiguous. `Vector2.zeros()` has an uppercase subject, so `.zeros` is a member of the *type*, while `v.zeros` has a lowercase subject, so `.zeros` is a field or method of a *value*. A member read through an associated alias is a member of the type the alias names, so `Synth.Dsp.sampleRate` reads the constant of `SynthDsp`. A chain of members continues through types only after an uppercase member. After a lowercase member the expression is a value, and a following `.` reads a field of that value.
 
-The casing rule (see [`lexical.md`](lexical.md) §3) keeps the call unambiguous: `Vector2.zeros()` has an uppercase subject, so `.zeros` is a member of the *type* — a constructor — while `v.zeros` has a lowercase subject, so `.zeros` is a field or method of a *value*. The two never collide.
+An associated alias is interchangeable with the type it names, as any alias is (§5.2). Aliases that lead back to themselves, such as `alias A.X = B.Y;` beside `alias B.Y = A.X;`, are a compile-time error.
 
 A named constructor **MUST NOT** be marked `implicit`: an implicit constructor is an anonymous single-argument conversion the compiler inserts at a coercion site (§4), and a named constructor is only ever called by its written name, so the compiler has nothing to insert.
 
-Every mould may declare named constructors, as it may declare anonymous ones (§3.1). A storage primitive's named constructors are the compiler's own, such as the lossy conversions of §2.9.
+Every mould may declare associated members, as it may declare anonymous constructors (§3.1). A storage primitive's are the compiler's own, such as the lossy conversions of §2.9. The compiler also declares each variant case as an associated function that returns its variant ([`adt.md`](adt.md) §3.2). An enum member is not an associated member: naming one is built-in syntax that constructs a new value of the enum ([`adt.md`](adt.md) §2).
 
 ```zane
 type Colors = enum [ red, green, blue ];
@@ -536,10 +568,9 @@ Colors.background() => Colors.blue;
 shade Colors.background();   // shade : Colors, holding the member blue
 ```
 
-A named constructor shares the `Type.member` surface with an enum member (`Colors.red`, [`adt.md`](adt.md) §2) and with a variant case (`Expr.intLit("5")`, [`adt.md`](adt.md) §3.2). A named constructor's name **MUST** therefore differ from every member and every case of its type, so that `Type.member` names exactly one of them: `Colors.background` is legal beside the member `Colors.red`, and a constructor named `Colors.red` is an error. Naming a member or a case stays built-in syntax with no verb behind it; a named constructor is a declared verb that shares its spelling.
-
 > **Story:** [`stories/types.md`](../stories/types.md#named-constructors-and-the-syntax-variants-already-had) — "Named constructors, and the syntax variants already had".
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
+> **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 
 ### 3.5 Implicit field access in constructor calls
 
@@ -653,7 +684,7 @@ car Car(Engine());  // legal: a temporary moves into the field
 
 ### 3.10 Type and number parameters
 
-A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a type-argument list. A constructor has no `[ ]` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a `Type` or `@concepts$Int` value parameter is passed explicitly as an ordinary argument.
+A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a type-argument list. A constructor has no `[ ]` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a value parameter whose concept is a kind or `@concepts$Int` is passed explicitly as an ordinary argument.
 
 ```zane
 // inferred: T is introduced inline and deduced from the value arguments
@@ -662,14 +693,14 @@ Vector[T](x T Type, y T Type) {
 }
 
 // explicit: the type and size are passed as arguments
-Array[T, n](T Type, n @concepts$Int) {
-    // zero-initialise n elements of type T
+Array[T, n](T FromInt, n @concepts$Int) {
+    // n elements of type T, each T(0)
 }
 ```
 
 The constructor's name is its return type, so a constructor for a parameterized type names the applied type (`Vector[T]`, `Array[T, n]`); the `[...]` holds bare references to the inline-introduced or explicitly passed parameters (it carries `T`, not `T Type`, so it is not a reintroduced header). The call is always by bare name.
 
-A `Type` value parameter is usable as a type inside the body (for example, `T(0)`); an `@concepts$Int` value parameter is usable as a number. A constructor is always called by its bare name: `Vector(Int(2), Int(3))` infers `T`, while `Array(Int, 10000)` passes the type and size explicitly.
+A type value parameter is usable as a type inside the body, through the requirements of the kind of the parameter: `T(0)` needs a kind that requires a constructor from `@concepts$Int`, as `FromInt` does ([`generics.md`](generics.md) §5.3). An `@concepts$Int` value parameter is usable as a number. A constructor is always called by its bare name: `Vector(Int(2), Int(3))` infers `T`, while `Array(Int, 10000)` passes the type and size explicitly.
 
 > **See also:** [`generics.md`](generics.md) §5 for the complete rules on how types and numbers reach a constructor, and §3 for the unified parameter system.
 
@@ -743,7 +774,7 @@ A coercion site is a position that passes a value into a contract whose destinat
 - Elements of an array literal passed at one of the sites above to a parameter whose element type is fixed
 - Keys and values of a map literal passed at one of the sites above to a parameter whose key or value type is fixed
 
-A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T max(x T Type, y T)` or the element type of `@concepts$Array[T Type, n @concepts$Int]`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
+A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T pick(x T Type, y T)` or the element type of `@concepts$Array[T Type, n @concepts$Int]`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
 
 An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array[T, n]`, `T` is a concrete type or a bare occurrence, and the signature, the subject's type, or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A parameter whose own elements are literals, such as `values @concepts$Array[@concepts$Int, n @concepts$Int]`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type. A map literal's keys and values are coercion sites on the same terms, against the `K` and `V` of a parameter `@concepts$Map[K, V]`:
 
@@ -886,6 +917,8 @@ An `alias` declaration introduces a true alias: the new name and its right-hand 
 alias VectorInt = Vector[Int];  // fully interchangeable with Vector[Int]
 ```
 
+An alias may also be a member of a type, `alias Synth.Dsp = SynthDsp;`, declared in that type's home package (§3.4).
+
 ### 5.3 The right-hand side is a type expression
 
 The right-hand side of a `type` or `alias` declaration is any type expression: an applied generic (`Vector[Int]`), an `Array[Int, 10000]`, or an inline mould — `struct { ... }`, `variant { ... }`, or `enum [ ... ]` — in either its value form or its `#` reference form.
@@ -931,18 +964,19 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Reading a number | `parseI64` and `parseF64` on `@primitives$String` read a literal's text with an optional `-`, and `parseF64At` reads part of a string the same way; each aborts with `@primitives$Unit` on any other text or a value that does not fit; they are methods, since a constructor cannot abort |
 | Writing a number | `@primitives$String` has a constructor from each scalar primitive: an integer's decimal digits, and a float's shortest decimal that spells it, in fixed or scientific notation, or `nan`, `inf`, or `-inf` |
 | String bytes | `byteCount` gives a string's length in bytes, `byteAt` the byte at a position counted from 1, and `hashBytes` a hash that is equal for equal strings within one run |
-| Byte set | `@primitives$ByteSet`, a value type built only by `byteSet` from an `@primitives$ArrayRef` of 256 flags; `findAny` and `findPair` search a string's bytes for the bytes in a set and give the first position found, or `0` |
+| Byte set | `@primitives$ByteSet`, a value type built only by its constructor from an `@primitives$ArrayRef[@primitives$Bool, 256]` of flags; `findAny` and `findPair` search a string's bytes for the bytes in a set and give the first position found, or `0` |
 | Text escapes | `@primitives$String` keeps a literal's backslash sequences as written; `@primitives$String.escaped` reads `\n`, `\t`, `\r`, `\0`, and `\\` in the literal's fragments, never in an interpolated value |
 | String interpolation | `\%var` captures a copied `@primitives$String`, accepting a direct primitive or one ordinary implicit conversion; the result remains a string concept and may carry runtime values |
 | `Unit` | Empty `core` value type; `Unit()` constructs its sole value, which may be stored or used as a generic argument |
 | Field visibility | Names starting with `_` are private to the package that declares the type; all other names are public |
 | Constructor | Package-scope verb named after the type, declarable on every mould; the written type name is the return type; no `this`; a `struct` constructor returns an `init{...}`, an `enum` constructor a member, a `variant` constructor a case |
-| Named constructor | `Type.name(...)`; yields the base type; never `implicit`; its name differs from every member and case of its type |
+| Associated member | Declared in the type's home package as `Type.member`: a constant in the package-constant form, a function, or, with an uppercase name, an `alias`; names within one type differ, variant cases and enum members included, except that functions of one name overload; an enum member is built-in syntax, not an associated member; no member of a type is a place, so assigning to one is an error in every mould; a chain continues through types only after an uppercase member; alias cycles are errors |
+| Named constructor | An associated function that writes no return type: returns its type, unlocks `init{ }`, never `implicit`; one that writes a return type is an ordinary function on the type |
 | Field constructor | Declared only on a `struct` or `#struct`; declares field parameters directly, may assign default values, and may use `init{field;}` shorthand |
 | Implicit constructor | Single-parameter constructor marked `implicit`; inserted at callable arguments, named field-constructor entries, enum-map entries, string interpolation sites, the elements of an array literal and the keys and values of a map literal passed where the call fixes their element, key, or value type — never at a marked occurrence of a type parameter, declarations, assignments, stores, `return`, the `init{field = value;}` inside a constructor body, or operator operands; no field-constructor form; source type must be a value type or compiler concept; destination may be a value type, a reference type, or a storage primitive; orphan rule applies |
 | `&` constructor parameter | Caller must supply an allowed `&` source; callee may store into `&` fields |
 | `^T` constructor parameter | Takes a roaming owner or a temporary; callee moves it into an owning field |
 | Plain `T` constructor parameter | A borrow: read only, never stored; a value-type parameter is always one |
-| `Type` / `@concepts$Int` constructor parameter | Accepts a type or a compile-time integer; inferred from inline introduction or passed explicitly as a value parameter |
+| Kind / `@concepts$Int` constructor parameter | Accepts a type of the kind of its declaration, or a compile-time integer; inferred from inline introduction or passed explicitly as a value parameter |
 | `type` declaration | Introduces a new distinct type, structurally equal to its right-hand side but not interchangeable with it |
 | `alias` declaration | Introduces an interchangeable alternate name for a type expression |

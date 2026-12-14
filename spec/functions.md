@@ -293,11 +293,24 @@ Two overloads **MUST NOT** differ only by the **passing mode** at the same param
 ```zane
 Unit consume(this Car, engine ^Engine)
 Unit consume(this Car, engine &Engine)  // ERROR: differs only by the passing mode
-Unit fleet(engines @concepts$Array[^T Type, n @concepts$Int])
-Unit fleet(engines @concepts$Array[T Type, n @concepts$Int])  // ERROR: the same, on each element
+Unit fleet(engines @concepts$Array[^T #Type, n @concepts$Int])
+Unit fleet(engines @concepts$Array[T #Type, n @concepts$Int])  // ERROR: the same, on each element
 ```
 
 The mode changes what the caller must supply and what state the call leaves the caller in — not the shape of the call. Overloading on it would give `consume(e)` two different effects on `e`'s ownership with nothing at the call site to tell them apart, and `fleet([e])` two such effects on each element.
+
+An explicit type parameter ([`generics.md`](generics.md) §5.3) is one exception. A call passes a `^` or `&` type to it in the open, so `ListRef(Int)`, `ListRef(^Enemy)`, and `ListRef(&Enemy)` already differ at the call site, and a verb may declare `T Type`, `^T #Type`, and `&T #Type` overloads at the same explicit position ([`generics.md`](generics.md) §3.10).
+
+The control-flow intrinsic `@controlflow$run` is the other exception ([`control-flow.md`](control-flow.md) §4.1). It declares a bare `T` overload and an `&T` one, and the compiler selects the `&T` overload when the type of the argument is an `&` type and the bare overload otherwise. Neither mode moves anything out of the caller, so the call has one effect on the argument either way, and a reader tells the two apart at the call site by the type of the argument.
+
+Two generic overloads may differ only by the kind of a type parameter introduced at the same position ([`generics.md`](generics.md) §3.3) when no type can satisfy both: one kind is within `Type` and the other within `#Type`. Every type falls on one side, so at most one of the two is viable at any call. Two kinds on the same side may both be satisfied by one type, whatever their requirements ([`generics.md`](generics.md) §3.12), so two overloads with such kinds are the same overload, and conflict:
+
+```zane
+Unit store(value T Type)
+Unit store(value ^T #Type)    // legal: no type satisfies both kinds
+Unit keep(value ^T Either)
+Unit keep(value ^T #Type)     // ERROR: every reference type satisfies both kinds
+```
 
 Two overloads **MUST NOT** differ only by the `mut` of a function-type parameter at the same parameter position either. A function value that does not declare `mut` may be passed where a `mut` function type is expected (§7.2), so it would match both.
 
@@ -306,6 +319,8 @@ Unit tune(f [Unit|this Engine])
 Unit tune(f [Unit|this Engine] mut)  // ERROR: differs only by `mut` on a function type
 ```
 > **Story:** [`stories/functions.md`](../stories/functions.md#lambda-mut-permission-in-overload-matching) — "Lambda `mut` permission in overload matching".
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 
 ### 4.2 Consequences of the overload identity rules
 
@@ -313,7 +328,7 @@ Declarations that differ only by return type, parameter names, `this`, `mut`, th
 
 ### 4.3 Valid overloads differ by arity or parameter type
 
-Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode.
+Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode, apart from the exceptions of §4.1. A nested type that writes `^` or `&` on its argument is a different parameter type from one that does not, apart from `ArrayRef[^X, n]`, which is the type `ArrayRef[X, n]` ([`generics.md`](generics.md) §8.4), so `push(this ListRef[T Type], value ^T)`, `push(this ListRef[^T #Type], value ^T)`, and `push(this ListRef[&T #Type], value &T)` are a legal set ([`generics.md`](generics.md) §8.6).
 
 > **Story:** [`stories/functions.md`](../stories/functions.md#overloading-on-shapes-and-only-shapes) — "Overloading on shapes, and only shapes".
 
@@ -324,8 +339,8 @@ Legal overload sets must differ in the number of parameters or in at least one p
 For function calls, constructor calls, and desugared method calls, overload resolution proceeds in three phases:
 
 1. **Direct match.** A candidate is viable only if the call type-checks with no implicit constructor insertions. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
-2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A block argument fixes no parameter ([`generics.md`](generics.md) §5.5). A call never carries a type-argument list; a type or number may instead be passed as an ordinary argument to a `Type` or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions. A bare literal at a marked occurrence fixes its parameter to the literal's concept type ([`generics.md`](generics.md) §5.4). If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
-3. **Implicit match.** If the direct and generic phases find no viable candidate, implicit constructors may be inserted at coercion sites. An argument at a marked occurrence of a type parameter is never one ([`types.md`](types.md) §4.2), so for a generic candidate the compiler converts every other argument: one at a bare occurrence to the type fixed elsewhere — by a marked occurrence, the subject's type, or a `Type` argument ([`generics.md`](generics.md) §5.2) — and one at a concrete parameter to that parameter's type. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
+2. **Generic match.** If the direct phase finds no viable candidate, the called declaration's inline-introduced type and number parameters are inferred from the static types of the call arguments: a type parameter from an argument's type, a number parameter from the number part of an argument's type. A block argument fixes no parameter ([`generics.md`](generics.md) §5.5). A call never carries a type-argument list; a type or number may instead be passed as an ordinary argument to a type or `@concepts$Int` value parameter (see [`generics.md`](generics.md) §5). Inference proceeds under the rules of [`generics.md`](generics.md) §3 and §5, still with no implicit constructor insertions, and reads the object an argument names, never an `&` type ([`generics.md`](generics.md) §3.10). A candidate is viable only if each type it infers satisfies the kind of its parameter ([`generics.md`](generics.md) §3.12). A bare literal at a marked occurrence fixes its parameter to the literal's concept type ([`generics.md`](generics.md) §5.4). If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
+3. **Implicit match.** If the direct and generic phases find no viable candidate, implicit constructors may be inserted at coercion sites. An argument at a marked occurrence of a type parameter is never one ([`types.md`](types.md) §4.2), so for a generic candidate the compiler converts every other argument: one at a bare occurrence to the type fixed elsewhere — by a marked occurrence, the subject's type, or a type argument ([`generics.md`](generics.md) §5.2) — and one at a concrete parameter to that parameter's type. If exactly one candidate is viable, it is selected. If more than one candidate is viable, the call is an ambiguity error.
 
 If no phase yields a viable candidate, the call is a normal no-match type error.
 
@@ -459,23 +474,24 @@ A function value that is itself **generic** — polymorphic over its own type or
 
 ## 8. The Verb Model and Capability Markers
 
-Every callable in Zane is a verb (§1). Whether a declaration is a function, a method, a constructor, an operator, or a lambda is determined entirely by a small set of surface **markers**, and each marker unlocks a specific capability. There is no separate mechanism per callable kind; there is one verb, and markers select its capabilities.
+Every callable in Zane is a verb (§1). Whether a declaration is a function, a method, a constructor, an operator, or a lambda is determined entirely by a small set of surface **markers**, and each marker unlocks a specific capability. There is no separate mechanism per sort of callable; there is one verb, and markers select its capabilities.
 
 ### 8.1 One model, selected by markers
 
-| Marker | Verb kind | Capability unlocked |
+| Marker | Verb | Capability unlocked |
 |---|---|---|
 | First parameter named `this` | Method | `:` / `!` call syntax on a borrowed subject |
-| Name is a type | Constructor | Return type is the named type (no return annotation); `init{ }` for field **initialization** when the type has fields |
+| Name is a type, with no return type written | Constructor | Return type is the named type (no return annotation); `init{ }` for field **initialization** when the type has fields |
+| Name is `Type.name`, with a return type written | Associated function | Called on its type, `Type.name(...)`; no other capability |
 | Name is an operator token | Operator | Operator-position calls |
 | No name | Lambda | Anonymous function value |
 | Plain identifier, none of the above | Function | No special capability |
 
-The markers are largely independent — a lambda may still declare a `this` subject (§7.2), for example — but the markers present distinguish the kinds of verb above. A constructor body and a method body are otherwise ordinary verb bodies (§2, §3).
+The markers are largely independent — a lambda may still declare a `this` subject (§7.2), for example — but the markers present distinguish the sorts of verb above. A constructor body and a method body are otherwise ordinary verb bodies (§2, §3).
 
 ### 8.2 `init{ }` parallels `this`
 
-The marker model makes the constructor/function relationship exact: **a constructor is a verb whose name is a type**, optionally with a `.name` suffix that distinguishes a *named* constructor (see [`types.md`](types.md) §3.4). Naming a verb after a type has two effects and no others — it makes the return type implicit (the verb produces the type it names, the suffix notwithstanding) and, when the type has fields, it unlocks `init{ }` (see [`types.md`](types.md) §3). Every mould may declare constructors ([`types.md`](types.md) §3.1). This mirrors methods precisely: naming the first parameter `this` is the only marker that makes a verb a method, and that token alone unlocks the subject call (§2.2).
+The marker model makes the constructor/function relationship exact: **a constructor is a verb whose name is a type and which writes no return type**, optionally with a `.name` suffix that makes it a *named* constructor, one of the type's associated functions (see [`types.md`](types.md) §3.4). Naming a verb after a type that way has two effects and no others — it makes the return type implicit (the verb produces the type it names, the suffix notwithstanding) and, when the type has fields, it unlocks `init{ }` (see [`types.md`](types.md) §3). An associated function that writes a return type has neither: it is a function reached through its type. Every mould may declare constructors ([`types.md`](types.md) §3.1). This mirrors methods precisely: naming the first parameter `this` is the only marker that makes a verb a method, and that token alone unlocks the subject call (§2.2).
 
 So `init{ }` is a capability gated by a naming convention, exactly as the subject call is. A plain function cannot use `init{ }` for the same reason it cannot be called on a subject: it lacks the marker that grants the capability. A function that needs to build a value calls the constructor instead (see [`types.md`](types.md) §3).
 
@@ -483,7 +499,7 @@ So `init{ }` is a capability gated by a naming convention, exactly as the subjec
 
 All verbs share one parameter system (see [`generics.md`](generics.md) §3), one body grammar, one overload-resolution procedure (§5), and one effect model (§9). The markers do not touch any of these. Comparing functions, methods, and constructors, the markers change only two properties: whether a return type is written, and which capability is granted — the subject call for `this`, `init{ }` initialization for a type name with fields. (The operator and lambda markers likewise change call syntax and value representation; see the §8.1 table.) Functions and constructors share the same verb model, separated only by the name-is-a-type marker.
 
-> **See also:** [`syntax.md`](syntax.md) §3 for the declaration forms of each verb kind. [`types.md`](types.md) §3 for constructors and the `init{ }` expression. [`operators.md`](operators.md) §2.2 for operator declarations.
+> **See also:** [`syntax.md`](syntax.md) §3 for the declaration forms of each sort of verb. [`types.md`](types.md) §3 for constructors and the `init{ }` expression. [`operators.md`](operators.md) §2.2 for operator declarations.
 
 > **Story:** [`stories/functions.md`](../stories/functions.md#pulling-methods-out-of-the-type-body) — "Pulling methods out of the type body".
 
@@ -501,8 +517,8 @@ All verbs share one parameter system (see [`generics.md`](generics.md) §3), one
 
 | Concept | Rule |
 |---|---|
-| Verb | A callable; markers select the kind of verb it is, and each marker unlocks a capability |
-| Capability markers | `this` first → method (subject call); name is a type → constructor (implicit return, and `init{ }` for a type with fields); operator token as name → operator; no name → lambda |
+| Verb | A callable; markers select the sort of verb it is, and each marker unlocks a capability |
+| Capability markers | `this` first → method (subject call); name is a type, with no return type written → constructor (implicit return, and `init{ }` for a type with fields); `Type.name` with a return type → associated function; operator token as name → operator; no name → lambda |
 | Method | Package-scope verb whose first parameter is `this` |
 | `mut` method | Called with `!`; may mutate state reachable through `this`, which is a mutable borrow of the caller's value or owner |
 | Read-only method | Called with `:`; may read but not write `this` |
@@ -515,8 +531,8 @@ All verbs share one parameter system (see [`generics.md`](generics.md) §3), one
 | `^T` method parameter | Takes: caller supplies a move-source — a roaming owner symbol, which is spent, or a temporary, which has no symbol to spend; callee owns it |
 | `this` | Always a borrow, mutable under `mut`; never moved, stored, or returned as `&T`, and nothing is written on it to select a mode |
 | Subscript | Package-scope place projection written `(this T)[...] => placeExpr`; no explicit return type |
-| Overload identity | Parameter types only; not names, return type, `mut`, or a `@concepts$Block` parameter's type argument; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal |
-| Overload resolution phases | Direct match, then generic match, then implicit match; ambiguity within any one phase is an error |
+| Overload identity | Parameter types only; not names, return type, `mut`, or a `@concepts$Block` parameter's type argument; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal, except explicit `T`, `^T`, and `&T` against one another, and `@controlflow$run`'s bare `T` against its `&T`, selected by whether the argument's type is an `&` type; generic overloads may differ only by kind when one kind is within `Type` and the other within `#Type` |
+| Overload resolution phases | Direct match, then generic match, where each inferred type must satisfy the kind of its parameter, then implicit match; ambiguity within any one phase is an error |
 | Callable reference | Illegal; methods, functions, and operators are call-only and have no value form |
 | Lambda | Self-typed function value: explicit parameter types, return type, abort type, and `mut`; no capture |
 | Block argument | Not a verb and not a value: a braced run of statements passed to a call, which captures and cannot escape ([`control-flow.md`](control-flow.md) §2) |

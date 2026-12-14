@@ -68,6 +68,10 @@ type Buffer[T Type, n @concepts$Int] = struct {   // T is a type parameter, n is
 
 A type parameter such as `T` is uppercase because it names a type; a number parameter such as `n` is lowercase because it names a compile-time integer. A parameter is introduced by a type's or a package's `[ ]` header or inline in a verb's signature, and referenced by its bare name. See [`generics.md`](generics.md) §3.
 
+### 3.3 A type's members follow the same rule
+
+A member written after a type, `Type.member`, takes its class from its own first letter ([`types.md`](types.md) §3.4). An uppercase member is an associated alias and names a type, as `Synth.Dsp` does; a lowercase member is an associated constant or function, a variant case, or an enum member, and is a value or a call, as `Synth.name`, `Colors.red`, and `Expr.intLit("5")` are. No lowercase member stands in a type position.
+
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#casing-separates-types-from-values) — "Casing separates types from values".
 
 ---
@@ -402,7 +406,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Value names | Lowercase-initial; bindings, parameters, and fields |
 | Package names | camelCase (lowercase-initial); appear only after `package`, after `import`, after the `as` of a whole-package import alias, or as the left operand of `$` |
 | Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `[ ]` header, or inline in a verb); a compile-time integer, not a type |
-| Type parameter | An uppercase name (`T`) declared `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
+| Type parameter | An uppercase name (`T`) declared with a kind, as in `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |
 | No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
