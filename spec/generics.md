@@ -239,7 +239,7 @@ Here `n` in the return position is the number the use site supplied for that par
 
 ### 3.6 A wrong-kind type argument is reported where the concrete type enters
 
-A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12); one that does not is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
+A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12), and an `&X` or `^X` that fills a parameter of a reference type's header does so when `X` satisfies it (§3.10); one that does not is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
 
 - A value mould holds only value types ([`memory.md`](memory.md) §2.10), so a parameter of a value mould that reaches one of its fields **MUST** have a kind within `Type`. A `List` is a value type, so its parameter is `T Type` (§8.3).
 - An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so the parameter under an `&` **MUST** have a kind within `#Type`.
@@ -504,7 +504,7 @@ Struct fields, function and method signatures, return types, aliases, and nested
 
 ### 4.2 Arguments are positional
 
-Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind it satisfies (§3.6); a number argument fills an `@concepts$Int` slot.
+Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind it satisfies, or, for an `&X` or `^X` argument, a kind that `X` satisfies (§3.6); a number argument fills an `@concepts$Int` slot.
 
 ```zane
 Array[Int, 10000]     // T = Int, n = 10000
@@ -992,7 +992,7 @@ The following are intentionally not specified in this version:
 | Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, passes it to a verb when `T` satisfies the kind of each parameter it fills, and applies the requirements of the kind of `T`: verbs, constructors, and associated members, variant cases included and enum members excluded; an associated alias reached through `T` is of whatever kind its requirement names; anything else, a field read, enum map read, `match`, or call as a function value among them, is an error where the body writes it; the body is checked once, and an instance never fails for a use the body makes |
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `^T #Type` and `&T #Type` take a `^` or `&` type (`ListRef(^Enemy)`, `ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
-| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter, or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
+| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter (for a header's `&X` or `^X`, an `X` that does not), or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `ArrayRef[^X, n]` is `ArrayRef[X, n]`; `core` declares `ArrayRef` over it |
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
