@@ -208,6 +208,7 @@ A type's `[ ]` header holds only kinds and `@concepts$Int`, and a parameterized 
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 
 ### 3.4 References are bare; casing separates types from numbers
 
@@ -357,6 +358,7 @@ A kind's requirements are therefore the whole interface between a generic body a
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#only-verbs-reach-a-veiled-value) — "Only verbs reach a veiled value".
 > **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 
 ### 3.9 A generic body is checked once for each side of the value/reference axis
 
@@ -461,6 +463,8 @@ Unit volley(this T Weapon) mut {
 `bow!volley()` on a `Bow` is legal, and `vase!volley()` on a `Vase` is a wrong-kind argument, reported at `vase` with the missing `fire` named (§3.6).
 
 Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of a home package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
+
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 
 ---
 
