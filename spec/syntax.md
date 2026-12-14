@@ -134,7 +134,7 @@ type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 
 `type` declares a new distinct named type; `alias` declares an interchangeable name, which `alias TypeName.Name` makes an associated member of a type declared in the same package ([`types.md`](types.md) §3.4). The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
 
-`kind` names a kind expression: `Type`, `#Type`, `@concepts$Flat`, `@concepts$Wraps[P]` ([`generics.md`](generics.md) §8.6), a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
+`kind` names a kind expression: `Type`, `#Type`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
 A declared kind's **requirements** are package-scope declarations in the forms below, each a type's own declaration form with `KindName` in place of the type and `;` in place of a body or a value ([`generics.md`](generics.md) §3.11):
 
@@ -330,11 +330,9 @@ Every intrinsic namespace except `@program$` is reachable from every package wit
 @concepts$String
 @concepts$Array[T, n]
 @concepts$Map[K, V]
-@concepts$Flat
-@concepts$Wraps[P]
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). The kinds of parameter declarations (§2.11), among them `@concepts$Flat` and `@concepts$Wraps[P]` ([`generics.md`](generics.md) §8.6), and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). The kinds of parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
 The **leaf** concept types — every kind, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 

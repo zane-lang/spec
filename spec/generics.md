@@ -190,7 +190,7 @@ A **kind** states what a type must provide to fill a type parameter, and a type 
 - **`Type`** is satisfied by every value type and every concept type ([`syntax.md`](syntax.md) §2.8), and requires nothing more.
 - **`#Type`** is satisfied by every reference type, and requires nothing more.
 
-No type satisfies both. The compiler also provides `@concepts$Flat` and `@concepts$Wraps[P]`, both within `Type`, which the list primitives' range methods use to accept only the element types whose storage they handle (§8.6). A program combines kinds with `and` and `or`, names a combination with a `kind` declaration ([`syntax.md`](syntax.md) §1.6), and gives a declared kind requirements of its own (§3.11):
+No type satisfies both. A program combines kinds with `and` and `or`, names a combination with a `kind` declaration ([`syntax.md`](syntax.md) §1.6), and gives a declared kind requirements of its own (§3.11):
 
 ```zane
 kind Either = Type or #Type;
@@ -463,8 +463,6 @@ Unit volley(this T Weapon) mut {
 `bow!volley()` on a `Bow` is legal, and `vase!volley()` on a `Vase` is a wrong-kind argument, reported at `vase` with the missing `fire` named (§3.6).
 
 Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of a home package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
-
-`@concepts$Flat` and `@concepts$Wraps[P]` are satisfied by the layout of a type rather than by requirements (§8.6). A type parameter satisfies a layout kind `L`, one of these two, when the kind of the parameter is `L`, is an `and` with `L` as a part, or is an `or` each of whose alternatives satisfies `L`. A parameter of kind `@concepts$Wraps[P]` also satisfies `@concepts$Flat` when `P` does. So `T @concepts$Wraps[@primitives$I64]` satisfies `@concepts$Flat` and `@concepts$Wraps[@primitives$I64] or @concepts$Wraps[@primitives$I32]`, and `T Type` satisfies neither.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 
@@ -836,60 +834,61 @@ The `ListRef` forms write `ListRef[T Either]` for `List[T Type]`, and the forms 
 
 A position outside the list stops `remove` and `swapRemove` ([`control-flow.md`](control-flow.md) §5.2). An element that moves out of its place is no longer in the list ([`lifetimes.md`](lifetimes.md) §2.1). A reference that `remove` or `swapRemove` returns from a `ListRef[&T]` is one the list carried, so it names the owners the list names ([`lifetimes.md`](lifetimes.md) §1.7).
 
-A `List`, whose elements are values, also has methods that work on a **range**: `count` elements from the position `start`. Each range lies in its list, or the program stops ([`control-flow.md`](control-flow.md) §5.2). A `ListRef` has none of them.
+A `List`, whose elements are values, also has methods that copy a **range**: `count` elements from the position `start`. Each range lies in its list, or the program stops ([`control-flow.md`](control-flow.md) §5.2). A `ListRef` has none of them.
 
 ```zane
-@primitives$Unit appendRange(this @primitives$List[T @concepts$Flat], from @primitives$List[T], start @primitives$I64, count @primitives$I64) mut
-@primitives$Unit appendOwn(this @primitives$List[T @concepts$Flat], start @primitives$I64, count @primitives$I64) mut
-@primitives$Unit copyRange(this @primitives$List[T @concepts$Flat], at @primitives$I64, from @primitives$List[T], start @primitives$I64, count @primitives$I64) mut
-@primitives$Bool sameRange(this @primitives$List[T @concepts$Wraps[@primitives$I32] or @concepts$Wraps[@primitives$I64] or @concepts$Wraps[@primitives$U8] or @concepts$Wraps[@primitives$Bool]], start @primitives$I64, other @primitives$List[T], otherStart @primitives$I64, count @primitives$I64)
-@primitives$I64 hashRange(this @primitives$List[T @concepts$Wraps[@primitives$I32] or @concepts$Wraps[@primitives$I64] or @concepts$Wraps[@primitives$U8] or @concepts$Wraps[@primitives$Bool]], start @primitives$I64, count @primitives$I64)
+@primitives$Unit appendRange(this @primitives$List[T Type], from @primitives$List[T], start @primitives$I64, count @primitives$I64) mut
+@primitives$Unit appendOwn(this @primitives$List[T Type], start @primitives$I64, count @primitives$I64) mut
+@primitives$Unit copyRange(this @primitives$List[T Type], at @primitives$I64, from @primitives$List[T], start @primitives$I64, count @primitives$I64) mut
 ```
 
 - **`appendRange`** adds copies of the range of `from` after the list's last element, in order.
 - **`appendOwn`** does the same with a range of the list itself. A `mut` call cannot also borrow its own subject ([`memory.md`](memory.md) §2.9), so `appendRange` cannot name the list as `from`. `appendOwn` copies the range as it was before the call.
 - **`copyRange`** overwrites the `count` elements from the position `at` with copies of the range of `from`. Both ranges lie in their lists, and the list's size does not change.
-- **`sameRange`** gives whether the range of the list and the `count` elements of `other` from `otherStart` are equal, element by element.
-- **`hashRange`** gives a hash of the range's elements. Two ranges whose elements are equal have the same hash within one run of a program, and the value is not otherwise specified.
 
-Two methods reorder a `List`:
-
-```zane
-@primitives$Unit sort(this @primitives$List[T @concepts$Wraps[@primitives$I32] or @concepts$Wraps[@primitives$I64] or @concepts$Wraps[@primitives$U8]]) mut
-@primitives$Unit sortBy(this @primitives$List[T @concepts$Wraps[@primitives$I32]], keys @primitives$List[K @concepts$Wraps[@primitives$I64]]) mut
-```
-
-- **`sort`** sorts the elements in ascending order, comparing their storage primitives as integers.
-- **`sortBy`** reorders a list whose elements are positions in `keys`, so that the keys they name ascend. Elements whose keys are equal keep their order. An element that is not a position in `keys` stops the program, even in a list of one element ([`control-flow.md`](control-flow.md) §5.2).
+Each method copies an element as an assignment copies a value ([`memory.md`](memory.md) §2.3), so it accepts every element type, and an element that owns a block is copied whole.
 
 `text` makes a string primitive from a list of bytes ([`types.md`](types.md) §2.12):
 
 ```zane
-@primitives$String text(this @primitives$List[T @concepts$Wraps[@primitives$U8]])
+@primitives$String text(this @primitives$List[@primitives$U8])
 ```
 
-The string's bytes are the list's elements, in order.
-
-These methods work on their elements' storage, so each accepts only the element types whose storage it can handle, and states them with one of two kinds the compiler provides for this purpose. Neither carries requirements (§3.11); each is satisfied by the layout of a type:
-
-- **`@concepts$Flat`** is satisfied by every value type that owns no block: no `@primitives$String`, list primitive, `@primitives$ByteSet`, or boxed member ([`adt.md`](adt.md) §4) at any depth.
-- **`@concepts$Wraps[P]`**, for a primitive value type `P`, is satisfied by `P` and by every **wrapper** of `P`: a struct whose only field is of a type that satisfies `@concepts$Wraps[P]`, as `core`'s `Int` wraps `@primitives$I64`. The name and the privacy of the field do not matter.
-
-The methods are generic so that they take the lists `core` declares, whose elements are `core`'s own types. A call whose element type does not satisfy the kind of its parameter is a wrong-kind argument (§3.6). A parameter of kind `Type` satisfies neither kind, because some value types own a block and most are no wrapper, so a generic body that passes a list of its own parameter to these methods declares that parameter with a kind that satisfies the method's (§3.12), as `core`'s `List` does:
-
-```zane
-Unit appendRange(this List[T @concepts$Flat], from List[T], start Int, count Int) mut {
-    this._value!appendRange(from._value, start, count);
-}
-```
+The string's bytes are the list's elements, in order. A `core` `List[U8]` holds a list of `core`'s `U8`, a struct around `@primitives$U8`, so `core`'s `String(bytes List[U8])` builds a list of the primitive from the field of each byte and passes it to `text`.
 
 ```zane
 row @primitives$List[@primitives$I64] = @primitives$List(@primitives$I64);
 row!push(@primitives$I64(4));
 row!push(@primitives$I64(1));
 row!appendOwn(@primitives$I64(1), @primitives$I64(2));    // 4, 1, 4, 1
-row!sort();                                               // 1, 1, 4, 4
-same @primitives$Bool = row:sameRange(@primitives$I64(1), row, @primitives$I64(2), @primitives$I64(1));   // true
+```
+
+`core`'s `List` adds the methods that compare, hash, and order elements. Each is an ordinary `core` declaration over a kind with requirements (§3.11): `Key` (§8.7) for `==` and `hash`, and `Ordered`, which `core` declares for `<`:
+
+```zane
+kind Ordered = Type;
+Bool <(left Ordered, right Ordered);
+
+Bool sameRange(this List[T Key], start Int, other List[T], otherStart Int, count Int)
+Int hashRange(this List[T Key], start Int, count Int)
+Unit sort(this List[T Ordered]) mut
+Unit sortBy(this List[I32], keys List[K Ordered]) mut
+```
+
+- **`sameRange`** gives whether the range of the list and the `count` elements of `other` from `otherStart` are equal by `==`, element by element. Both ranges lie in their lists, or the program stops.
+- **`hashRange`** gives a hash of the range's elements, built from the `hash` of each. Two ranges whose elements `==` finds equal have the same hash within one run of a program, and the value is not otherwise specified.
+- **`sort`** sorts the elements so that they ascend by `<`.
+- **`sortBy`** reorders a list whose elements are positions in `keys`, so that the keys they name ascend by `<`. Elements whose keys are equal keep their order. An element that is not a position in `keys` stops the program, even in a list of one element ([`control-flow.md`](control-flow.md) §5.2).
+
+A `<` that orders no two elements consistently leaves the order `sort` and `sortBy` give unspecified, and the program does not stop. Each body uses only the requirements of `Key` or `Ordered`, so it is checked once, where `core` declares it (§3.8), and it accepts every element type that satisfies `Key` or `Ordered`, a type of the program's own included. Each call applies the element type's own `==`, `hash`, or `<`. Where that verb compares a storage primitive, as `Int`'s does, an implementation may compile the instance to one pass over the storage, which gives the result the element-by-element calls give.
+
+```zane
+scores List[Int] = List(Int);
+scores!push(4);
+scores!push(1);
+scores!push(4);
+scores!sort();                                     // 1, 4, 4
+same Bool = scores:sameRange(2, scores, 3, 1);     // true
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-list-primitives-operations-are-specified-and-a-position-outside-a-list-stops-the-program) — "The list primitives' operations are specified, and a position outside a list stops the program".
@@ -952,7 +951,7 @@ The following are intentionally not specified in this version:
 | Type as template | A type definition lists parameters in a `[ ]` header and produces a result; applying arguments evaluates a type into a concrete type |
 | Growing-argument rule | A type that leads back to itself, through any member or other type, passes back each argument as one of its own parameters or as one naming none; passing a parameter inside a larger argument is an error at the declaration |
 | Type parameter | Declared `name Kind` with an uppercase name (`T Type`, `T #Type`, `T Either`); ranges over the types that satisfy the kind of the parameter |
-| Kind | The concept of a type parameter: what a type must provide to fill it; every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `or` and `and` combine kinds, `kind Name = Expr;` names one, and a kind expression no type can satisfy is an error; `core` declares `kind Either = Type or #Type;`; the compiler also provides `@concepts$Flat` and `@concepts$Wraps[P]`, satisfied by layout |
+| Kind | The concept of a type parameter: what a type must provide to fill it; every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `or` and `and` combine kinds, `kind Name = Expr;` names one, and a kind expression no type can satisfy is an error; `core` declares `kind Either = Type or #Type;` |
 | Requirement | A bodiless declaration in the home package of a kind `K`, writing `K` for the satisfying type: a verb, constructor, associated constant, associated function, or associated alias; names no other kind except on an alias's right-hand side; `and` combines requirements and `or` drops them |
 | Satisfying a kind | A type satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a match for each requirement of `K`; no declaration states it; a type parameter satisfies a kind through the requirements of the kind of the parameter |
 | Number parameter | Declared `name @concepts$Int` with a lowercase name (`n`); ranges over compile-time integers and resolves to a number value in body positions |
@@ -975,5 +974,5 @@ The following are intentionally not specified in this version:
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds an owner, which is then a roaming owner, a value, or a reference; built empty, `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload for `ListRef[T Either]` and one for `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
 | Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which requires `hash` and `==`, equal keys hashing equally |
-| Range operations | A `List` has `appendRange`, `appendOwn`, `copyRange`, `sameRange`, `hashRange`, `sort`, `sortBy`, and `text`; each is generic over a kind its storage allows, `@concepts$Flat` (owns no block) or an `or` of `@concepts$Wraps[P]` (a primitive or a struct wrapping it), and a range outside the list stops the program |
+| Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` and `hashRange` over `Key` and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |
