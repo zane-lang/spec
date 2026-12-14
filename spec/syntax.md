@@ -145,11 +145,12 @@ ReturnType op(left KindName, right KindName);              // an operator
 KindName(param ParamType, ...);                            // a constructor
 KindName.name VarType;                                     // an associated constant
 ReturnType KindName.name(param ParamType, ...);            // an associated function
+KindName.name(param ParamType, ...);                       // a named constructor
 alias KindName.Name = KindExpr;                            // an associated alias of a type that satisfies KindExpr
 alias KindName.Name = TypeExpr;                            // an associated alias of exactly TypeExpr
 ```
 
-A requirement names no kind but its own as a type, introduces no parameter, and has no body; a declaration with a body never writes a kind's name in place of a type.
+A subscript has no requirement form, since its result comes from its body. A requirement names no kind but its own as a type, introduces no parameter, and has no body; a declaration with a body never writes a kind's name in place of a type.
 
 ### 1.7 Variant declarations
 

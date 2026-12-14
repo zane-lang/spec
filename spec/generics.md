@@ -311,7 +311,7 @@ The subject is a veiled value (§3.8), so the body applies to it only what the k
 A **veiled value** is a value whose type is a type parameter, a parameterized package's own included ([`packages.md`](packages.md) §2.6): `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App AppKind]`, the subject of `this S Either` (§3.7), a local of type `T`, or the result of a call or field read that yields a `T`. A generic body may use a veiled value in two ways:
 
 1. **Hold it.** The body may bind it, store it in a slot of type `T`, return it, and pass it on to a verb whose parameter it satisfies (§3.12), as the memory rules of each side its kind admits allow (§3.9). A concept type that fills `T` is never storage, so for such an instance only passing it on is legal (§3.6).
-2. **Apply the requirements of the kind of `T`.** The body may apply every requirement of the kind of `T` (§3.11): call a required method with it as the subject (`x:level()`, `x!reset()`), call a required function on it, apply a required operator (`x + y`, `x == y`), and read a required subscript (`x[i]`). Through `T` it may construct a value with a required constructor (`T(...)`, `T.name(...)`), read a required associated constant, call a required associated function, and name a required associated alias. An operator derived from a required one ([`operators.md`](operators.md) §2.3) comes with it.
+2. **Apply the requirements of the kind of `T`.** The body may apply every requirement of the kind of `T` (§3.11): call a required method with it as the subject (`x:level()`, `x!reset()`), call a required function on it, and apply a required operator (`x + y`, `x == y`). Through `T` it may construct a value with a required constructor (`T(...)`, `T.name(...)`), read a required associated constant, call a required associated function, and name a required associated alias. A derived operator ([`operators.md`](operators.md) §2.3) is available when the kind of `T` requires every operator its desugaring applies to a veiled value: `a > b` needs `<`, `a ~= b` needs `==`, and `a - b` needs both `+` and unary `~`. An operator the desugaring applies to a result of a concrete type, such as the `~` of `a <= b` applied to the `Bool` that `<` returns, resolves as it does anywhere.
 
 Every other use of a veiled value is a compile-time error, reported where the body writes it, whether or not any call instantiates the body:
 
@@ -319,7 +319,7 @@ Every other use of a veiled value is a compile-time error, reported where the bo
 - reading an enum map property ([`adt.md`](adt.md) §6), `x.colorName`;
 - a `match` on the value ([`adt.md`](adt.md) §5);
 - calling the value as a function value, `x(1)`;
-- any verb, subscript, constructor, or associated member that the kind of `T` does not require, such as `x:level()` under `x T Type`.
+- a subscript, which no kind requires (§3.11), and any verb, constructor, or associated member that the kind of `T` does not require, such as `x:level()` under `x T Type`.
 
 An enum member and a variant case are associated members ([`types.md`](types.md) §3.4), so a kind that requires them lets a body read `T.red` and call `T.done(Unit())`. An associated alias reached through `T` names a type the body cannot see, and is of whatever kind its requirement names: under `alias Shooter.Rifle = Weapon;`, `T.Rifle` is a type parameter of kind `Weapon`, veiled in turn, and under `alias Shooter.Ammo = Int;`, `T.Ammo` is `Int`.
 
@@ -348,7 +348,7 @@ Each use of a veiled value is checked and resolved this way:
 
 | Use | Legal in the body when | What runs at an instance |
 |---|---|---|
-| Required method, function, operator, or subscript, `x:level()`, `x + y` | the kind of `T` requires it (§3.11) | the matching declaration in the home package of the type that fills `T` (§3.12) |
+| Required method, function, or operator, `x:level()`, `x + y` | the kind of `T` requires it (§3.11) | the matching declaration in the home package of the type that fills `T` (§3.12) |
 | Constructor or associated member through `T`, `T(...)`, `T.limit`, `T.Rifle` | the kind of `T` requires it | the type's matching constructor or member |
 | Any other verb, `clamp(x)`, `util$clamp(x)` | the generic body's own package or file reaches it ([`packages.md`](packages.md) §3.6), and `T` satisfies the kind of each parameter it fills | that verb |
 
@@ -429,6 +429,8 @@ kind Equal = Type;
 Bool ==(left Equal, right Equal);             // an operator
 ```
 
+A subscript has no requirement form: its result is the place its body projects ([`functions.md`](functions.md) §2.9), and a requirement has no body.
+
 Inside a requirement of `K`, `K` stands for one type, the type that satisfies `K`, at every occurrence: `left Equal` and `right Equal` are the same type. A requirement names no other kind as a type, so `Unit hit(this Shooter, target Target);`, with `Target` a kind, is a compile-time error. Another kind enters only on the right-hand side of an associated alias, where it stands for one type that satisfies it, which the satisfying type chooses: `alias Shooter.Target = Target;` followed by `Unit hit(this Shooter, target Shooter.Target);`. Any other right-hand side is a type expression that names no kind, and the satisfying type's alias **MUST** name exactly that type. A requirement introduces no type or number parameter.
 
 A declaration with a body never writes a kind's name in place of a type. A verb generic over a kind introduces a parameter of it, `Unit volley(this T Shooter) mut { ... }` (§3.2), and is an ordinary generic verb, not a requirement. A requirement of `K` is reached only through a type parameter of kind `K` (§3.8); method lookup and overload resolution on a concrete type never find it.
@@ -439,7 +441,7 @@ A declaration with a body never writes a kind's name in place of a type. A verb 
 
 A type satisfies `Type` when it is a value type or a concept type, and `#Type` when it is a reference type. It satisfies `A and B` when it satisfies both, and `A or B` when it satisfies either. It satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a **match** for each requirement of `K`, with `K` replaced by the type:
 
-- A verb requirement, a method, function, operator, subscript, or constructor, is matched by a verb of the same name and signature, apart from parameter names. A generic verb matches when it does so with its own parameters inferred from the type, each satisfying the kind of that parameter.
+- A verb requirement, a method, function, operator, or constructor, is matched by a verb of the same name and signature, apart from parameter names. A generic verb matches when it does so with its own parameters inferred from the type, each satisfying the kind of that parameter.
 - An associated constant or associated function requirement is matched by the type's associated member of the same name and of the same type or signature. An enum member and a variant case are such members ([`types.md`](types.md) §3.4).
 - An associated alias requirement is matched by the type's associated alias of the same name, naming a type that satisfies the kind expression on the requirement's right-hand side, or naming exactly the type written there.
 
@@ -745,7 +747,7 @@ copy[Int(1)] = String("Alan");    // names[Int(1)] is still "Ada"
 
 ### 8.4 ArrayRef is the fixed-size reference primitive
 
-`@primitives$ArrayRef[T Either, n @concepts$Int]` is a reference-type storage primitive: `n` contiguous elements of type `T`, laid out as `@primitives$Array[T, n]` is. `T` may be a value type, a reference type, or an `&` type, since a reference type may contain any of them ([`memory.md`](memory.md) §2.10) and an `&X` may fill its header parameter (§3.10). `core` declares `ArrayRef[T, n]` over it as a `#` reference type. Its size is statically known, so it lives inline in the fixed-size region like any other statically sized owner ([`memory.md`](memory.md) §3.5).
+`@primitives$ArrayRef[T Type or #Type, n @concepts$Int]` is a reference-type storage primitive: `n` contiguous elements of type `T`, laid out as `@primitives$Array[T, n]` is. `T` may be a value type, a reference type, or an `&` type, since a reference type may contain any of them ([`memory.md`](memory.md) §2.10) and an `&X` may fill its header parameter (§3.10). `core` declares `ArrayRef[T, n]` over it as a `#` reference type. Its size is statically known, so it lives inline in the fixed-size region like any other statically sized owner ([`memory.md`](memory.md) §3.5).
 
 An `ArrayRef` is built from an array literal by one of three constructors, or by `ArrayRef.fill`, which calls a lambda once per position, in order, with that position's 1-based index. The lambda takes the position as a type `I`, which the compiler reads off the lambda: `@primitives$I64`, or a type with an implicit constructor from `@primitives$I64` ([`types.md`](types.md) §4.1). Each position reaches the lambda through that constructor, as a worker's step result reaches `@primitives$Bool` ([`control-flow.md`](control-flow.md) §4.1), so the lambda below takes `core`'s `Int`:
 
@@ -759,7 +761,7 @@ grid ArrayRef.fill(100, ^Enemy(i Int) => Enemy(i));
 The three literal constructors differ only in the passing mode their parameter writes on the element type, and each element of the literal is passed in that mode, as an argument is passed to a parameter declared with it ([`memory.md`](memory.md) §2.9), then stored into the matching element of the result:
 
 - **`ArrayRef`** takes `@concepts$Array[T Type, n @concepts$Int]`, so each element is a value, borrowed and copied in. An owner or an `&` value fills `T` with a reference type, which is outside `Type`, so it is illegal here (§3.10).
-- **`ArrayRef.roaming`** takes `@concepts$Array[^T Either, n @concepts$Int]`, so each element is taken. An owner moves in, so it is a roaming owner or a temporary ([`lifetimes.md`](lifetimes.md) §1.2), and a value is copied. An `&` value has no owner to hand over, so it is illegal here.
+- **`ArrayRef.roaming`** takes `@concepts$Array[^T Type or #Type, n @concepts$Int]`, so each element is taken. An owner moves in, so it is a roaming owner or a temporary ([`lifetimes.md`](lifetimes.md) §1.2), and a value is copied. An `&` value has no owner to hand over, so it is illegal here.
 - **`ArrayRef.refs`** takes `@concepts$Array[&T #Type, n @concepts$Int]` and builds an `ArrayRef[&T, n]`, so each element is a settled place that mints a reference, or an existing `&T` value that is copied ([`memory.md`](memory.md) §2.8).
 
 These are ordinary parameter types (§3.2), so a constructor or function declared in Zane may write any of the three and passes a literal's elements the same way. Only `ArrayRef.refs` builds an `ArrayRef` of references, because a verb's `T` is never an `&` type (§3.10).
@@ -778,7 +780,7 @@ Its elements are fixed storage: they are all present from construction and never
 
 ### 8.5 ListRef is the dynamically sized reference primitive
 
-`@primitives$ListRef[T Either]` is a reference-type storage primitive with `List`'s layout (§8.3). `T` may be a value type, a reference type, or an `&` type (§3.10). `core` declares `ListRef[T]` over it as a `#` reference type. A `ListRef` is built empty from its element type, an `&` type included (§8.6), or from an array literal by `@primitives$ListRef`, `ListRef.roaming`, or `ListRef.refs`. Each passes the literal's elements in the mode its `ArrayRef` namesake writes (§8.4), and pushes them in written order, so `ListRef.refs` builds a `ListRef[&T]`.
+`@primitives$ListRef[T Type or #Type]` is a reference-type storage primitive with `List`'s layout (§8.3). `T` may be a value type, a reference type, or an `&` type (§3.10). `core` declares `ListRef[T]` over it as a `#` reference type. A `ListRef` is built empty from its element type, an `&` type included (§8.6), or from an array literal by `@primitives$ListRef`, `ListRef.roaming`, or `ListRef.refs`. Each passes the literal's elements in the mode its `ArrayRef` namesake writes (§8.4), and pushes them in written order, so `ListRef.refs` builds a `ListRef[&T]`.
 
 A `ListRef` grows by `push` (§8.6). A `ListRef[T]` takes each new element through a `^T` parameter: an element of a reference type is an owner that moves in, and a value is copied in. A `ListRef[&T]` takes each through an `&T` parameter, so each new element is a reference minted from a settled place or copied from an existing one, and comes to rest in the list: each push compares its owner's scope with the list's ([`lifetimes.md`](lifetimes.md) §1.11). Its elements are dynamic storage: they come and go while the list lives, so each is roaming whatever the list's state, and none may be referenced ([`memory.md`](memory.md) §2.8.1). Reading an `&` element copies the reference it holds, and overwriting one repoints it.
 
@@ -804,16 +806,16 @@ Each container primitive has a subscript that names the element at a position, c
 
 ```zane
 (this @primitives$Array[T Type, n @concepts$Int])[index @primitives$I64]
-(this @primitives$ArrayRef[T Either, n @concepts$Int])[index @primitives$I64]
+(this @primitives$ArrayRef[T Type or #Type, n @concepts$Int])[index @primitives$I64]
 (this @primitives$ArrayRef[&T #Type, n @concepts$Int])[index @primitives$I64]
 (this @primitives$List[T Type])[index @primitives$I64]
-(this @primitives$ListRef[T Either])[index @primitives$I64]
+(this @primitives$ListRef[T Type or #Type])[index @primitives$I64]
 (this @primitives$ListRef[&T #Type])[index @primitives$I64]
 ```
 
 A position outside the container stops the program ([`control-flow.md`](control-flow.md) §5.2). The element is a place, whose state §8.4 and §8.5 give ([`functions.md`](functions.md) §2.9). A reference container has two overloads of each verb, one for owners and values and one for references, because a verb's `T` is never an `&` type (§3.10).
 
-`@primitives$List(T Type)` and `@primitives$ListRef(T Either)` each build an empty list whose elements are of type `T`, as in `@primitives$List(@primitives$I64)`, and `@primitives$ListRef(&T #Type)` builds an empty list of references, as in `@primitives$ListRef(&Enemy)`; the literal constructors of §8.3 and §8.5 build one holding a literal's elements. A list grows and shrinks through four methods. Each has one overload whose subject is a `List` and two whose subject is a `ListRef`, and this section writes the `List` forms:
+`@primitives$List(T Type)` and `@primitives$ListRef(T Type or #Type)` each build an empty list whose elements are of type `T`, as in `@primitives$List(@primitives$I64)`, and `@primitives$ListRef(&T #Type)` builds an empty list of references, as in `@primitives$ListRef(&Enemy)`; the literal constructors of §8.3 and §8.5 build one holding a literal's elements. A list grows and shrinks through four methods. Each has one overload whose subject is a `List` and two whose subject is a `ListRef`, and this section writes the `List` forms:
 
 ```zane
 @primitives$Unit push(this @primitives$List[T Type], value ^T) mut
@@ -822,10 +824,10 @@ A position outside the container stops the program ([`control-flow.md`](control-
 ^T swapRemove(this @primitives$List[T Type], index @primitives$I64) mut
 ```
 
-The `ListRef` forms write `ListRef[T Either]` for `List[T Type]`, and the forms for references write `ListRef[&T #Type]` and pass the element as `&T` where the others write `^T`:
+The `ListRef` forms write `ListRef[T Type or #Type]` for `List[T Type]`, and the forms for references write `ListRef[&T #Type]` and pass the element as `&T` where the others write `^T`:
 
 ```zane
-@primitives$Unit push(this @primitives$ListRef[T Either], value ^T) mut
+@primitives$Unit push(this @primitives$ListRef[T Type or #Type], value ^T) mut
 @primitives$Unit push(this @primitives$ListRef[&T #Type], value &T) mut
 &T remove(this @primitives$ListRef[&T #Type], index @primitives$I64) mut
 ```
@@ -904,7 +906,7 @@ A verb that takes a map literal ([`syntax.md`](syntax.md) §2.10) declares a par
 ```zane
 @primitives$List.keys(values @concepts$Map[K Type, V Type or #Type])   // a @primitives$List[K]
 @primitives$List.values(values @concepts$Map[K Type, V Type])     // a @primitives$List[V]
-@primitives$ListRef.values(values @concepts$Map[K Type, V Either])  // a @primitives$ListRef[V]
+@primitives$ListRef.values(values @concepts$Map[K Type, V Type or #Type])  // a @primitives$ListRef[V]
 ```
 
 - **`List.keys`** gives the literal's keys, one per entry written, in written order. `K` is a value type, as every `List`'s element is (§8.3), and `V` is of either kind, so a `MapRef` constructor reads the keys of a literal whose values are owners.
