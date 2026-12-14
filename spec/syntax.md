@@ -218,7 +218,7 @@ TypeName
 ArrayRef[&Node, 4]
 ```
 
-`^TypeName` is a **roaming** owner of a reference type. It is legal on a local-variable declaration, a parameter, a return type, and an abort type, and nowhere else: never on a field, and never inside another type's arguments, except on the introduction that is the element of a parameter's own `@concepts$Array`, where it is the mode each literal element is passed in ([`generics.md`](generics.md) §3.2). In a function type it marks a return or parameter slot (§2.13). `^` and `&` are the only markers a type may carry, and never together.
+`^TypeName` is a **roaming** owner of a reference type. It is legal on a local-variable declaration, a parameter, a return type, and an abort type, and nowhere else: never on a field, and never inside another type's arguments, except in two places: as the argument that fills a parameter of a reference type's header, where it marks the objects as roaming owners, as in `ListRef[^Engine]` ([`generics.md`](generics.md) §3.10), and on the introduction that is the element of a parameter's own `@concepts$Array`, where it is the mode each literal element is passed in ([`generics.md`](generics.md) §3.2). In a function type it marks a return or parameter slot (§2.13). `^` and `&` are the only markers a type may carry, and never together.
 
 ```zane
 spare ^Engine = Engine();

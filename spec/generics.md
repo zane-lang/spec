@@ -239,7 +239,7 @@ Here `n` in the return position is the number the use site supplied for that par
 
 ### 3.6 A wrong-kind type argument is reported where the concrete type enters
 
-A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12); one that does not is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
+A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12), and an `&X` or `^X` that fills a parameter of a reference type's header does so when `X` satisfies it (§3.10); one that does not is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
 
 - A value mould holds only value types ([`memory.md`](memory.md) §2.10), so a parameter of a value mould that reaches one of its fields **MUST** have a kind within `Type`. A `List` is a value type, so its parameter is `T Type` (§8.3).
 - An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so the parameter under an `&` **MUST** have a kind within `#Type`.
@@ -393,7 +393,20 @@ A verb's type parameter is always filled with the type of an object, never with 
 
 A verb that works on references declares an `&T` parameter, whose `T` has a kind within `#Type` (§3.6). An explicit type parameter may be written `^T #Type` or `&T #Type` too: its argument is written `ListRef(^Enemy)` or `ListRef(&Enemy)`, and `T` is `Enemy` in both. A verb may overload explicit `T`, `^T`, and `&T` parameters against one another, overloads on passing mode that the compiler resolves from the call alone ([`functions.md`](functions.md) §4.1). The control-flow intrinsic `@controlflow$run` overloads a bare `T` against an `&T`, so a block can receive a reference ([`control-flow.md`](control-flow.md) §4.1).
 
-A type's header is different: a type has no behaviour of its own ([`types.md`](types.md) §2.4), so nothing in it reads `T` as an object. A parameter of a reference type's header, declared with a kind that every reference type satisfies, such as `#Type` or `Either`, may be filled with `&X`, for `X` a reference type, and the type then holds references where it would hold owners: `ListRef[&Enemy]` holds a reference to each enemy (§8.5). It may also be filled with `^X`, which marks the objects as roaming owners: `ListRef[^Enemy]` holds an owner of each enemy. The type checks neither mark itself. It passes its argument on, and the storage that receives it checks it: a container primitive's element parameter (§8.4, §8.5), or a field, which never takes a `^` type, since no field is declared roaming ([`memory.md`](memory.md) §2.8.1). So `core`'s `ListRef[T Either]` accepts `Enemy` in its header, and its `@primitives$ListRef[T]` field rejects it. A parameter on which the type's body itself writes `&`, such as `at` in `type Pin[T #Type] = #struct { at &T; }`, is never filled with an `&` type, since an `&` of an `&` is no type. A value type holds no reference ([`memory.md`](memory.md) §2.10), and no parameter of a package's header is filled with a `^` or `&` type either.
+A type's header is different: a type has no behaviour of its own ([`types.md`](types.md) §2.4), so nothing in it reads `T` as an object. A parameter of a reference type's header may be filled with `&X`, for `X` a reference type that satisfies the kind of the parameter, and the type then holds references where it would hold owners: `ListRef[&Enemy]` holds a reference to each enemy (§8.5). It may also be filled with `^X` under the same condition, which marks the objects as roaming owners: `ListRef[^Enemy]` holds an owner of each enemy. The compiler checks the kind of the parameter against `X`, the type of the objects, since an `&` or `^` type declares nothing and so matches no requirement (§3.12). A kind with requirements therefore takes both marks as `#Type` and `Either` do, here with the `Weapon`, `Bow`, and `Vase` of §3.12:
+
+```zane
+type Armory[T Weapon] = #struct {
+    racks ListRef[T];
+}
+
+alias Kept = Armory[^Bow];    // legal: Bow satisfies Weapon, and the list holds owners
+alias Lent = Armory[&Bow];    // legal: the list holds references
+alias Bare = Armory[Bow];     // error at Bow: the ListRef primitive takes no bare reference type
+alias Odd = Armory[&Vase];    // error at Vase: Vase declares no fire
+```
+
+The type checks neither mark itself. It passes its argument on, and the storage that receives it checks it: a container primitive's element parameter (§8.4, §8.5), or a field, which never takes a `^` type, since no field is declared roaming ([`memory.md`](memory.md) §2.8.1). So `core`'s `ListRef[T Either]` accepts `Enemy` in its header, and its `@primitives$ListRef[T]` field rejects it. A parameter on which the type's body itself writes `&`, such as `at` in `type Pin[T #Type] = #struct { at &T; }`, is never filled with an `&` type, since an `&` of an `&` is no type. A value type holds no reference ([`memory.md`](memory.md) §2.10), and no parameter of a package's header is filled with a `^` or `&` type either.
 
 A verb reaches a type that holds references or roaming owners through a nested type that writes the `&` or the `^`. `ListRef[T Type]`, `ListRef[^T #Type]`, and `ListRef[&T #Type]` are different parameter types, so a verb may declare one overload for each ([`functions.md`](functions.md) §4.3), and a verb's `T` stays an object type in all three. A type that may hold references gives each mode a constructor of its own, a named constructor for the references:
 
@@ -408,6 +421,7 @@ kept Box(Player());      // a Box[Player]; the unnamed constructor never builds 
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-list-of-owners-writes--on-its-element-type) — "A list of owners writes `^` on its element type".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-headers--or--argument-is-checked-by-its-objects-type) — "A header's `&` or `^` argument is checked by its object's type".
 
 ### 3.11 A kind's requirements are declarations without a body
 
@@ -490,7 +504,7 @@ Struct fields, function and method signatures, return types, aliases, and nested
 
 ### 4.2 Arguments are positional
 
-Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind it satisfies (§3.6); a number argument fills an `@concepts$Int` slot.
+Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind it satisfies, or, for an `&X` or `^X` argument, a kind that `X` satisfies (§3.6); a number argument fills an `@concepts$Int` slot.
 
 ```zane
 Array[Int, 10000]     // T = Int, n = 10000
@@ -968,7 +982,7 @@ The following are intentionally not specified in this version:
 | Number parameter | Declared `name @concepts$Int` with a lowercase name (`n`); ranges over compile-time integers and resolves to a number value in body positions |
 | Kinds and `@concepts$Int` | Concept types; never storage; the only concepts a type's or a package's `[ ]` header holds |
 | Per-kind body check | A generic body is checked at its declaration under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that both sides may satisfy; a body that needs different code on each side declares an overload for each |
-| No `&` in a verb's `T` | Inference reads the object, so a settled owner, a roaming owner, and an `&` value all fill `T` with the object's type, and the parameter's mode decides acceptance; a verb works on references through `&T`, an explicit `&T #Type` parameter, or a nested `[&T #Type]`; `&X` may fill a reference type's header parameter of a kind that every reference type satisfies, unless the type writes `&` on it |
+| No `&` in a verb's `T` | Inference reads the object, so a settled owner, a roaming owner, and an `&` value all fill `T` with the object's type, and the parameter's mode decides acceptance; a verb works on references through `&T`, an explicit `&T #Type` parameter, or a nested `[&T #Type]`; `&X` or `^X` may fill a reference type's header parameter when the reference type `X` satisfies the kind of that parameter, unless the type writes `&` on it |
 | Reference | A parameter is referenced by bare name; casing separates types from numbers. A type's or a package's header, or a verb's inline concept, marks an identifier as a parameter |
 | Type expression | `Type[arg, ...]`; a compile-time structural description; used in fields, signatures, returns, aliases, and nested arguments |
 | Call | `Type(arg, ...)`; a runtime construction or function call; always by bare name; never takes a type-argument list |
@@ -978,7 +992,7 @@ The following are intentionally not specified in this version:
 | Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, passes it to a verb when `T` satisfies the kind of each parameter it fills, and applies the requirements of the kind of `T`: verbs, constructors, and associated members, variant cases included and enum members excluded; an associated alias reached through `T` is of whatever kind its requirement names; anything else, a field read, enum map read, `match`, or call as a function value among them, is an error where the body writes it; the body is checked once, and an instance never fails for a use the body makes |
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `^T #Type` and `&T #Type` take a `^` or `&` type (`ListRef(^Enemy)`, `ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
-| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter, or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
+| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter (for a header's `&X` or `^X`, an `X` that does not), or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `ArrayRef[^X, n]` is `ArrayRef[X, n]`; `core` declares `ArrayRef` over it |
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
