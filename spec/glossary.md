@@ -242,7 +242,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.24 roaming owner
 
-- **Meaning:** An owner that may move anywhere. Neither it nor anything inside it can be referenced. It is a symbol, parameter, return, or abort written `^T` with `T` a reference type, a field or `ArrayRef` element of a roaming root, or any `ListRef` element or variant payload that holds an owner.
+- **Meaning:** An owner that may move anywhere. Neither it nor anything inside it can be referenced. It is a symbol, parameter, return, or abort written `^T` with `T` a reference type, a field or `ArrayRef` element of a roaming root, or any element of a `ListRef[^T]` or variant payload that holds an owner.
 - **Why this name:** The opposite of *settled* in the same register: an owner still travelling, which no reference can name.
 - **Canonical home:** [`memory.md`](memory.md) §2.1
 
@@ -404,7 +404,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.51 kind
 
-- **Meaning:** The concept of a type parameter: what a type must provide to fill it. Every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `and` and `or` combine kinds, `kind Name = Expr;` names one, as `core`'s `Either`, and a declared kind may carry requirements (§3.53). The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never an `&` type.
+- **Meaning:** The concept of a type parameter: what a type must provide to fill it. Every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `and` and `or` combine kinds, `kind Name = Expr;` names one, as `core`'s `Either`, and a declared kind may carry requirements (§3.53). The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never a `^` or `&` type, though a type's header parameter may take one, as in `ListRef[^Enemy]` and `ListRef[&Enemy]`.
 - **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis that `Type` and `#Type` split, and a declared kind with requirements is a further kind of type. "Concept" was taken by concept types. "Trait", "interface", and "protocol" each name a contract that a type declares it implements, while no declaration states that a type satisfies a kind. "Bound" and "constraint" name a restriction written on one parameter, while a kind is declared once, named, and combined.
 - **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10, §3.11
 

@@ -192,7 +192,7 @@ type Rack = #struct {
 }
 
 armory Armory();
-racks ListRef[Rack] = [Rack(armory.primary), Rack(armory.backup)];
+racks ListRef[^Rack] = [Rack(armory.primary), Rack(armory.backup)];
 current &Weapon = racks[1].weapon;  // legal: reads an `&Weapon` already stored in an element
 ```
 
@@ -225,7 +225,7 @@ garage.car = make(Int(2));     // settles in garage.car when garage is settled
 The parts of an owner take their state, settled or roaming, from the owner's position:
 
 - **Fixed storage inherits its root's state.** A struct's fields and an `ArrayRef`'s elements are settled under a settled root and roaming under a roaming one: they are fixed in number and all initialized at construction ([`generics.md`](generics.md) §8.4). An `Array` and a `List` are value types ([`generics.md`](generics.md) §8.1, §8.3), so they hold no owner at all (§2.10).
-- **Dynamic storage is always roaming.** A `ListRef`'s elements and a variant's payload come and go while the `ListRef` or variant holding them lives, so they are roaming even under a settled root. A settled `ListRef` may be referenced as a whole; its elements may not.
+- **Dynamic storage is always roaming.** A `ListRef`'s elements and a variant's payload come and go while the `ListRef` or variant holding them lives, so they are roaming even under a settled root, and a `ListRef` of owners writes its element type with `^`, as in `ListRef[^Car]` ([`generics.md`](generics.md) §8.5). A settled `ListRef` may be referenced as a whole; its elements may not.
 
 A field is never declared roaming. An `ArrayRef` element is never moved out, under either kind of root: its index is a runtime value, so which element is spent could not be tracked. A field of a **roaming** root may be moved out, because nothing can observe the root; the root is then partly spent, tracked in its declaration block as a spent symbol is ([`lifetimes.md`](lifetimes.md) §1.6). A field of a settled root is overwritten, never moved out (§2.2).
 
@@ -676,7 +676,7 @@ An overwrite destroys the old occupant while references to the slot remain. They
 | Concept | Rule |
 |---|---|
 | Settled owner | May be referenced; never moves; a bare reference-type symbol, or a field of a settled root |
-| Roaming owner | May move; nothing references it or anything inside it; written `^T` with `T` a reference type, and every `ListRef` element and variant payload that holds an owner |
+| Roaming owner | May move; nothing references it or anything inside it; written `^T` with `T` a reference type, and every element of a `ListRef[^T]` and variant payload that holds an owner |
 | Settling | A roaming owner settles by moving into a settled place; a settled owner never roams again |
 | Owning storage | Reference-typed symbols, fields, and container elements are directly initialized and may later be overwritten |
 | Settled overwrite | Destroys the old occupant and writes the replacement at the same address, reusing the block of every boxed member reached through struct fields and `ArrayRef` elements; references to the slot or any of its fields observe the replacement |
