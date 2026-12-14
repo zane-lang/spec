@@ -367,13 +367,13 @@ length @primitives$I64 = word:byteCount();      // 4
 first @primitives$U8 = word:byteAt(@primitives$I64(1));   // 98, the byte of b
 ```
 
-A **byte set** is a set of the 256 byte values, and the value type `@primitives$ByteSet` holds one. A copy of one is a set of its own. Its layout is the compiler's, and the only way to build one is the method `byteSet`:
+A **byte set** is a set of the 256 byte values, and the value type `@primitives$ByteSet` holds one. A copy of one is a set of its own. Its layout is the compiler's, and the only way to build one is its constructor, which takes 256 flags:
 
 ```zane
-@primitives$ByteSet byteSet(this @primitives$ArrayRef[T Type, 256])
+@primitives$ByteSet(flags @primitives$ArrayRef[@primitives$Bool, 256])
 ```
 
-`byteSet` gives the set of the bytes whose flags are set: the flag of the byte `b` is at position `b + 1`. `T` is `@primitives$Bool`, whose flag is set when it is `true`, `@primitives$U8`, whose flag is set when it is not `0`, or a struct whose only field is one of those types or another such struct, as `core`'s `Bool` and `U8` are. A `byteSet` call with any other `T` is a compile-time error.
+The constructor gives the set of the bytes whose flags are `true`: the flag of the byte `b` is at position `b + 1`. `core`'s `Bool` is a struct around `@primitives$Bool`, so an `ArrayRef[Bool, 256]` of `core`'s holds no array of the primitive, and `core`'s `byteSet(this ArrayRef[Bool, 256])` fills one from the field of each flag and passes it to the constructor.
 
 Two methods search a string for the bytes in a set:
 
@@ -385,7 +385,7 @@ Two methods search a string for the bytes in a set:
 `findAny` gives the first of the `count` positions from `from` whose byte is in `set`, or `0` when none is. `findPair` gives the first of those positions whose byte is in `first` and whose byte `gap` positions later is in `second`, or `0` when none is. Each search reads the bytes it tests, so a call whose `count` is below `1` reads none and gives `0`. Otherwise `findAny`'s `count` positions from `from` lie in the string, `findPair`'s `gap` is at least `0`, and its `count + gap` positions from `from` lie in it; any other call stops the program ([`control-flow.md`](control-flow.md) §5.2).
 
 ```zane
-vowels @primitives$ByteSet = flags:byteSet();      // flags marks a, e, i, o and u
+vowels @primitives$ByteSet(flags);                 // flags marks a, e, i, o and u
 at @primitives$I64 = word:findAny(@primitives$I64(1), word:byteCount(), vowels);   // 4, the e
 ```
 
@@ -961,7 +961,7 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Reading a number | `parseI64` and `parseF64` on `@primitives$String` read a literal's text with an optional `-`, and `parseF64At` reads part of a string the same way; each aborts with `@primitives$Unit` on any other text or a value that does not fit; they are methods, since a constructor cannot abort |
 | Writing a number | `@primitives$String` has a constructor from each scalar primitive: an integer's decimal digits, and a float's shortest decimal that spells it, in fixed or scientific notation, or `nan`, `inf`, or `-inf` |
 | String bytes | `byteCount` gives a string's length in bytes, `byteAt` the byte at a position counted from 1, and `hashBytes` a hash that is equal for equal strings within one run |
-| Byte set | `@primitives$ByteSet`, a value type built only by `byteSet` from an `@primitives$ArrayRef` of 256 flags; `findAny` and `findPair` search a string's bytes for the bytes in a set and give the first position found, or `0` |
+| Byte set | `@primitives$ByteSet`, a value type built only by its constructor from an `@primitives$ArrayRef[@primitives$Bool, 256]` of flags; `findAny` and `findPair` search a string's bytes for the bytes in a set and give the first position found, or `0` |
 | Text escapes | `@primitives$String` keeps a literal's backslash sequences as written; `@primitives$String.escaped` reads `\n`, `\t`, `\r`, `\0`, and `\\` in the literal's fragments, never in an interpolated value |
 | String interpolation | `\%var` captures a copied `@primitives$String`, accepting a direct primitive or one ordinary implicit conversion; the result remains a string concept and may carry runtime values |
 | `Unit` | Empty `core` value type; `Unit()` constructs its sole value, which may be stored or used as a generic argument |
