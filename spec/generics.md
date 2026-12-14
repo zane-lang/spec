@@ -893,6 +893,7 @@ same @primitives$Bool = row:sameRange(@primitives$I64(1), row, @primitives$I64(2
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-list-primitives-operations-are-specified-and-a-position-outside-a-list-stops-the-program) — "The list primitives' operations are specified, and a position outside a list stops the program".
+> **Story:** [`stories/generics.md`](../stories/generics.md#the-list-range-methods-name-their-element-types-with-layout-kinds) — "The list range methods name their element types with layout kinds".
 
 ### 8.7 A map literal's entries are read into lists
 
