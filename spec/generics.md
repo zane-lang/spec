@@ -352,6 +352,7 @@ A function is therefore never found through the type argument: one declared in t
 The rule fixes the operations a body may apply to its type arguments and leaves open how a compiler checks and compiles it. Under it, a future constraint on a type parameter (§9) is a list of verb signatures, and a generic function value's representation (§9) needs one entry per verb and never a type argument's field layout.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#only-verbs-reach-a-veiled-value) — "Only verbs reach a veiled value".
+> **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 
 ### 3.9 A generic body is checked once for each side of the value/reference axis
 

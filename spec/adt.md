@@ -39,6 +39,7 @@ Per-member associated data is attached externally through an enum map (§6), whi
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#separate-enum-and-variant-keywords) — "Separate `enum` and `variant` keywords".
 > **Story:** [`stories/types.md`](../stories/types.md#naming-the-last-shape-the-peer-mould) — "Naming the last shape: the peer mould".
+> **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 
 ### 2.2 Enum constructors
 
@@ -164,6 +165,7 @@ three Countdown = Countdown.more(two);  // legal: `two` is copied, and is still 
 **One surface, one mechanism.** The `Type.member(args)` form — in both its long (`e Expr = Expr.intLit("5")`) and short (`e Expr.intLit("5")`) declaration — is the surface every associated function uses (see [`types.md`](types.md) §3.4): `v Vector2.diagonal(Float(3.0))` reads and declares just like `e Expr.intLit("5")`. A case is an associated function the compiler declares, and a named constructor one the type's package declares, so a named constructor's name differs from every case of its type (§3.3).
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#naming-a-case-not-calling-a-constructor) — "Naming a case, not calling a constructor".
+> **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 
 ### 3.3 Variant constructors
 
