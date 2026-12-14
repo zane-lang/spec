@@ -682,7 +682,7 @@ car Car(Engine());  // legal: a temporary moves into the field
 
 ### 3.10 Type and number parameters
 
-A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a type-argument list. A constructor has no `[ ]` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a `Type` or `@concepts$Int` value parameter is passed explicitly as an ordinary argument.
+A constructor for a parameterized type receives its type and number parameters in one of two ways, because a constructor call never carries a type-argument list. A constructor has no `[ ]` header: a parameter introduced inline — on a value parameter's type or in a nested type — is inferred from the value arguments; a parameter declared as a value parameter whose concept is a kind or `@concepts$Int` is passed explicitly as an ordinary argument.
 
 ```zane
 // inferred: T is introduced inline and deduced from the value arguments
@@ -691,14 +691,14 @@ Vector[T](x T Type, y T Type) {
 }
 
 // explicit: the type and size are passed as arguments
-Array[T, n](T Type, n @concepts$Int) {
-    // zero-initialise n elements of type T
+Array[T, n](T FromInt, n @concepts$Int) {
+    // n elements of type T, each T(0)
 }
 ```
 
 The constructor's name is its return type, so a constructor for a parameterized type names the applied type (`Vector[T]`, `Array[T, n]`); the `[...]` holds bare references to the inline-introduced or explicitly passed parameters (it carries `T`, not `T Type`, so it is not a reintroduced header). The call is always by bare name.
 
-A type value parameter is usable as a type inside the body (for example, `T(0)`); an `@concepts$Int` value parameter is usable as a number. A constructor is always called by its bare name: `Vector(Int(2), Int(3))` infers `T`, while `Array(Int, 10000)` passes the type and size explicitly.
+A type value parameter is usable as a type inside the body, through the requirements of the kind of the parameter: `T(0)` needs a kind that requires a constructor from `@concepts$Int`, as `FromInt` does ([`generics.md`](generics.md) §5.3). An `@concepts$Int` value parameter is usable as a number. A constructor is always called by its bare name: `Vector(Int(2), Int(3))` infers `T`, while `Array(Int, 10000)` passes the type and size explicitly.
 
 > **See also:** [`generics.md`](generics.md) §5 for the complete rules on how types and numbers reach a constructor, and §3 for the unified parameter system.
 

@@ -165,7 +165,7 @@ Box[T](value ^T Either) => init{value;}   // takes the owner, or copies a value,
 Pin[T](at &T #Type) => init{at;}          // takes a reference, to store it
 ```
 
-A nested introduction carries a marker in one place: the element of a value parameter's own `@concepts$Array`, the concept type an array literal carries ([`syntax.md`](syntax.md) §2.9). Each element of the literal is passed on its own, so the marker there is the mode each element is passed in, as the marker on a parameter's own type is that parameter's: `values @concepts$Array[^T Either, n @concepts$Int]` takes each element's owner, and `values @concepts$Array[&T #Type, n @concepts$Int]` takes a reference to each (§8.4). Every other nested introduction in a type argument is bare, since no other type argument is passed.
+A nested introduction carries a marker in one place: the element of a value parameter's own `@concepts$Array`, the concept type an array literal carries ([`syntax.md`](syntax.md) §2.9). Each element of the literal is passed on its own, so the marker there is the mode each element is passed in, as the marker on a parameter's own type is that parameter's: `values @concepts$Array[^T Either, n @concepts$Int]` takes each element's owner, and `values @concepts$Array[&T #Type, n @concepts$Int]` takes a reference to each (§8.4). Every other nested introduction in a type argument carries no marker, since no other type argument is passed. An `&` on a nested introduction that fills a header parameter taking `&X` (§3.10) is no marker but part of the type argument: in `this @primitives$ListRef[&T #Type]` the list holds references, and `T` is the type of the objects they name.
 
 When a value parameter's own type is a function type ([`syntax.md`](syntax.md) §2.13), its return slot and parameter slots take an introduction too, in the form a value parameter's own type uses: `T Type`, `^T Either` or `&T #Type`, each with a kind that its use allows. A slot of a function type already carries a passing mode, so the marker on an introduction there is that slot's mode. As every introduction does, the parameter belongs to the verb whose signature contains the function type. The verb is therefore generic, and each function value a call passes to it is not: the compiler reads the parameter off the function value's own type. Here `make [^T Either|Int]` introduces `T` at the return slot of `make`'s type, and a call passes a lambda that returns an owner of `T`:
 
@@ -389,7 +389,7 @@ The compiler judges the body by every type that satisfies a kind, never by the t
 
 ### 3.10 A verb never binds a type parameter to an `&` type
 
-A verb's type parameter is always filled with the type of an object, never with an `&` type. Inference reads the object an argument names, not the way the caller holds it: a settled `Player`, a roaming `Player`, and an `&Player` passed at `x T #Type` all fill `T` with `Player`. The compiler then accepts or refuses the argument by the parameter's passing mode, as for a concrete type ([`memory.md`](memory.md) §2.9): a bare `T` borrows any of the three, a `^T` takes only a roaming owner or a temporary, and an `&T` takes only a settled place or an existing reference. A `T` in a verb's body therefore always names the object's type, and `T()` constructs one.
+A verb's type parameter is always filled with the type of an object, never with an `&` type. Inference reads the object an argument names, not the way the caller holds it: a settled `Player`, a roaming `Player`, and an `&Player` passed at `x T #Type` all fill `T` with `Player`. The compiler then accepts or refuses the argument by the parameter's passing mode, as for a concrete type ([`memory.md`](memory.md) §2.9): a bare `T` borrows any of the three, a `^T` takes only a roaming owner or a temporary, and an `&T` takes only a settled place or an existing reference. A `T` in a verb's body therefore always names the object's type, and `T()` constructs one when the kind of `T` requires that constructor (§3.11).
 
 A verb that works on references declares an `&T` parameter, whose `T` has a kind within `#Type` (§3.6). An explicit type parameter may be written `&T #Type` too: its argument is an `&` type, written `ListRef(&Enemy)`, and `T` is `Enemy`. A verb may overload an explicit `T` parameter against an explicit `&T` one, the one overload on passing mode that the compiler resolves from the call alone ([`functions.md`](functions.md) §4.1).
 
@@ -518,7 +518,7 @@ T first(arr Array[T, n]) { ... }               // ILLEGAL in a verb: nothing int
                                                // so the bare names are undefined
 ```
 
-So a `[ ]` list in a verb may mix three sorts of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). The type argument of `@concepts$Block` is the one `[ ]` entry that never carries a concept: it neither introduces a parameter nor repeats one's concept, since a block argument fixes none (§5.5). An introduction there is bare, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
+So a `[ ]` list in a verb may mix three sorts of entry: an *introduction* (`T Type`), a *reference* to a parameter already introduced in the same signature (`T`) or in the header of a parameterized package that declares the verb (`App`), and a *concrete argument* (`Int`). The type argument of `@concepts$Block` is the one `[ ]` entry that never carries a concept: it neither introduces a parameter nor repeats one's concept, since a block argument fixes none (§5.5). An introduction there carries no marker, except as the element of a parameter's own `@concepts$Array`, where it may carry the mode each element is passed in, and except where `&T` fills a header parameter that takes `&X`, where the `&` is part of the type argument (§3.2). A type definition's or a package's header holds only introductions; a type expression outside any verb — a field, a return type of a non-generic verb, an alias — holds only references and concrete arguments.
 
 ---
 
@@ -570,19 +570,22 @@ A type or number can instead be passed as an ordinary argument by declaring a va
 The distinction from §5.2 is purely structural, read off the parameter's shape. An *inferred* parameter rides on a value parameter's **type** (`x T Type` — a value `x` whose type is the fresh parameter `T`) or in a nested type, so a value argument fixes it. An *explicit* parameter **is** the value parameter (`T Type` — a value parameter named `T` whose concept is the kind `Type`), so the caller passes it directly. The first carries a value name before the concept-typed type; the second does not.
 
 ```zane
-Vector[T](T Type) {
+kind FromInt = Type;
+FromInt(value @concepts$Int);
+
+Vector[T](T FromInt) {
     return init{ x = T(0); y = T(0); }
 }
 
-Array[T, n](T Type, n @concepts$Int) {
-    // zero-initialise n elements of type T
+Array[T, n](T FromInt, n @concepts$Int) {
+    // n elements of type T, each T(0)
 }
 
 vec Vector(Int);             // Int passed as the type argument
 arr Array(Int, 10000);       // Int passed as the type, 10000 as the size
 ```
 
-A type value parameter is usable as a type inside the body (for example, `T(0)`); an `@concepts$Int` value parameter is usable as a number. An explicit type parameter written `&T #Type` takes an `&` type, as in `ListRef(&Enemy)`, and `T` names the object type inside the body (§3.10). This is the practical payoff of types being compile-time values: a type handed to a constructor is just an argument the body can execute.
+A type value parameter is usable as a type inside the body, through the requirements of the kind of the parameter (§3.8): `T(0)` is legal because `FromInt` requires a constructor from `@concepts$Int`, and `core`'s `Int` declares one. An `@concepts$Int` value parameter is usable as a number. An explicit type parameter written `&T #Type` takes an `&` type, as in `ListRef(&Enemy)`, and `T` names the object type inside the body (§3.10). This is the practical payoff of types being compile-time values: a type handed to a constructor is just an argument the body can execute.
 
 Every verb may declare a type value parameter: a function, a method, a constructor, or an operator, whose operand is then a type ([`operators.md`](operators.md) §2.8). A subscript may declare one among its index parameters ([`functions.md`](functions.md) §2.9). A slot of a function type holds a kind only inside an introduction (§3.2), which belongs to the enclosing verb. A function value that takes a type as its own argument is generic, and §9 defers it.
 
@@ -674,8 +677,8 @@ arr Array([1, 2, 3, 10], Int);              // T = Int passed, n = 4 inferred, e
 ### 6.2 Explicit type and size
 
 ```zane
-Array[T, n](T Type, n @concepts$Int) {  // called as Array(Int, 10000)
-    // zero-initialise n elements of type T
+Array[T, n](T FromInt, n @concepts$Int) {  // called as Array(Int, 10000)
+    // n elements of type T, each T(0)
 }
 
 arr Array(Int, 10000);       // T = Int passed, n = 10000 passed
@@ -899,12 +902,12 @@ same Bool = scores:sameRange(2, scores, 3, 1);     // true
 A verb that takes a map literal ([`syntax.md`](syntax.md) §2.10) declares a parameter of its concept type, such as `@concepts$Map[K Type, V Type]`, which fixes `K` and `V` from the literal's entries. Like any concept type, the parameter is never storage: the body reads the entries only by passing the parameter to these named constructors.
 
 ```zane
-@primitives$List.keys(values @concepts$Map[K Type, V Type])       // a @primitives$List[K]
+@primitives$List.keys(values @concepts$Map[K Type, V Type or #Type])   // a @primitives$List[K]
 @primitives$List.values(values @concepts$Map[K Type, V Type])     // a @primitives$List[V]
 @primitives$ListRef.values(values @concepts$Map[K Type, V Either])  // a @primitives$ListRef[V]
 ```
 
-- **`List.keys`** gives the literal's keys, one per entry written, in written order. `K` is a value type, as every `List`'s element is (§8.3).
+- **`List.keys`** gives the literal's keys, one per entry written, in written order. `K` is a value type, as every `List`'s element is (§8.3), and `V` is of either kind, so a `MapRef` constructor reads the keys of a literal whose values are owners.
 - **`List.values`** gives its values in the same order, for a value type `V`.
 - **`ListRef.values`** gives its values as a `ListRef[V]`, for a value type or a reference type `V`: an owner moves in, and a value is copied in. `V` is never an `&` type (§3.10), and each value is taken, so an `&` value or a settled owner written in the literal is illegal there.
 
@@ -973,6 +976,6 @@ The following are intentionally not specified in this version:
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds an owner, which is then a roaming owner, a value, or a reference; built empty, `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload for `ListRef[T Either]` and one for `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
-| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which requires `hash` and `==`, equal keys hashing equally |
+| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, `List.keys` takes a `V` of either kind, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which requires `hash` and `==`, equal keys hashing equally |
 | Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` and `hashRange` over `Key` and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |
