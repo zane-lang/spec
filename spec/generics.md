@@ -315,11 +315,10 @@ Every other use of a veiled value is a compile-time error, reported where the bo
 
 - reading or writing a field (`x.value`);
 - reading an enum map property ([`adt.md`](adt.md) §6), `x.colorName`;
-- naming an enum member through the parameter, `T.red`;
 - a `match` on the value ([`adt.md`](adt.md) §5);
 - calling the value as a function value, `x(1)`.
 
-A call written `T.name(...)` is always a named-constructor call, resolved per instance like every other verb below. A named constructor's name differs from every case of its type ([`types.md`](types.md) §3.4), so `T.done(Unit())` never names a case: when the type that fills `T` declares no constructor `T.done`, the instantiation is ill-formed, and the compiler reports the error at the type's origin.
+A body may also use the associated members of a type parameter ([`types.md`](types.md) §3.4): `T.make(...)` calls an associated function, `T.limit` reads an associated constant, and `T.Inner` names an associated alias. Each is resolved per instance, against the type that fills `T`, like every verb below. An enum member and a variant case are such members, so `T.red` reads the constant and `T.done(Unit())` calls the case's function whenever the type that fills `T` has them. When that type has no such member, the instantiation is ill-formed, and the compiler reports the error at the type's origin. An associated alias reached through a type parameter names a type the body cannot see, so the body treats it as a type parameter of kind `Either` (§3.9): a value of type `App.Dsp` is veiled as well, and the body is checked for both sides.
 
 ```zane
 type Knob = struct { value Float; }
@@ -345,7 +344,7 @@ Each kind of verb on a veiled value resolves per instance, against the concrete 
 |---|---|---|
 | Method, `x:level()` | the home package of the subject's type first ([`functions.md`](functions.md) §6.1) | yes |
 | Operator, `x + y` | the operands' home packages ([`operators.md`](operators.md) §2.2) | yes |
-| Constructor, `T(...)`, `T.name(...)` | the constructors of the type that fills `T` ([`types.md`](types.md) §3.1) | yes |
+| Constructor or associated member, `T(...)`, `T.name(...)`, `T.limit` | the constructors and associated members of the type that fills `T` ([`types.md`](types.md) §3.1, §3.4) | yes |
 | Function, `clamp(x)`, `util$clamp(x)` | the generic body's own package and the spellings its file has ([`packages.md`](packages.md) §3.6) | no |
 
 A function is therefore never found through the type argument: one declared in the type argument's own package is out of the body's reach unless the body's file imports that package itself, and a body that needs the type's own behaviour calls a method: `x:f()` already searches the home package of `x`'s type first. When the concrete type has no verb that matches a call, the instantiation is ill-formed, and the compiler reports the error at the type's origin, with the path from there to the call, as §3.6 requires for a wrong-kind type argument.
@@ -885,7 +884,7 @@ The following are intentionally not specified in this version:
 | Inferred parameter | Introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type; deduced from the value arguments at the call |
 | Marked and bare occurrences | An argument at a marked occurrence (`x T Type`) fixes `T` to its own type and is never converted, and every marked occurrence fixes the same type; an argument at a bare occurrence (`y T`) converts to the type fixed elsewhere |
 | Type-parameter subject | `this S Either` introduces `S` as the subject's whole type, so the method applies to a subject of any type; the subject is a veiled value; lookup reaches it through the spelling the file has for its package |
-| Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, calls methods, functions, operators and constructors on it, and reads its subscripts; a field read, enum map read, enum member named without a call (`T.red`), `match`, or call as a function value on it is an error where the body writes it; `T.name(...)` is always a named-constructor call; a missing verb is reported at the type's origin |
+| Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, calls methods, functions, operators and constructors on it, and reads its subscripts; a field read, enum map read, `match`, or call as a function value on it is an error where the body writes it; the body reaches `T`'s associated members, enum members and variant cases included, and treats an associated alias reached through `T` as a parameter of kind `Either`; a missing verb or member is reported at the type's origin |
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `&T #Type` takes an `&` type (`ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
 | Wrong-kind type argument | A value mould's field parameter outside `Type`, an `&` parameter outside `#Type`, or a forwarded parameter outside the kind of its target is an error at the declaration; a type outside the kind of its parameter, or a concept type in any storage, is reported at its origin: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |

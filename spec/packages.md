@@ -181,7 +181,7 @@ Two imports that would give one entity two spellings in the same file are a comp
 
 ### 3.5 An imported name carries every declaration that shares it
 
-A `pkg$member` import brings every accessible package-scope declaration in `pkg` named `member`. For a verb the import brings the whole overload set: an overloaded name is a set of candidates that only a call site collapses ([`functions.md`](functions.md) §7.1), so importing one member of the set is not expressible. For a type name the import brings the type together with its constructors ([`types.md`](types.md) §3.1) and its named constructors (§3.4), so an imported type can be constructed. A method is a declaration an import brings only when its subject is a type parameter (§3.6).
+A `pkg$member` import brings every accessible package-scope declaration in `pkg` named `member`. For a verb the import brings the whole overload set: an overloaded name is a set of candidates that only a call site collapses ([`functions.md`](functions.md) §7.1), so importing one member of the set is not expressible. For a type name the import brings the type together with its constructors ([`types.md`](types.md) §3.1) and its associated members, named constructors among them ([`types.md`](types.md) §3.4), so an imported type can be constructed and its members read. A method is a declaration an import brings only when its subject is a type parameter (§3.6).
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 

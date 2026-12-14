@@ -188,13 +188,13 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.15 variant (sum mould)
 
-- **Meaning:** A `variant` is a **sum mould**: a value of the type it declares holds exactly one of its named members at a time. Its body grammar is identical to a `struct` — the product mould — with the keyword flipping product into sum. Reading a member is partial and therefore abortable. A variant value is built by naming a case, or by a constructor the variant declares, which returns a case.
+- **Meaning:** A `variant` is a **sum mould**: a value of the type it declares holds exactly one of its named members at a time. Its body grammar is identical to a `struct` — the product mould — with the keyword flipping product into sum. Reading a member is partial and therefore abortable. A variant value is built by calling a case, an associated function the compiler declares (§3.52), or by a constructor the variant declares, which returns a case.
 - **Why this name:** "Variant" is the established name for a tagged sum of alternatives, and it reads as a peer of `struct` since the two share one body grammar.
 - **Canonical home:** [`adt.md`](adt.md) §3
 
 ### 3.16 enum (uniform peers)
 
-- **Meaning:** An `enum` is a closed set of interchangeable, payloadless peer members of one uniform category (colors, weekdays). It is not a sum mould; per-member data is attached externally by an enum map. An enum may declare constructors, each returning a member.
+- **Meaning:** An `enum` is a closed set of interchangeable, payloadless peer members of one uniform category (colors, weekdays). It is not a sum mould; per-member data is attached externally by an enum map. Each member is an associated constant the compiler declares (§3.52), and an enum may declare constructors, each returning a member.
 - **Why this name:** "Enum" matches the common meaning of an enumeration of equal-rank constants, and the spec reserves it for that uniform-peer role rather than overloading it with the sum-type role given to `variant`.
 - **Canonical home:** [`adt.md`](adt.md) §2
 
@@ -398,7 +398,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.50 veiled value
 
-- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App #Type, Dsp #Type, Info Type, Params Type]`, a `this S Either` subject, or a `T` read from a field of `Box[T]`. The body may hold it, under the value rules, the owner rules, or both, as the kind of its type determines, and reach it through methods, functions, operators, subscripts and constructors, and `T.name(...)` is always a named-constructor call; a field read or write, an enum map read, naming an enum member, a `match`, or a call as a function value on it is an error.
+- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App #Type, Dsp #Type, Info Type, Params Type]`, a `this S Either` subject, or a `T` read from a field of `Box[T]`. The body may hold it, under the value rules, the owner rules, or both, as the kind of its type determines, and reach it through methods, functions, operators, subscripts and constructors, and may use the associated members of `T`; a field read or write, an enum map read, a `match`, or a call as a function value on it is an error.
 - **Why this name:** A veiled object is present and whole but its face is hidden; the generic body handles the value without seeing its type, and the caller, who supplies the type, always sees it. The name names the restriction itself, and it borrows no meaning from "opaque", which the spec already uses for a foreign handle's C object.
 - **Canonical home:** [`generics.md`](generics.md) §3.8
 
@@ -407,6 +407,12 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** A set of types, and the concept of a type parameter. The compiler provides `Type`, every value type and concept type, and `#Type`, every reference type, which share none; `and` and `or` combine kinds, and `kind Name = Expr;` names one, as `core`'s `Either`. The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never an `&` type.
 - **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis it splits. "Concept" was taken by concept types, "bound" and "constraint" suit a list of required verbs, and "universe" is foreign to most readers.
 - **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10
+
+### 3.52 associated member / named constructor
+
+- **Meaning:** A declaration named `Type.member` in the type's home package: an **associated constant** (`Synth.name String("Synth");`), an **associated function** (`Int Synth.maxVoices()`), or an **associated alias** (`alias Synth.Dsp = SynthDsp;`). An associated function that writes no return type returns its type and is a **named constructor**. The compiler declares each enum member as an associated constant and each variant case as an associated function.
+- **Why this name:** Rust calls a type's constants, functions, and types its associated items, so readers who know it read the word correctly. "Static member" ties the idea to a storage duration, and "type-scoped" would borrow "scope", which the spec keeps for the block that bounds a lifetime (§3.43).
+- **Canonical home:** [`types.md`](types.md) §3.4
 
 ---
 

@@ -29,7 +29,7 @@ type Operator = enum [ add, sub, mul, div, eq, lessEq, moreEq, less, more ];
 type Colors = enum [ red, green, blue ];
 ```
 
-A member is accessed as a value through the type name: `Colors.red`. The type is uppercase and the member is lowercase, so member selection (`Colors.red`) reads exactly like field selection (`vec.x`) and the casing rule (see [`lexical.md`](lexical.md) §3) is never broken.
+Each member is an associated constant that the compiler declares for the enum ([`types.md`](types.md) §3.4), read as a value through the type name: `Colors.red`. The type is uppercase and the member is lowercase, so member selection (`Colors.red`) reads exactly like field selection (`vec.x`) and the casing rule (see [`lexical.md`](lexical.md) §3) is never broken. A member is read wherever any other associated constant is, a generic body included ([`generics.md`](generics.md) §3.8).
 
 ### 2.1 Why an enum is not a variant
 
@@ -54,7 +54,7 @@ base Colors();                // base : Colors, holding red
 shade Colors.background();    // shade : Colors, holding blue
 ```
 
-A named enum constructor's name differs from every member of the enum ([`types.md`](types.md) §3.4), so `Colors.background` names a constructor and `Colors.red` a member. Naming a member stays built-in syntax with no verb behind it; an enum constructor is a declared verb that returns a member.
+A named enum constructor's name differs from every member of the enum ([`types.md`](types.md) §3.4), since both are associated members of the enum: `Colors.background` names a constructor, and `Colors.red` a constant the compiler declares.
 
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
 
@@ -99,9 +99,7 @@ type Expr = #variant {
 
 `left`, `right`, `flip`, and `parenthesized` are ordinary **owning** members: an `Operation` owns the two `Expr` nodes it holds, and an `Expr.flip` owns the `Expr` under it. Every one of them leads back to `Expr`, and the compiler boxes each of `Expr`'s payloads that does, so every type here stays finite and `left` and `right` are inline `Expr` values (§4). No `&` appears, and none is required.
 
-A member projected as a type is written `Expr.intLit`: `Expr` is the type (uppercase) and `.intLit` is member selection (lowercase), exactly like `vec.x`.
-
-Reading a member of a variant value is **partial**: the case may not be the live case. A member read is therefore an **abortable** access (`?` / `??`, see [`error-handling.md`](error-handling.md)). A variant member projection is not a reference source: a payload is always roaming, because the variant may stay alive while its live case changes and the old payload disappears ([`memory.md`](memory.md) §2.8.1). Code that needs durable access takes a reference to the whole reference variant and performs the case read through that reference when needed (see [`memory.md`](memory.md) §2.8). The primary consumer of a variant is the exhaustive `match` block (§5). A single-payload case, once bound, behaves as its payload, so a value of `Expr.intLit`'s payload type reaches that payload's members directly.
+Reading a member of a variant value is **partial**: the case may not be the live case. A member read is therefore an **abortable** access (`?` / `??`, see [`error-handling.md`](error-handling.md)). A variant member projection is not a reference source: a payload is always roaming, because the variant may stay alive while its live case changes and the old payload disappears ([`memory.md`](memory.md) §2.8.1). Code that needs durable access takes a reference to the whole reference variant and performs the case read through that reference when needed (see [`memory.md`](memory.md) §2.8). The primary consumer of a variant is the exhaustive `match` block (§5). A single-payload case, once bound, behaves as its payload, so a binder of the `intLit` case is a `String` and reaches the members of `String` directly.
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#a-variant-payload-is-not-a-guest-source) — "A variant payload is not a guest source".
 
@@ -122,9 +120,9 @@ A `struct` and a `variant` share one declaration body. The keyword flips four pr
 
 ### 3.2 Constructing a variant
 
-A variant value is built by **naming a case and supplying its payload**: `Expr.intLit("5")` selects the `intLit` case, gives it its payload, and produces an `Expr` with that case live. The form is `<Variant>.<case>(payload)` — `Expr` is the type (uppercase) and `.intLit` the case (lowercase), the same `Type.member` selection that reads a case and that names an `enum` member (§2). A case carries **exactly one** payload type (§3), so the form takes **exactly one** argument.
+A variant value is built by **naming a case and supplying its payload**: `Expr.intLit("5")` selects the `intLit` case, gives it its payload, and produces an `Expr` with that case live. The form is `<Variant>.<case>(payload)` — `Expr` is the type (uppercase) and `.intLit` the case (lowercase), the same `Type.member` selection that names an `enum` member (§2). A case carries **exactly one** payload type (§3), so the form takes **exactly one** argument.
 
-This is built-in syntax, **not** a call to a constructor verb. A `struct` is built by a constructor that sets every field with `init{ }` (see [`types.md`](types.md) §3); a variant has cases, not fields, so it is written directly, by selecting one case. That is the construction half of the struct/variant symmetry (§3.1): one body grammar, opposite construction.
+Each case is an associated function that the compiler declares for the variant ([`types.md`](types.md) §3.4): `Expr.intLit` takes a `String` and returns an `Expr`. It is public whatever the case's name, since a `match` must name every case (§5.2). A `struct` is built by a constructor that sets every field with `init{ }` (see [`types.md`](types.md) §3); a variant has cases, not fields, so its compiler-declared functions build it by selecting one case. That is the construction half of the struct/variant symmetry (§3.1): one body grammar, opposite construction.
 
 The form is an ordinary **expression** of the variant type, legal wherever a value is — an initializer, a `return`, a call argument, or the payload of another case form. It yields the whole variant, so a variable built this way holds the variant type, not a per-case type:
 
@@ -133,7 +131,7 @@ e Expr = Expr.intLit("5");  // e is an Expr, intLit live
 e Expr.intLit("5");         // shorthand: the instantiation form (syntax.md §1.1), e is still an Expr
 ```
 
-The two lines declare the same variable with the same value. The trailing argument list marks construction: `Expr.intLit(...)` builds and yields an `Expr`, distinct from a bare `Expr.intLit` written as a projected case *type* (§3). The `.intLit` chooses which case is live; it does not narrow the variable, because the value it produces is the variant.
+The two lines declare the same variable with the same value. The `.intLit` chooses which case is live; it does not narrow the variable, because the value it produces is the variant. A case is never a type of its own: `Expr.intLit` is lowercase, so it names a function and never stands in a type position.
 
 The payload argument sits at a positional **coercion site** (see [`types.md`](types.md) §4.2), so an applicable `implicit` constructor is inserted there exactly as at any other call argument.
 
@@ -146,7 +144,7 @@ e Expr.qualifiedIdent(QualifiedIdent{ packageName; member; });
 
 Naming a case takes its payload whole; to reach a nested case, write another case form for the payload. There is no `Expr.op.fromParts(...)` reaching into a payload's own construction, and no `Outer.a.b(...)` chaining through one case into another — the mirror, on the construction side, of matching one level and going no deeper (§5.3).
 
-An `enum` member is the payloadless degenerate of the same form: `Colors.red` selects a case that carries no payload, so it is written with no argument list (§2). A payload-carrying case is called; a payloadless one is selected.
+An `enum` member is the payloadless degenerate of the same form: `Colors.red` is a constant, so it is written with no argument list (§2). A payload-carrying case is called; a payloadless one is read.
 
 A recursive `#variant` case carries an **owning** payload (§4), so it is constructed like any other owning value: `Expr.flip(inner)` takes an `Expr`, and its argument must be a move-source (see [`lifetimes.md`](lifetimes.md) §1.2). A constructor result is one, so a whole tree may be written as a single nested expression:
 
@@ -163,7 +161,7 @@ two Countdown = Countdown.more(Countdown.more(Countdown.done(Unit())));
 three Countdown = Countdown.more(two);  // legal: `two` is copied, and is still a usable `Countdown` afterwards
 ```
 
-**Shared surface, different mechanism.** The `Type.member(args)` form — in both its long (`e Expr = Expr.intLit("5")`) and short (`e Expr.intLit("5")`) declaration — is exactly the surface a **named constructor** uses (see [`types.md`](types.md) §3.4): `v Vector2.diagonal(Float(3.0))` reads and declares just like `e Expr.intLit("5")`. The resemblance is purely **syntactic**. A named constructor is a declared *verb*; naming a variant case is built-in syntax with no verb behind it. They share a spelling, not a mechanism, so a named constructor's name differs from every case of its type (§3.3).
+**One surface, one mechanism.** The `Type.member(args)` form — in both its long (`e Expr = Expr.intLit("5")`) and short (`e Expr.intLit("5")`) declaration — is the surface every associated function uses (see [`types.md`](types.md) §3.4): `v Vector2.diagonal(Float(3.0))` reads and declares just like `e Expr.intLit("5")`. A case is an associated function the compiler declares, and a named constructor one the type's package declares, so a named constructor's name differs from every case of its type (§3.3).
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#naming-a-case-not-calling-a-constructor) — "Naming a case, not calling a constructor".
 
@@ -181,7 +179,7 @@ start Countdown();          // start : Countdown, with done live
 one Countdown.once();       // one : Countdown, with more live
 ```
 
-A named variant constructor's name differs from every case of the variant ([`types.md`](types.md) §3.4), so `Countdown.once()` calls a constructor and `Countdown.more(n)` names a case. A case form stays built-in syntax; a variant constructor is a declared verb that returns one.
+A named variant constructor's name differs from every case of the variant ([`types.md`](types.md) §3.4), so `Countdown.once()` calls the package's constructor and `Countdown.more(n)` the case the compiler declares.
 
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
 
@@ -360,7 +358,7 @@ Colors.colorName String {
 Colors.red.colorName   // "Red" — a String value
 ```
 
-The form is `<Enum>.<property> <VarType> { member = value; ... }`. Its body pairs an enum member with a value for each entry, so it is a `{ }` body with `;`-terminated entries like every other such form ([`lexical.md`](lexical.md) §6.1) — the `enum` body it ranges over is a flat list of bare members and keeps `[ ]`. The declaration names the property where it is read, and reserves **no keyword**, so `Map` and `Dict` stay free for a future dictionary type.
+The form is `<Enum>.<property> <VarType> { member = value; ... }`. Its body pairs an enum member with a value for each entry, so it is a `{ }` body with `;`-terminated entries like every other such form ([`lexical.md`](lexical.md) §6.1) — the `enum` body it ranges over is a flat list of bare members and keeps `[ ]`. The declaration names the property where it is read, and reserves **no keyword**, so `Map` and `Dict` stay free for a future dictionary type. The property is read on a member, not on the enum, so it is no associated member of the enum ([`types.md`](types.md) §3.4); its name still differs from every associated member of the enum, since both are declared under the enum's name.
 
 A value entry sits at a **coercion site** (see [`types.md`](types.md) §4.2): the header declares the property's type and each entry fills it, so an applicable `implicit` constructor is inserted there.
 
@@ -418,10 +416,10 @@ type Expr = #variant { intLit String; flip Expr; }   // recursive sum: reference
 
 | Concept | Rule |
 |---|---|
-| `enum` | The **peer mould**: a closed set of lowercase, payloadless peer members in a `[ ]` list; accessed as `Type.member`; representations number its members, not a sum mould |
+| `enum` | The **peer mould**: a closed set of lowercase, payloadless peer members in a `[ ]` list; each member is an associated constant the compiler declares, read as `Type.member`; representations number its members, not a sum mould |
 | Enum constructor | A declared verb that returns a member; a named one's name differs from every member |
 | `variant` | Sum mould; a value holds exactly one named member at a time; `{ }` body with `;`-terminated `member FieldType` entries, identical to a `struct` body |
-| Variant construction | Built-in syntax `Variant.case(payload)` — not a constructor verb — names one case and yields the whole variant; a variant may also declare constructors, each returning a case; an expression legal anywhere; the shorthand `e Variant.case(payload)` is the instantiation form and still declares `e` at the variant type; payloads compose by nesting, never by dotting through a case; a payloadless `enum` member is the argument-less degenerate; shares its `Type.member(args)` surface with a named constructor ([`types.md`](types.md) §3.4) but not its mechanism, so a named constructor's name differs from every case |
+| Variant construction | `Variant.case(payload)` calls the associated function the compiler declares for the case, public whatever its name, and yields the whole variant; a case is never a type of its own; a variant may also declare constructors, each returning a case; an expression legal anywhere; the shorthand `e Variant.case(payload)` is the instantiation form and still declares `e` at the variant type; payloads compose by nesting, never by dotting through a case; a payloadless `enum` member is the argument-less degenerate, a constant; shares its `Type.member(args)` surface and its mechanism with a named constructor ([`types.md`](types.md) §3.4), so a named constructor's name differs from every case |
 | Variant member read | Partial and therefore abortable; a single-payload case behaves as its payload once bound |
 | struct/variant symmetry | One body grammar; the keyword flips meaning, construction, read totality, and layout; the `#` modifier picks value versus reference |
 | `#variant` / `#enum` | `#variant` is the sum mould's reference form (identity, aliasable, moved); `#enum` is a reference cell holding a tag; the `#` modifier applies uniformly |

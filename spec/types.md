@@ -11,8 +11,9 @@ This document specifies Zane's data types: fundamental, value, and reference typ
 Zane keeps data layout and construction separate from behavior.
 
 - **`Fields-only type bodies`.** A type body declares storage only — no methods or constructors live inside the body.
-- **`One kind axis`.** A type is a **value type** unless its mould is marked `#`, which makes it a **reference type** — identity-bearing, aliasable through `&`, able to hold reference-type and `&` fields, and moved rather than copied. `struct` is a value mould; `#struct` a reference mould. Either kind may recurse (see [`adt.md`](adt.md) §4).
+- **`One value/reference axis`.** A type is a **value type** unless its mould is marked `#`, which makes it a **reference type** — identity-bearing, aliasable through `&`, able to hold reference-type and `&` fields, and moved rather than copied. `struct` is a value mould; `#struct` a reference mould. A type on either side of the axis may recurse (see [`adt.md`](adt.md) §4).
 - **`Package-scope constructors`.** A constructor is a verb at package scope, and every mould may declare one. A `struct` constructor builds the value with `init{ }`; an `enum` constructor returns a member, and a `variant` constructor returns a case.
+- **`Associated members`.** A type's home package may declare constants, functions, and aliases on the type, written `Type.member`; a function that returns its own type is a named constructor (§3.4).
 - **`Name-based field privacy`.** A leading `_` makes a field private to the package that declares its type.
 - **`Strings are values`.** `String` and its storage primitive own their bytes and copy deeply. Interpolated literals remain string concepts (§2.7–§2.8). The string primitive reads and writes numbers (§2.10–§2.11) and reads its own bytes (§2.12).
 - **`Fundamental and declared types`.** `Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Array`, `ArrayRef`, `List`, and `ListRef` are types that the `core` package declares over storage primitives; `type` introduces a new distinct named type and `alias` an interchangeable name.
@@ -25,7 +26,7 @@ Zane keeps data layout and construction separate from behavior.
 
 Every mould is a **value mould** unless it is marked with `#`, which makes it a **reference mould**; these are its **value form** and its **reference form**. A type declared with a value mould is a **value type**; one declared with a reference mould is a **reference type**. The compiler instead fixes whether an intrinsic type is a value type or a reference type: the scalar primitives `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64`, `@primitives$U8`, `@primitives$Bool`, `@primitives$String` (§2.7), `@primitives$Array[T, n]`, and `@primitives$List[T]` are value types, and `@primitives$ArrayRef[T, n]`, `@primitives$ListRef[T]` ([`generics.md`](generics.md) §8), the runtime types ([`effects.md`](effects.md) §6.6), and the filesystem type ([`effects.md`](effects.md) §6.7) are reference types. Each side of this value/reference axis is a kind a type parameter ranges over: `Type` holds the value types and `#Type` the reference types ([`generics.md`](generics.md) §3.3). The axis is orthogonal to the *shape* of the mould (such as a product `struct` or a sum `variant`, see §2.5). For the product shape, `struct` is the value mould and `#struct` the reference mould. The `#` mark applies only to a **mould** — `#struct`, `#variant`, or `#enum` (see [`adt.md`](adt.md) §2 and §3 for `#enum` and `#variant`) — or to a foreign handle, `#handle`, which has no value form ([`ffi.md`](ffi.md) §4.1), and only where a type is declared (§5.3). A reference type is a **distinct type** from any value type; it reuses only the field layout of its mould and otherwise has its own identity, its own constructors, and its own methods (see [`memory.md`](memory.md) §2).
 
-A **value type** is copied on assignment, has no identity, and is *transitively* a value: it may contain only other value types, never a reference-type or `&` field (§2.2, [`memory.md`](memory.md) §2.10). A **reference type** has single ownership and stable identity, follows the rules in [`memory.md`](memory.md) §2, may be aliased through `&`, may hold reference-type and `&` fields, and is moved rather than copied. Either kind may **recurse**, through a member the compiler boxes (see [`adt.md`](adt.md) §4). Placement — stack or heap — is an unobservable implementation choice for both kinds (see [`memory.md`](memory.md) §3.5).
+A **value type** is copied on assignment, has no identity, and is *transitively* a value: it may contain only other value types, never a reference-type or `&` field (§2.2, [`memory.md`](memory.md) §2.10). A **reference type** has single ownership and stable identity, follows the rules in [`memory.md`](memory.md) §2, may be aliased through `&`, may hold reference-type and `&` fields, and is moved rather than copied. Either sort may **recurse**, through a member the compiler boxes (see [`adt.md`](adt.md) §4). Placement — stack or heap — is an unobservable implementation choice for both sorts (see [`memory.md`](memory.md) §3.5).
 
 ```zane
 package Graph;
@@ -500,9 +501,39 @@ Weapon{
 starter Weapon{fireRate = Float(2.0);}
 ```
 
-### 3.4 Named constructors
+### 3.4 Associated members
 
-The by-type-name constructor (§3.2, §3.3) is the **anonymous** constructor. A type may also declare **named** constructors, each a verb whose name is the type followed by a `.name` suffix, giving one type several construction paths that a bare `Type(...)` cannot distinguish.
+A type may carry **associated members**: declarations named `Type.member` that belong to the type rather than to any value of it. There are three sorts, told apart by their declaration forms and, for the third, by the casing of the member's name ([`lexical.md`](lexical.md) §3):
+
+- An **associated constant** is declared in the form of a package constant ([`syntax.md`](syntax.md) §1.2) with a qualified name, and is read as a value: `Synth.name`.
+- An **associated function** is a verb whose name is the type followed by a `.name` suffix, and is called on the type: `Synth.maxVoices()`.
+- An **associated alias** is declared with `alias` and an uppercase member name, and stands for a type wherever a type is expected: `Synth.Dsp`.
+
+```zane
+package synth;
+
+type Synth = #struct { _voices Int; }
+type SynthDsp = #struct { _rate Float; }
+
+Synth.name String("Synth");                 // an associated constant
+Int Synth.maxVoices() => Int(16);           // an associated function
+Synth.mono() => init{ _voices = Int(1); }   // a named constructor
+alias Synth.Dsp = SynthDsp;                 // an associated alias
+SynthDsp.sampleRate Float(48000.0);
+
+title String = Synth.name;
+rate Float = Synth.Dsp.sampleRate;          // SynthDsp's constant, read through the alias
+```
+
+Every associated member is declared in the home package of its type, and an import that brings the type brings its associated members with it ([`packages.md`](packages.md) §3.5). Two packages therefore never declare the same member of one type, and a library that reads a member of its user's type, such as `App.name` in a parameterized package ([`packages.md`](packages.md) §2.6), reads what that type's own package declared. Within one type, every constant, alias, and function name differs from the others, and from every enum member and variant case the compiler declares for the type ([`adt.md`](adt.md) §2, §3.2). Associated functions of one name overload by parameter types, as any verb does ([`functions.md`](functions.md) §4).
+
+An associated constant is a package constant in every other respect: it is initialized once, it is immutable ([`packages.md`](packages.md) §5.1), and it lives for the whole program. It is a value, so it never stands in a type position, and `Array[Int, Synth.size]` is not a type ([`generics.md`](generics.md) §9).
+
+An associated function that writes no return type returns its own type and is a **named constructor**, the counterpart of the anonymous constructor (§3.2, §3.3). Naming a verb after a type, with or without the suffix, is the capability marker that makes it a constructor ([`functions.md`](functions.md) §8.2): the return type is implicit, and for a type with fields `init{ }` is unlocked. So a named constructor:
+
+- declares positional parameters or, on a `struct` or `#struct`, the field-header form (§3.2, §3.3) like any constructor;
+- overloads by parameter types, alongside the anonymous constructor and the other named constructors;
+- is called by its qualified name and yields the type itself: `Vector2.zeros()` is a `Vector2`.
 
 ```zane
 package Math;
@@ -512,21 +543,19 @@ type Vector2 = struct { x Float; y Float; }
 Vector2.zeros() => init{ x = Float(0.0); y = Float(0.0); }
 Vector2.diagonal(n Float) => init{ x = n; y = n; }
 
-o Vector2.zeros();           // o : Vector2
+o Vector2.zeros();              // o : Vector2
 d Vector2.diagonal(Float(3.0)); // d : Vector2
 ```
 
-A named constructor is an ordinary constructor in every other respect. Naming a verb after a type — with or without the `.name` suffix — is the capability marker that makes it a constructor (see [`functions.md`](functions.md) §8.2): the return type is implicit (the type named, `Vector2`) and, for a type with fields, `init{ }` is unlocked. The suffix only distinguishes the named constructor from the other constructors of the type; it does not change the type the constructor returns. So a named constructor:
+An associated function that writes a return type is not a constructor. It returns what it declares, unlocks no `init{ }`, and is called on its type the same way: `Synth.maxVoices()` is an `Int`. The instantiation shorthand `name Type.f(args)` ([`syntax.md`](syntax.md) §1.1) applies only to a function that returns its own type.
 
-- declares positional parameters or, on a `struct` or `#struct`, the field-header form (§3.2, §3.3) like any constructor;
-- overloads by parameter types, alongside the anonymous constructor and the other named constructors;
-- is called by its qualified name and yields the **base type** — `Vector2.zeros()` is a `Vector2`, never a `Vector2.zeros` type.
+The casing rule keeps a member unambiguous. `Vector2.zeros()` has an uppercase subject, so `.zeros` is a member of the *type*, while `v.zeros` has a lowercase subject, so `.zeros` is a field or method of a *value*. A member read through an associated alias is a member of the type the alias names, so `Synth.Dsp.sampleRate` reads the constant of `SynthDsp`. A chain of members continues through types only after an uppercase member. After a lowercase member the expression is a value, and a following `.` reads a field of that value.
 
-The casing rule (see [`lexical.md`](lexical.md) §3) keeps the call unambiguous: `Vector2.zeros()` has an uppercase subject, so `.zeros` is a member of the *type* — a constructor — while `v.zeros` has a lowercase subject, so `.zeros` is a field or method of a *value*. The two never collide.
+An associated alias is interchangeable with the type it names, as any alias is (§5.2). Aliases that lead back to themselves, such as `alias A.X = B.Y;` beside `alias B.Y = A.X;`, are a compile-time error.
 
 A named constructor **MUST NOT** be marked `implicit`: an implicit constructor is an anonymous single-argument conversion the compiler inserts at a coercion site (§4), and a named constructor is only ever called by its written name, so the compiler has nothing to insert.
 
-Every mould may declare named constructors, as it may declare anonymous ones (§3.1). A storage primitive's named constructors are the compiler's own, such as the lossy conversions of §2.9.
+Every mould may declare associated members, as it may declare anonymous constructors (§3.1). A storage primitive's are the compiler's own, such as the lossy conversions of §2.9. The compiler also declares members for two moulds: each enum member is an associated constant ([`adt.md`](adt.md) §2), and each variant case an associated function that returns its variant ([`adt.md`](adt.md) §3.2).
 
 ```zane
 type Colors = enum [ red, green, blue ];
@@ -536,10 +565,9 @@ Colors.background() => Colors.blue;
 shade Colors.background();   // shade : Colors, holding the member blue
 ```
 
-A named constructor shares the `Type.member` surface with an enum member (`Colors.red`, [`adt.md`](adt.md) §2) and with a variant case (`Expr.intLit("5")`, [`adt.md`](adt.md) §3.2). A named constructor's name **MUST** therefore differ from every member and every case of its type, so that `Type.member` names exactly one of them: `Colors.background` is legal beside the member `Colors.red`, and a constructor named `Colors.red` is an error. Naming a member or a case stays built-in syntax with no verb behind it; a named constructor is a declared verb that shares its spelling.
-
 > **Story:** [`stories/types.md`](../stories/types.md#named-constructors-and-the-syntax-variants-already-had) — "Named constructors, and the syntax variants already had".
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
+> **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 
 ### 3.5 Implicit field access in constructor calls
 
@@ -886,6 +914,8 @@ An `alias` declaration introduces a true alias: the new name and its right-hand 
 alias VectorInt = Vector[Int];  // fully interchangeable with Vector[Int]
 ```
 
+An alias may also be a member of a type, `alias Synth.Dsp = SynthDsp;`, declared in that type's home package (§3.4).
+
 ### 5.3 The right-hand side is a type expression
 
 The right-hand side of a `type` or `alias` declaration is any type expression: an applied generic (`Vector[Int]`), an `Array[Int, 10000]`, or an inline mould — `struct { ... }`, `variant { ... }`, or `enum [ ... ]` — in either its value form or its `#` reference form.
@@ -937,7 +967,8 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | `Unit` | Empty `core` value type; `Unit()` constructs its sole value, which may be stored or used as a generic argument |
 | Field visibility | Names starting with `_` are private to the package that declares the type; all other names are public |
 | Constructor | Package-scope verb named after the type, declarable on every mould; the written type name is the return type; no `this`; a `struct` constructor returns an `init{...}`, an `enum` constructor a member, a `variant` constructor a case |
-| Named constructor | `Type.name(...)`; yields the base type; never `implicit`; its name differs from every member and case of its type |
+| Associated member | Declared in the type's home package as `Type.member`: a constant in the package-constant form, a function, or, with an uppercase name, an `alias`; names within one type differ, enum members and variant cases included; a chain continues through types only after an uppercase member; alias cycles are errors |
+| Named constructor | An associated function that writes no return type: returns its type, unlocks `init{ }`, never `implicit`; one that writes a return type is an ordinary function on the type |
 | Field constructor | Declared only on a `struct` or `#struct`; declares field parameters directly, may assign default values, and may use `init{field;}` shorthand |
 | Implicit constructor | Single-parameter constructor marked `implicit`; inserted at callable arguments, named field-constructor entries, enum-map entries, string interpolation sites, the elements of an array literal and the keys and values of a map literal passed where the call fixes their element, key, or value type — never at a marked occurrence of a type parameter, declarations, assignments, stores, `return`, the `init{field = value;}` inside a constructor body, or operator operands; no field-constructor form; source type must be a value type or compiler concept; destination may be a value type, a reference type, or a storage primitive; orphan rule applies |
 | `&` constructor parameter | Caller must supply an allowed `&` source; callee may store into `&` fields |

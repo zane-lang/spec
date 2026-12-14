@@ -479,7 +479,8 @@ Every callable in Zane is a verb (§1). Whether a declaration is a function, a m
 | Marker | Verb | Capability unlocked |
 |---|---|---|
 | First parameter named `this` | Method | `:` / `!` call syntax on a borrowed subject |
-| Name is a type | Constructor | Return type is the named type (no return annotation); `init{ }` for field **initialization** when the type has fields |
+| Name is a type, with no return type written | Constructor | Return type is the named type (no return annotation); `init{ }` for field **initialization** when the type has fields |
+| Name is `Type.name`, with a return type written | Associated function | Called on its type, `Type.name(...)`; no other capability |
 | Name is an operator token | Operator | Operator-position calls |
 | No name | Lambda | Anonymous function value |
 | Plain identifier, none of the above | Function | No special capability |
@@ -488,7 +489,7 @@ The markers are largely independent — a lambda may still declare a `this` subj
 
 ### 8.2 `init{ }` parallels `this`
 
-The marker model makes the constructor/function relationship exact: **a constructor is a verb whose name is a type**, optionally with a `.name` suffix that distinguishes a *named* constructor (see [`types.md`](types.md) §3.4). Naming a verb after a type has two effects and no others — it makes the return type implicit (the verb produces the type it names, the suffix notwithstanding) and, when the type has fields, it unlocks `init{ }` (see [`types.md`](types.md) §3). Every mould may declare constructors ([`types.md`](types.md) §3.1). This mirrors methods precisely: naming the first parameter `this` is the only marker that makes a verb a method, and that token alone unlocks the subject call (§2.2).
+The marker model makes the constructor/function relationship exact: **a constructor is a verb whose name is a type and which writes no return type**, optionally with a `.name` suffix that makes it a *named* constructor, one of the type's associated functions (see [`types.md`](types.md) §3.4). Naming a verb after a type that way has two effects and no others — it makes the return type implicit (the verb produces the type it names, the suffix notwithstanding) and, when the type has fields, it unlocks `init{ }` (see [`types.md`](types.md) §3). An associated function that writes a return type has neither: it is a function reached through its type. Every mould may declare constructors ([`types.md`](types.md) §3.1). This mirrors methods precisely: naming the first parameter `this` is the only marker that makes a verb a method, and that token alone unlocks the subject call (§2.2).
 
 So `init{ }` is a capability gated by a naming convention, exactly as the subject call is. A plain function cannot use `init{ }` for the same reason it cannot be called on a subject: it lacks the marker that grants the capability. A function that needs to build a value calls the constructor instead (see [`types.md`](types.md) §3).
 
@@ -515,7 +516,7 @@ All verbs share one parameter system (see [`generics.md`](generics.md) §3), one
 | Concept | Rule |
 |---|---|
 | Verb | A callable; markers select the sort of verb it is, and each marker unlocks a capability |
-| Capability markers | `this` first → method (subject call); name is a type → constructor (implicit return, and `init{ }` for a type with fields); operator token as name → operator; no name → lambda |
+| Capability markers | `this` first → method (subject call); name is a type, with no return type written → constructor (implicit return, and `init{ }` for a type with fields); `Type.name` with a return type → associated function; operator token as name → operator; no name → lambda |
 | Method | Package-scope verb whose first parameter is `this` |
 | `mut` method | Called with `!`; may mutate state reachable through `this`, which is a mutable borrow of the caller's value or owner |
 | Read-only method | Called with `:`; may read but not write `this` |

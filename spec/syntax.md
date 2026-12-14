@@ -29,7 +29,7 @@ name VarType foreign "cGlobal"
 
 `VarType{fieldA; fieldB;}` is shorthand for `VarType{fieldA = fieldA; fieldB = fieldB;}`.
 
-The `VarType` position of `name VarType(args, ...)` may be a qualified `Type.member` — a **named constructor** (see [`types.md`](types.md) §3.4) or a variant **case** (see [`adt.md`](adt.md) §3.2). `v Vector2.diagonal(Float(3.0))` and `e Expr.intLit("5")` both instantiate at the base type: the declared symbol holds `Vector2` / `Expr`, never `Vector2.diagonal` or a per-case type.
+The `VarType` position of `name VarType(args, ...)` may be a qualified `Type.member` that is an associated function returning its own type — a **named constructor** (see [`types.md`](types.md) §3.4) or a variant **case** (see [`adt.md`](adt.md) §3.2). `v Vector2.diagonal(Float(3.0))` and `e Expr.intLit("5")` both instantiate at the type itself: the declared symbol holds `Vector2` / `Expr`. An associated function that returns another type is called in the `name VarType = expr` form instead.
 
 The first six forms are the instantiation forms. Each is shorthand for `name VarType = expr`, with the type written once and the value built from it, and a `^` before `VarType` stays on the declared type. So `name ^VarType(args, ...)` declares the same roaming owner (§2.3) as `name ^VarType = VarType(args, ...)`:
 
@@ -64,7 +64,10 @@ name = expr
 
 ```zane
 name VarType(value)
+TypeName.name VarType(value)
 ```
+
+The second form declares an **associated constant**, read as `TypeName.name` and declared only in the home package of `TypeName` ([`types.md`](types.md) §3.4).
 
 ### 1.3 Reference-type bodies (`#`)
 
@@ -118,6 +121,7 @@ import math$ as m;             // ILLEGAL: nothing is qualified to rename
 ```zane
 type Name = TypeExpr
 alias Name = TypeExpr
+alias TypeName.Name = TypeExpr
 kind Name = KindExpr
 type Name[T Kind, n @concepts$Int] = TypeExpr
 type Name = struct { field FieldType; ... }
@@ -128,7 +132,7 @@ type Name = enum [ memberA, memberB, ... ]
 type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 ```
 
-`type` declares a new distinct named type; `alias` declares an interchangeable name. The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
+`type` declares a new distinct named type; `alias` declares an interchangeable name, which `alias TypeName.Name` makes an associated member of a type declared in the same package ([`types.md`](types.md) §3.4). The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
 
 `kind` names a kind expression: `Type`, `#Type`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
@@ -561,18 +565,20 @@ EnumName() => EnumName.member
 VariantName(payload PayloadType) => VariantName.case(payload)
 ```
 
-A constructor for a parameterized type has no `[ ]` header; its name carries the **applied** return type (`TypeName[T]`, `TypeName[T, n]`), whose `[...]` holds bare references to the parameters. It introduces those type and number parameters inline within its value parameters — directly (`param T Type`) or inside a parameter's nested type (`param Container[T Type, n @concepts$Int]`) — in which case they are inferred from the value arguments; or it accepts a type or compile-time integer as an ordinary value parameter of concept type `Type` or `@concepts$Int` (passed explicitly). A constructor is always called by its bare name and **MUST NOT** carry a type-argument list at the call. See [`types.md`](types.md) §3.10 and [`generics.md`](generics.md) §5.
+A constructor for a parameterized type has no `[ ]` header; its name carries the **applied** return type (`TypeName[T]`, `TypeName[T, n]`), whose `[...]` holds bare references to the parameters. It introduces those type and number parameters inline within its value parameters — directly (`param T Type`) or inside a parameter's nested type (`param Container[T Type, n @concepts$Int]`) — in which case they are inferred from the value arguments; or it accepts a type or compile-time integer as an ordinary value parameter whose concept is a kind or `@concepts$Int` (passed explicitly). A constructor is always called by its bare name and **MUST NOT** carry a type-argument list at the call. See [`types.md`](types.md) §3.10 and [`generics.md`](generics.md) §5.
 
-A constructor may be **named** — carry a `.name` suffix on the type — in either the positional or the field form (§3.4), giving a type several named construction paths (see [`types.md`](types.md) §3.4). It is declared and called by that qualified name and yields the base type. Its name **MUST** differ from every member and case of the type (see [`types.md`](types.md) §3.4):
+A constructor may be **named** — carry a `.name` suffix on the type — in either the positional or the field form (§3.4), giving a type several named construction paths. It is an associated function that writes no return type ([`types.md`](types.md) §3.4), declared and called by that qualified name, and it yields the type itself. An associated function that writes a return type returns that type and is no constructor. Every member name **MUST** differ from every other member, enum member, and case of the type (see [`types.md`](types.md) §3.4):
 
 ```zane
 TypeName.zeros() => init{ field = expr; ... }
 TypeName.fromParts(param ParamType, ...) { return init{ field = expr; ... } }
+ReturnType TypeName.name(param ParamType, ...) => expr
 ```
 
 ```zane
 o TypeName.zeros()
 p TypeName.fromParts(arg)
+r ReturnType = TypeName.name(arg)
 ```
 
 ### 3.4 Field constructors
