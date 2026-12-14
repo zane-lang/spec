@@ -299,7 +299,9 @@ Unit fleet(engines @concepts$Array[T #Type, n @concepts$Int])  // ERROR: the sam
 
 The mode changes what the caller must supply and what state the call leaves the caller in — not the shape of the call. Overloading on it would give `consume(e)` two different effects on `e`'s ownership with nothing at the call site to tell them apart, and `fleet([e])` two such effects on each element.
 
-An explicit type parameter ([`generics.md`](generics.md) §5.3) is the one exception. A call passes an `&` type to it in the open, so `ListRef(Enemy)` and `ListRef(&Enemy)` already differ at the call site, and a verb may declare `T Either` and `&T #Type` overloads at the same explicit position ([`generics.md`](generics.md) §3.10).
+An explicit type parameter ([`generics.md`](generics.md) §5.3) is one exception. A call passes an `&` type to it in the open, so `ListRef(Enemy)` and `ListRef(&Enemy)` already differ at the call site, and a verb may declare `T Either` and `&T #Type` overloads at the same explicit position ([`generics.md`](generics.md) §3.10).
+
+The control-flow intrinsic `@controlflow$run` is the other exception ([`control-flow.md`](control-flow.md) §4.1). It declares a bare `T` overload and an `&T` one, and the compiler selects the `&T` overload when the type of the argument is an `&` type and the bare overload otherwise. Neither mode moves anything out of the caller, so the call has one effect on the argument either way, and a reader tells the two apart at the call site by the type of the argument.
 
 Two generic overloads may differ only by the kind of a type parameter introduced at the same position ([`generics.md`](generics.md) §3.3) when no type can satisfy both: one kind is within `Type` and the other within `#Type`. Every type falls on one side, so at most one of the two is viable at any call. Two kinds on the same side may both be satisfied by one type, whatever their requirements ([`generics.md`](generics.md) §3.12), so two overloads with such kinds are the same overload, and conflict:
 
@@ -326,7 +328,7 @@ Declarations that differ only by return type, parameter names, `this`, `mut`, th
 
 ### 4.3 Valid overloads differ by arity or parameter type
 
-Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode, apart from the two exceptions of §4.1. A nested type that writes `&` on its argument is a different parameter type from one that does not, so `push(this ListRef[T Either], value ^T)` and `push(this ListRef[&T #Type], value &T)` are a legal pair ([`generics.md`](generics.md) §8.6).
+Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode, apart from the exceptions of §4.1. A nested type that writes `&` on its argument is a different parameter type from one that does not, so `push(this ListRef[T Either], value ^T)` and `push(this ListRef[&T #Type], value &T)` are a legal pair ([`generics.md`](generics.md) §8.6).
 
 > **Story:** [`stories/functions.md`](../stories/functions.md#overloading-on-shapes-and-only-shapes) — "Overloading on shapes, and only shapes".
 
@@ -529,7 +531,7 @@ All verbs share one parameter system (see [`generics.md`](generics.md) §3), one
 | `^T` method parameter | Takes: caller supplies a move-source — a roaming owner symbol, which is spent, or a temporary, which has no symbol to spend; callee owns it |
 | `this` | Always a borrow, mutable under `mut`; never moved, stored, or returned as `&T`, and nothing is written on it to select a mode |
 | Subscript | Package-scope place projection written `(this T)[...] => placeExpr`; no explicit return type |
-| Overload identity | Parameter types only; not names, return type, `mut`, or a `@concepts$Block` parameter's type argument; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal, except an explicit `T` against an explicit `&T`; generic overloads may differ only by kind when one kind is within `Type` and the other within `#Type` |
+| Overload identity | Parameter types only; not names, return type, `mut`, or a `@concepts$Block` parameter's type argument; overloads differing only by the passing mode (`T` / `^T` / `&T`, on a parameter or its `@concepts$Array` element), or by the `mut` of a function-type parameter, at one position are illegal, except an explicit `T` against an explicit `&T`, and `@controlflow$run`'s bare `T` against its `&T`, selected by whether the argument's type is an `&` type; generic overloads may differ only by kind when one kind is within `Type` and the other within `#Type` |
 | Overload resolution phases | Direct match, then generic match, where each inferred type must satisfy the kind of its parameter, then implicit match; ambiguity within any one phase is an error |
 | Callable reference | Illegal; methods, functions, and operators are call-only and have no value form |
 | Lambda | Self-typed function value: explicit parameter types, return type, abort type, and `mut`; no capture |

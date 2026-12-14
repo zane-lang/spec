@@ -1058,12 +1058,13 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 @controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
 @controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
 @controlflow$run(value T Type or #Type, body @concepts$Block[T])
+@controlflow$run(value &T #Type, body @concepts$Block[&T])
 @controlflow$exitFromCall()
 @controlflow$work(this S Type or #Type, step [R Type|this S] mut) mut
 @controlflow$register(this S Type or #Type, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
-`branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
+`branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, or a reference with a block over the reference, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
 
 ### 5.2 Writing an exit
 

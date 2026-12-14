@@ -62,16 +62,17 @@ The comparison the compiler makes is between two declaration blocks, after resol
 > **Story:** [`stories/lifetimes.md`](../stories/lifetimes.md#place-lifetimes-inside-a-live-owner) — "Place lifetimes inside a live owner".
 > **Story:** [`stories/memory.md`](../stories/memory.md#owner-and-reference-replace-host-and-guest-and-the-store-rule-compares-scopes) — "Owner and reference replace host and guest, and the store rule compares scopes".
 
-### 1.2 Move-sources are roaming owners, `^T` results, and `#variant` case forms
+### 1.2 Move-sources are roaming owners, `^T` results, and `#variant` and `#enum` forms
 
-A move-source must denote a **roaming value the expression is entitled to consume**. Four forms qualify:
+A move-source must denote a **roaming value the expression is entitled to consume**. Five forms qualify:
 
 - a **roaming owner symbol**: a local declared `^T`, or a `^T` parameter, named directly by an identifier expression
 - a **field of a roaming root**, reached from such a symbol by field steps ([`memory.md`](memory.md) §2.8.1)
 - a **verb result** of type `^T`: a value returned by a verb (function, method, operator, constructor, or lambda) that hands back a roaming owner. It has no source owner; its source scope is the producing expression, which is always nested within or equal to the destination's scope. A constructor's result is one.
 - a **`#variant` case form**: `Variant.case(payload)` where `Variant` is a **reference** sum type (see [`adt.md`](adt.md) §3.2). It calls the associated function the compiler declares for the case ([`types.md`](types.md) §3.4), so it is a verb result, listed apart because it is the form a recursive tree is built from: it produces a fresh value nothing owns yet, and it is a move-source on the same terms. A *value* `variant` case form is not one, and does not need to be: a value sum is copied rather than owned ([`memory.md`](memory.md) §2.3).
+- a **`#enum` member**: `Enum.member` where `Enum` is a **reference** enum. Naming a member is built-in syntax that constructs a fresh value of the enum ([`adt.md`](adt.md) §2), so it is a move-source on the same terms as a case form.
 
-A verb result and a case form produce a fresh value that no symbol, field, or container owns yet. Moving it transfers ownership of that temporary straight into the destination. This is what lets a recursive structure be written as one nested expression: each boxed owning member takes the node built for it in place (see [`adt.md`](adt.md) §4).
+A verb result, a case form, and a `#enum` member produce a fresh value that no symbol, field, or container owns yet. Moving it transfers ownership of that temporary straight into the destination. This is what lets a recursive structure be written as one nested expression: each boxed owning member takes the node built for it in place (see [`adt.md`](adt.md) §4).
 
 The following are **not** move-sources:
 
@@ -125,7 +126,7 @@ Unit loadCar(this Boat, car ^Car) mut {
 
 This restriction prevents conditional moves and flow-dependent owner changes. If control flow is needed, compute the destination or the deciding condition first, then perform a single move in the symbol's declaration block. A store that refills a spent symbol is confined to the same block (§1.6).
 
-The restriction applies only to symbol move-sources. A verb result or `#variant` case form (§1.2) is an unnamed temporary with no declaration block, so it is simply consumed at the point where it appears.
+The restriction applies only to symbol move-sources. A verb result, a `#variant` case form, or a `#enum` member (§1.2) is an unnamed temporary with no declaration block, so it is simply consumed at the point where it appears.
 
 > **Story:** [`stories/lifetimes.md`](../stories/lifetimes.md#the-declaration-block-rule-and-the-flow-analysis-it-rules-out) — "The declaration-block rule, and the flow analysis it rules out".
 
@@ -314,7 +315,7 @@ do() {
 
 The walk reads the **declared type**, not the value's current contents. For a `#variant` that means every case, because the live case is a flow-sensitive fact, and §1.3 exists to keep the check from depending on one. The declared type determines only whether a value *may* carry a reference. What a carried reference **names** is read from the value's construction, which §1.3 keeps in the same block as any move of it — so a case form that supplies no `&` names no owner, nothing is compared, and the store passes. No valid program is rejected for holding a case the walk had to consider.
 
-A value with **no source owner** — a verb result or a `#variant` case form (§1.2) — is asked the same question, against the owner it is bound into:
+A value with **no source owner** — a verb result, a `#variant` case form, or a `#enum` member (§1.2) — is asked the same question, against the owner it is bound into:
 
 ```zane
 type Expr = #variant {
@@ -492,7 +493,7 @@ An `&` is never optional and is never tested for emptiness; the runtime exposes 
 | Scope | A symbol's scope is its declaring block; a field or element reached by owning steps takes its root symbol's; a `^T` parameter's is the body's top block; `this`, an `&T` parameter, and a constructor's `init{ }` have none in the body and stand for a path in the caller's frame. A path stepping *through* an `&` has left its root's tree, has no scope, and may be read but never stored into. A block outlives every block nested in it |
 | `&` return | Returned or aborted `&T` must be rooted in an `&T` parameter or a package constant; a local, a `^T` parameter, and a borrow, `this` included, are not roots; a `ListRef[&T]`'s `remove` and `swapRemove` return a reference naming every owner the list names, and the call site compares them |
 | Reference assignment | Copies an existing `&T` value, or mints from a settled reference source ([`memory.md`](memory.md) §2.8): a bare settled symbol, or a path from a settled root or an `&T` parameter through struct fields and `ArrayRef` elements only |
-| Move-source | A roaming owner symbol (local or `^T` parameter), a field of a roaming root, a `^T` verb result, or a `#variant` case form; not a settled owner, an `&`, a borrow, a container element, or a case payload |
+| Move-source | A roaming owner symbol (local or `^T` parameter), a field of a roaming root, a `^T` verb result, a `#variant` case form, or a `#enum` member; not a settled owner, an `&`, a borrow, a container element, or a case payload |
 | Move declaration-block restriction | A roaming owner symbol may only be moved in the exact lexical block where it was declared; `^T` parameters may be moved at the body top level |
 | Move destination scope | Needs no comparison of its own: nothing references a moved owner, and a symbol moves only in its declaration block |
 | Carried reference | A value carries every `&` reachable from its **declared** type along owning edges — for a `#variant`, across every case — stopping at each `&` rather than continuing through it; the declared type determines whether to look, and the value's construction determines what is named. Each keeps its scope and is compared at every store of the value |

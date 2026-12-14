@@ -29,7 +29,9 @@ type Operator = enum [ add, sub, mul, div, eq, lessEq, moreEq, less, more ];
 type Colors = enum [ red, green, blue ];
 ```
 
-Each member is an associated constant that the compiler declares for the enum ([`types.md`](types.md) §3.4), read as a value through the type name: `Colors.red`. The type is uppercase and the member is lowercase, so member selection (`Colors.red`) reads exactly like field selection (`vec.x`) and the casing rule (see [`lexical.md`](lexical.md) §3) is never broken. A member is read wherever any other associated constant is, a generic body included ([`generics.md`](generics.md) §3.8).
+A member is written through the type name: `Colors.red`. The type is uppercase and the member is lowercase, so member selection (`Colors.red`) reads exactly like field selection (`vec.x`) and the casing rule (see [`lexical.md`](lexical.md) §3) is never broken.
+
+Naming a member is built-in syntax that constructs a new value of the enum holding that member, with no verb or constant behind it. Each `Colors.red` is a fresh value, so a `#enum` member yields a roaming owner a program may move into a symbol or return from a constructor ([`lifetimes.md`](lifetimes.md) §1.2). A member is not a place, as no member written after a type is ([`types.md`](types.md) §3.4), so the compiler rejects `Colors.red = Colors.blue;`. Nor is a member an associated member of the enum ([`types.md`](types.md) §3.4), so no kind requires one and a generic body never names a member through `T` ([`generics.md`](generics.md) §3.8).
 
 ### 2.1 Why an enum is not a variant
 
@@ -55,7 +57,7 @@ base Colors();                // base : Colors, holding red
 shade Colors.background();    // shade : Colors, holding blue
 ```
 
-A named enum constructor's name differs from every member of the enum ([`types.md`](types.md) §3.4), since both are associated members of the enum: `Colors.background` names a constructor, and `Colors.red` a constant the compiler declares.
+A named enum constructor's name differs from every member of the enum ([`types.md`](types.md) §3.4), so `Colors.background` names a constructor and `Colors.red` a member. Naming a member stays built-in syntax with no verb behind it (§2); an enum constructor is a declared verb that returns a member.
 
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
 

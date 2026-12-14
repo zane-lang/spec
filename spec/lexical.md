@@ -70,7 +70,7 @@ A type parameter such as `T` is uppercase because it names a type; a number para
 
 ### 3.3 A type's members follow the same rule
 
-A member written after a type, `Type.member`, takes its class from its own first letter ([`types.md`](types.md) §3.4). An uppercase member is an associated alias and names a type, as `Synth.Dsp` does; a lowercase member is an associated constant or function, an enum member, or a variant case, and is a value or a call, as `Synth.name`, `Colors.red`, and `Expr.intLit("5")` are. No lowercase member stands in a type position.
+A member written after a type, `Type.member`, takes its class from its own first letter ([`types.md`](types.md) §3.4). An uppercase member is an associated alias and names a type, as `Synth.Dsp` does; a lowercase member is an associated constant or function, a variant case, or an enum member, and is a value or a call, as `Synth.name`, `Colors.red`, and `Expr.intLit("5")` are. No lowercase member stands in a type position.
 
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#casing-separates-types-from-values) — "Casing separates types from values".
 

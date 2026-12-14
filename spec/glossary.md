@@ -344,7 +344,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.41 move-source
 
-- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, or a `#variant` case form. A settled owner is never one.
+- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, a `#variant` case form, or a `#enum` member. A settled owner is never one.
 - **Why this name:** It names the *source* end of a move, which is where the restriction lives: the rule is about what an expression is entitled to give up, not about where the value lands.
 - **Canonical home:** [`lifetimes.md`](lifetimes.md) §1.2
 
@@ -410,7 +410,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.52 associated member / named constructor
 
-- **Meaning:** A declaration named `Type.member` in the type's home package: an **associated constant** (`Synth.name String("Synth");`), an **associated function** (`Int Synth.maxVoices()`), or an **associated alias** (`alias Synth.Dsp = SynthDsp;`). An associated function that writes no return type returns its type and is a **named constructor**. The compiler declares each enum member as an associated constant and each variant case as an associated function.
+- **Meaning:** A declaration named `Type.member` in the type's home package: an **associated constant** (`Synth.name String("Synth");`), an **associated function** (`Int Synth.maxVoices()`), or an **associated alias** (`alias Synth.Dsp = SynthDsp;`). An associated function that writes no return type returns its type and is a **named constructor**. The compiler declares each variant case as an associated function. An enum member is not an associated member: naming one is built-in syntax that constructs a new value of the enum, but its name still differs from every associated member of the enum. No member written after a type is a place, so assigning to one is a compile-time error in every mould.
 - **Why this name:** Rust calls a type's constants, functions, and types its associated items, so readers who know it read the word correctly. "Static member" ties the idea to a storage duration, and "type-scoped" would borrow "scope", which the spec keeps for the block that bounds a lifetime (§3.43).
 - **Canonical home:** [`types.md`](types.md) §3.4
 
@@ -474,7 +474,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.9 control-flow intrinsic
 
-- **Meaning:** `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`, the six intrinsics that build every branching, repeating, and exiting construct and the single worker; a worker pool is a primitive of its own. Each is stated over storage primitives, function values, a value or subject of any type, or nothing, and callable from any package.
+- **Meaning:** `@controlflow$branch`, `@controlflow$repeat`, `@controlflow$run`, `@controlflow$exitFromCall`, `@controlflow$work`, and `@controlflow$register`, the six intrinsics that build every branching, repeating, and exiting construct and the single worker; a worker pool is a primitive of its own. Each is stated over storage primitives, function values, a value, reference, or subject of any type, or nothing, and callable from any package.
 - **Why this name:** They are the intrinsics (§4.8) that are operations of control flow.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §4.1
 
