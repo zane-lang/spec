@@ -421,6 +421,7 @@ kept Box(Player());      // a Box[Player]; the unnamed constructor never builds 
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-list-of-owners-writes--on-its-element-type) — "A list of owners writes `^` on its element type".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-headers--or--argument-is-checked-by-its-objects-type) — "A header's `&` or `^` argument is checked by its object's type".
 
 ### 3.11 A kind's requirements are declarations without a body
 
