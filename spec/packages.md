@@ -130,7 +130,7 @@ alias Synth.Dsp = Dsp;
 alias Synth.Params = Params;
 ```
 
-One argument therefore names an instance, `clap[synth$Synth]`, and carries the plugin's types and constants together. `synth$Synth` satisfies `AppKind`, and a type argument that does not is a wrong-kind argument, reported at its origin with the missing requirement named ([`generics.md`](generics.md) §3.6). The requirements name a kind for each associated alias, so `App.Dsp` is of kind `#Type` and `App.Params` of kind `Type` throughout the library ([`generics.md`](generics.md) §3.8).
+One argument therefore names an instance, `clap[synth$Synth]`, and carries the plugin's types and constants together. `synth$Synth` satisfies `AppKind`, and a type argument that does not is a wrong-kind argument, which the compiler reports at its origin, naming the missing requirement ([`generics.md`](generics.md) §3.6). The requirements name a kind for each associated alias, so `App.Dsp` is of kind `#Type` and `App.Params` of kind `Type` throughout the library ([`generics.md`](generics.md) §3.8).
 
 The rules for the parameters are those of a type's header:
 

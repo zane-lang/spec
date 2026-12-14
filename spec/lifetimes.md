@@ -214,7 +214,7 @@ Nothing else is a root. A **local** is excluded by lifetime: a body block does n
 }
 ```
 
-A container primitive's `remove` and `swapRemove` on a `ListRef[&T]` return an `&T` that the list carried ([`generics.md`](generics.md) §8.6). The compiler supplies them, and the call site checks them as it checks any carried reference: the result names every owner the subject names (§1.10), and each store of it compares their scopes with the destination's (§1.11).
+A container primitive's `remove` and `swapRemove` on a `ListRef[&T]` return an `&T` that the list carried ([`generics.md`](generics.md) §8.6). The compiler supplies them, and checks them at the call site as it checks any carried reference: the result names every owner the subject names (§1.10), and at each store of it the compiler compares their scopes with the destination's (§1.11).
 
 This rule governs a return that **is** an `&T`. A return that *carries* one — an owning value with an `&` reachable inside it — is the same store, and §1.1 compares the scope of the carried reference's owner on the same reasoning.
 

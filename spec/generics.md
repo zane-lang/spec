@@ -270,7 +270,7 @@ s Int = sum([1, 2, 3]);  // legal: T is @concepts$Int, and each element converts
 v Box(3);                // error at 3: T is @concepts$Int, and Box stores T in a field
 ```
 
-A wrong-kind argument, a type that lacks a match for a requirement among them, and a concept type that reaches storage, are reported at the **origin** of the type: the first position, following the type down from where it is written into the parameters it fills, at which it is a concrete type rather than a parameter. An explicit type argument is its own origin. An inferred one originates at the value argument it is read from. A parameter that only forwards a type to another parameter is never the origin, so a generic verb that passes `T` on is not where its caller's mistake is reported. The diagnostic **MUST** identify the path from the origin to the slot that rejects the type, since the reported line alone does not show why the type was wrong, and for a missing match it **MUST** name the requirement.
+The compiler reports a wrong-kind argument, a type that lacks a match for a requirement among them, and a concept type that reaches storage at the **origin** of the type: the first position, following the type down from where the program writes it into the parameters it fills, at which it is a concrete type rather than a parameter. An explicit type argument is its own origin. An inferred one originates at the value argument it is read from. A parameter that only forwards a type to another parameter is never the origin, so the compiler never reports a caller's mistake at a generic verb that passes `T` on. The diagnostic **MUST** identify the path from the origin to the slot that rejects the type, since the reported line alone does not show why the type was wrong, and for a missing match it **MUST** name the requirement.
 
 ```zane
 type Pair[T Type] = struct {
@@ -306,7 +306,7 @@ The subject is a veiled value (§3.8), so the body applies to it only what the k
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-methods-subject-may-be-a-type-parameter) — "A method's subject may be a type parameter".
 
-### 3.8 A veiled value is reached only through the requirements of the kind of its type
+### 3.8 A generic body reaches a veiled value only through the requirements of the kind of its type
 
 A **veiled value** is a value whose type is a type parameter, a parameterized package's own included ([`packages.md`](packages.md) §2.6): `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App AppKind]`, the subject of `this S Either` (§3.7), a local of type `T`, or the result of a call or field read that yields a `T`. A generic body may use a veiled value in two ways:
 
@@ -360,7 +360,7 @@ A kind's requirements are therefore the whole interface between a generic body a
 > **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 
-### 3.9 A generic body is checked once for each side of the value/reference axis
+### 3.9 The compiler checks a generic body once for each side of the value/reference axis
 
 A value type and a reference type obey different memory rules ([`memory.md`](memory.md) §2.3, §2.9), and the kind of a type parameter (§3.3) determines which rules a body obeys when it uses the parameter. The compiler checks a generic body once for each side of the value/reference axis on which the kind of a parameter holds a type, at the declaration, whether or not any call instantiates it:
 
