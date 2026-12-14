@@ -413,7 +413,7 @@ Colors() => Colors.red;
 Countdown() => Countdown.done(Unit());
 ```
 
-Because every mould may declare constructors, a generic body may construct a value of a type parameter (`T()`) whatever mould the type argument has, as long as the argument's type declares a matching constructor ([`generics.md`](generics.md) §5).
+Because every mould may declare constructors, a generic body may construct a value of a type parameter (`T()`) whatever mould the type argument has, as long as the kind of the parameter requires a matching constructor, such as `Shooter();`, and every type that satisfies `Shooter` therefore declares one ([`generics.md`](generics.md) §3.11, §3.12).
 
 > **Story:** [`stories/types.md`](../stories/types.md#naming-a-type-by-its-meaning-not-by-its-construction) — "Naming a type by its meaning, not by its construction".
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
@@ -525,7 +525,7 @@ title String = Synth.name;
 rate Float = Synth.Dsp.sampleRate;          // SynthDsp's constant, read through the alias
 ```
 
-Every associated member is declared in the home package of its type, and an import that brings the type brings its associated members with it ([`packages.md`](packages.md) §3.5). Two packages therefore never declare the same member of one type, and a library that reads a member of its user's type, such as `App.name` in a parameterized package ([`packages.md`](packages.md) §2.6), reads what that type's own package declared. Within one type, every constant, alias, and function name differs from the others, and from every enum member and variant case the compiler declares for the type ([`adt.md`](adt.md) §2, §3.2). Associated functions of one name overload by parameter types, as any verb does ([`functions.md`](functions.md) §4).
+Every associated member is declared in the home package of its type, and an import that brings the type brings its associated members with it ([`packages.md`](packages.md) §3.5). Two packages therefore never declare the same member of one type, and a library that reads a member of its user's type, such as `App.name` in a parameterized package ([`packages.md`](packages.md) §2.6), reads what that type's own package declared, through a kind that requires the member ([`generics.md`](generics.md) §3.11). Within one type, every constant, alias, and function name differs from the others, and from every enum member and variant case the compiler declares for the type ([`adt.md`](adt.md) §2, §3.2). Associated functions of one name overload by parameter types, as any verb does ([`functions.md`](functions.md) §4).
 
 An associated constant is a package constant in every other respect: it is initialized once, it is immutable ([`packages.md`](packages.md) §5.1), and it lives for the whole program. It is a value, so it never stands in a type position, and `Array[Int, Synth.size]` is not a type ([`generics.md`](generics.md) §9).
 
@@ -771,7 +771,7 @@ A coercion site is a position that passes a value into a contract whose destinat
 - Elements of an array literal passed at one of the sites above to a parameter whose element type is fixed
 - Keys and values of a map literal passed at one of the sites above to a parameter whose key or value type is fixed
 
-A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T max(x T Type, y T)` or the element type of `@concepts$Array[T Type, n @concepts$Int]`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
+A destination that is a marked occurrence of a type parameter ([`generics.md`](generics.md) §5.2), such as `x` in `T pick(x T Type, y T)` or the element type of `@concepts$Array[T Type, n @concepts$Int]`, is never a coercion site. The argument or element there fixes the parameter to its own type, a literal's concept type included ([`generics.md`](generics.md) §5.4). A destination that is a bare occurrence, such as `y`, is a coercion site, with the type the call fixes as its destination.
 
 An array literal's elements are coercion sites when the literal is an argument whose parameter is `@concepts$Array[T, n]`, `T` is a concrete type or a bare occurrence, and the signature, the subject's type, or another argument of the same call, such as a `T Type` value parameter, fixes `T` ([`generics.md`](generics.md) §5.3). The compiler then resolves each element against the destination `T` by the steps below, and the literal's length still matches `n` exactly. A parameter whose own elements are literals, such as `values @concepts$Array[@concepts$Int, n @concepts$Int]`, passes the literal it was given on unchanged, and its elements convert wherever that literal meets a fixed element type. A map literal's keys and values are coercion sites on the same terms, against the `K` and `V` of a parameter `@concepts$Map[K, V]`:
 

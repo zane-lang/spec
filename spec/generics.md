@@ -16,11 +16,12 @@ Zane treats a type as a definition that is *executed*. A type definition takes p
 - **`Types use a header; verbs introduce inline`.** A type's parameters are applied positionally, so a type keeps its `[ ]` header — an ordered, explicit signature. A verb's parameters are always inferred and never applied positionally, so a verb has no header: it introduces each parameter inline at its first marked occurrence (`x T Type`, `Array[T Type, n @concepts$Int]`) and references it bare elsewhere.
 - **`Inferring fills in a type's value`.** Every symbol has a value and a type, and a type is itself a symbol — its value is a type, its type is a kind such as `Type`. An explicit parameter (`T Type`) supplies that type-value directly; an inferred parameter (`x T Type`) leaves it blank, and the compiler reads it off the value argument (§3.1).
 - **`A marked occurrence fixes a parameter; a bare one converts to it`.** An argument at a marked occurrence (`x T Type`) fixes `T` to the argument's own type, a literal's concept type included, and is never converted. An argument at a bare occurrence (`y T`) converts to the type fixed elsewhere (§5.2). A concept type fills a parameter like any other type, and an instance that stores it is ill-formed (§3.6).
-- **`Parameters are concept-typed`.** A parameter is declared with a kind (a type parameter) or `name @concepts$Int` (a number parameter). A kind is a set of types: `Type` holds the value types, `#Type` the reference types, and `or` and `and` combine them (§3.3). The case of a parameter's identifier follows the parameter's concept — `T` is a type, `n` is a number.
-- **`A body is checked once per side`.** A generic body is checked under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that holds both (§3.9). A verb's type parameter is never filled with an `&` type; a reference type's header may be (§3.10).
+- **`Parameters are concept-typed`.** A parameter is declared with a kind (a type parameter) or `name @concepts$Int` (a number parameter). A kind states what a type must provide, and a type satisfies it by providing that: every value type satisfies `Type` and every reference type `#Type`, which require nothing more; `or` and `and` combine kinds (§3.3). The case of a parameter's identifier follows the parameter's concept — `T` is a type, `n` is a number.
+- **`A kind's requirements are bodiless declarations`.** A declared kind requires verbs and associated members by declaring them without a body, its own name standing for the satisfying type (`Unit fire(this Weapon) mut;`). A type satisfies `Weapon` when its home package declares a match for each (§3.11, §3.12).
+- **`A body is checked once, where it is written`.** A generic body is checked under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that both sides may satisfy (§3.9), and against the requirements of the kinds of its parameters (§3.8). A verb's type parameter is never filled with an `&` type; a reference type's header may be (§3.10).
 - **`References are bare`.** Inside a body or a nested type, a parameter is referenced by its bare name (`T`, `n`). There is no sigil: a parameter name is *introduced* once — by a type's header or by a verb's first inline occurrence carrying its concept — and the casing rule keeps type parameters and number parameters distinct.
 - **`A subject may be a parameter`.** A method with the subject `this S Either` applies to a subject of any type (§3.7).
-- **`A veiled value is reached through verbs and subscripts`.** A value whose type is a type parameter is a **veiled value**. A generic body may hold one, call verbs on it and read its subscripts, but never reads its fields or otherwise depends on its mould (§3.8).
+- **`A veiled value is reached through its kind`.** A value whose type is a type parameter is a **veiled value**. A generic body may hold one and apply to it what the kind of its type requires, but never reads its fields or otherwise depends on its mould (§3.8).
 - **`A type's [ ] describes architecture, () constructs values`.** A type expression such as `Vector[Int]` is a compile-time description that lives in the type system. A `()` call is a runtime construction that lives in the value system. They are different mechanisms, not two syntaxes for one idea.
 - **`No type arguments at calls`.** A constructor or function is always called by its bare name with `()`. Type and number parameters reach it either inferred from the value arguments (inline-introduced parameters) or passed as ordinary arguments (kind and `@concepts$Int` value parameters).
 - **`Four container primitives`.** `@primitives$Array[T, n]` is `n` contiguous elements of type `T` and a value type; `@primitives$ArrayRef[T, n]` has the same layout and is a reference type. `@primitives$List[T]` and `@primitives$ListRef[T]` are their dynamically sized counterparts, a value type and a reference type. `core` declares `Array`, `ArrayRef`, `List`, and `ListRef` over them. Each has a subscript counted from 1, a list grows and shrinks by `push`, `remove`, and `swapRemove`, and a `List` copies, compares, hashes, and sorts ranges of its elements (§8.6). A verb reads a map literal's entries into lists, and `core`'s `Map` and `MapRef` take a map literal that way (§8.7).
@@ -184,22 +185,22 @@ These rules let a reader and the compiler read a bare `T` unambiguously. In a **
 
 ### 3.3 A type parameter's concept is a kind
 
-A **kind** is a set of types. A type parameter's concept is a kind, and the parameter ranges over the types that kind holds. The compiler provides two kinds, one for each side of the value/reference axis ([`types.md`](types.md) §2.1), and marks the second with the `#` that marks a reference mould:
+A **kind** states what a type must provide to fill a type parameter, and a type **satisfies** a kind when it provides that (§3.12). A type parameter's concept is a kind, and the parameter ranges over the types that satisfy it. The compiler provides two base kinds, one for each side of the value/reference axis ([`types.md`](types.md) §2.1), and marks the second with the `#` that marks a reference mould:
 
-- **`Type`** holds every value type and every concept type ([`syntax.md`](syntax.md) §2.8).
-- **`#Type`** holds every reference type.
+- **`Type`** is satisfied by every value type and every concept type ([`syntax.md`](syntax.md) §2.8), and requires nothing more.
+- **`#Type`** is satisfied by every reference type, and requires nothing more.
 
-No type is in both. A program combines kinds with `and` and `or`, and names a combination with a `kind` declaration ([`syntax.md`](syntax.md) §1.6):
+No type satisfies both. A program combines kinds with `and` and `or`, names a combination with a `kind` declaration ([`syntax.md`](syntax.md) §1.6), and gives a declared kind requirements of its own (§3.11):
 
 ```zane
 kind Either = Type or #Type;
 
 Unit hold(value ^T Either) { ... }    // T is a value type or a reference type
 Unit keep(value ^T #Type) { ... }     // T is a reference type
-T twice(x T Type) => x + x;           // T is a value type
+T echo(x T Type) => x;                // T is a value type
 ```
 
-`A or B` holds every type that `A` or `B` holds, and `A and B` holds every type that both hold, with the grouping [`operators.md`](operators.md) §3 gives the two words. A kind expression that holds no type, such as `Type and #Type`, is a compile-time error where it is written. A declared kind is interchangeable with its kind expression, as an alias is with its type ([`types.md`](types.md) §5.2), and an introduction may write the kind expression in its place: `value T Type or #Type`. `core` declares `Either` with the kind expression `Type or #Type`. An intrinsic depends on no package ([`control-flow.md`](control-flow.md) §4.1), so an intrinsic's signature writes `Type or #Type`.
+A type satisfies `A or B` when it satisfies `A` or `B`, and `A and B` when it satisfies both, with the grouping [`operators.md`](operators.md) §3 gives the two words. A kind expression that no type can satisfy, such as `Type and #Type`, is a compile-time error where it is written. A kind is **within** `Type` when only value types and concept types can satisfy it, and within `#Type` when only reference types can. A declared kind with no requirements of its own is interchangeable with its kind expression, as an alias is with its type ([`types.md`](types.md) §5.2), and an introduction may write a kind expression in place of a kind's name: `value T Type or #Type`. `core` declares `Either` with the kind expression `Type or #Type`. An intrinsic depends on no package ([`control-flow.md`](control-flow.md) §4.1), so an intrinsic's signature writes `Type or #Type`.
 
 A kind is a concept type: its values are types, and it **MUST NOT** be used as storage ([`syntax.md`](syntax.md) §2.8 and §2.11). `@concepts$Int` is the concept of a compile-time integer, and is the same concept type an integer literal carries. It is the concept of a number parameter, and it is not a kind. A value of a kind is a type, and a value of concept type `@concepts$Int` is a compile-time integer, whether it arrives as a number argument in a type expression or as an integer literal passed to a verb, because both are leaf concept types ([`syntax.md`](syntax.md) §2.8). Both are available at compile time and may be used in the positions their concept type allows: a type in a type position, an `@concepts$Int` value in a number position.
 
@@ -237,13 +238,13 @@ Here `n` in the return position is the number the use site supplied for that par
 
 ### 3.6 A wrong-kind type argument is reported where the concrete type enters
 
-A type argument **MUST** be in the kind of its parameter (§3.3); one outside it is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
+A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12); one that does not is a **wrong-kind** argument. A slot that takes only one side of the value/reference axis names that side through the kind of the parameter that reaches it, and the compiler checks every declaration against those kinds:
 
 - A value mould holds only value types ([`memory.md`](memory.md) §2.10), so a parameter of a value mould that reaches one of its fields **MUST** have a kind within `Type`. A `List` is a value type, so its parameter is `T Type` (§8.3).
 - An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so the parameter under an `&` **MUST** have a kind within `#Type`.
-- A parameter passed on to another parameter **MUST** have a kind within the kind of the other. An associated alias reached through a parameter is passed on the same way, and it is of kind `Either` (§3.8), so `List[App.Params]` is an error and `Box[App.Params]` is legal.
+- A parameter passed on to another parameter **MUST** satisfy the kind of the other (§3.12). An associated alias reached through a parameter is passed on the same way, and is of whatever kind its requirement names (§3.11): under `alias AppKind.Params = Type;`, `List[App.Params]` is legal.
 
-Each of these is a compile-time error at the declaration that writes it, whether or not anything applies the type, since the declaration is wrong for some type of the kind of its parameter. A reference mould holds either kind of type:
+Each of these is a compile-time error at the declaration that writes it, whether or not anything applies the type, since the declaration is wrong for some type that satisfies the kind of its parameter. A reference mould holds either kind of type:
 
 ```zane
 type Box[T Either] = #struct {
@@ -268,7 +269,7 @@ s Int = sum([1, 2, 3]);  // legal: T is @concepts$Int, and each element converts
 v Box(3);                // error at 3: T is @concepts$Int, and Box stores T in a field
 ```
 
-A wrong-kind argument, and a concept type that reaches storage, is reported at the **origin** of the type: the first position, following the type down from where it is written into the parameters it fills, at which it is a concrete type rather than a parameter. An explicit type argument is its own origin. An inferred one originates at the value argument it is read from. A parameter that only forwards a type to another parameter is never the origin, so a generic verb that passes `T` on is not where its caller's mistake is reported. The diagnostic **MUST** identify the path from the origin to the slot that rejects the type, since the reported line alone does not show why the type was wrong.
+A wrong-kind argument, a type that lacks a match for a requirement among them, and a concept type that reaches storage, are reported at the **origin** of the type: the first position, following the type down from where it is written into the parameters it fills, at which it is a concrete type rather than a parameter. An explicit type argument is its own origin. An inferred one originates at the value argument it is read from. A parameter that only forwards a type to another parameter is never the origin, so a generic verb that passes `T` on is not where its caller's mistake is reported. The diagnostic **MUST** identify the path from the origin to the slot that rejects the type, since the reported line alone does not show why the type was wrong, and for a missing match it **MUST** name the requirement.
 
 ```zane
 type Pair[T Type] = struct {
@@ -300,56 +301,59 @@ machine!work(Bool(this Machine) mut { ... });   // S is Machine
 
 The introduction carries no passing marker, because the subject takes none ([`syntax.md`](syntax.md) §3.2): `this S Either` is a borrow of the caller's value or owner, mutable when the method is `mut` ([`functions.md`](functions.md) §2.4). §3.6 applies to `S` as to any inferred parameter, with the subject expression as its origin.
 
-The subject is a veiled value (§3.8), so the body reaches it only through verbs and subscripts: a method on it, an operator, a subscript of it, a function value whose type names `S`, an intrinsic generic over its subject ([`control-flow.md`](control-flow.md) §4.1), or another verb generic over `S`. Such a method has no declaring subject type, so method lookup reaches it through the spelling the file has for its package ([`functions.md`](functions.md) §6.1).
+The subject is a veiled value (§3.8), so the body applies to it only what the kind of `S` requires, and otherwise passes it on: to a function value whose type names `S`, to an intrinsic generic over its subject ([`control-flow.md`](control-flow.md) §4.1), or to another verb generic over a kind that `S` satisfies. `Either` requires nothing, so under it passing the subject on is all the body does. Such a method has no declaring subject type, so method lookup reaches it through the spelling the file has for its package ([`functions.md`](functions.md) §6.1).
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-methods-subject-may-be-a-type-parameter) — "A method's subject may be a type parameter".
 
-### 3.8 A veiled value is reached only through verbs and subscripts
+### 3.8 A veiled value is reached only through the requirements of the kind of its type
 
-A **veiled value** is a value whose type is a type parameter, a parameterized package's own included ([`packages.md`](packages.md) §2.6): `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App #Type]`, the subject of `this S Either` (§3.7), a local of type `T`, or the result of a call or field read that yields a `T`. A generic body may use a veiled value in two ways:
+A **veiled value** is a value whose type is a type parameter, a parameterized package's own included ([`packages.md`](packages.md) §2.6): `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App AppKind]`, the subject of `this S Either` (§3.7), a local of type `T`, or the result of a call or field read that yields a `T`. A generic body may use a veiled value in two ways:
 
-1. **Hold it.** The body may bind it, store it in a slot of type `T`, return it, and pass it on, as the memory rules of each side its kind admits allow (§3.9). A concept type that fills `T` is never storage, so for such an instance only passing it on is legal (§3.6).
-2. **Reach it through a verb or a subscript.** The body may call a method with it as the subject (`x:level()`, `x!reset()`), pass it to a function (`clamp(x)`), apply an operator to it (`x + y`, `x == y`), read a subscript of it (`x[i]`), and construct a value of its type (`T(...)`, `T.name(...)`).
+1. **Hold it.** The body may bind it, store it in a slot of type `T`, return it, and pass it on to a verb whose parameter it satisfies (§3.12), as the memory rules of each side its kind admits allow (§3.9). A concept type that fills `T` is never storage, so for such an instance only passing it on is legal (§3.6).
+2. **Apply the requirements of the kind of `T`.** The body may apply every requirement of the kind of `T` (§3.11): call a required method with it as the subject (`x:level()`, `x!reset()`), call a required function on it, apply a required operator (`x + y`, `x == y`), and read a required subscript (`x[i]`). Through `T` it may construct a value with a required constructor (`T(...)`, `T.name(...)`), read a required associated constant, call a required associated function, and name a required associated alias. An operator derived from a required one ([`operators.md`](operators.md) §2.3) comes with it.
 
 Every other use of a veiled value is a compile-time error, reported where the body writes it, whether or not any call instantiates the body:
 
 - reading or writing a field (`x.value`);
 - reading an enum map property ([`adt.md`](adt.md) §6), `x.colorName`;
 - a `match` on the value ([`adt.md`](adt.md) §5);
-- calling the value as a function value, `x(1)`.
+- calling the value as a function value, `x(1)`;
+- any verb, subscript, constructor, or associated member that the kind of `T` does not require, such as `x:level()` under `x T Type`.
 
-A body may also use the associated members of a type parameter ([`types.md`](types.md) §3.4): `T.make(...)` calls an associated function, `T.limit` reads an associated constant, and `T.Inner` names an associated alias. Each is resolved per instance, against the type that fills `T`, like every verb below. An enum member and a variant case are such members, so `T.red` reads the constant and `T.done(Unit())` calls the case's function whenever the type that fills `T` has them. When that type has no such member, the instantiation is ill-formed, and the compiler reports the error at the type's origin. An associated alias reached through a type parameter names a type the body cannot see, so the body treats it as a type parameter of kind `Either` (§3.9): a value of type `App.Dsp` is veiled as well, and the body is checked for both sides.
+An enum member and a variant case are associated members ([`types.md`](types.md) §3.4), so a kind that requires them lets a body read `T.red` and call `T.done(Unit())`. An associated alias reached through `T` names a type the body cannot see, and is of whatever kind its requirement names: under `alias Shooter.Rifle = Weapon;`, `T.Rifle` is a type parameter of kind `Weapon`, veiled in turn, and under `alias Shooter.Ammo = Int;`, `T.Ammo` is `Int`.
 
 ```zane
 type Knob = struct { value Float; }
 Float level(this Knob) => this.value;
 
-Float read(x T Type) => x:level();   // legal: a method call
-Float peek(x T Type) => x.value;     // error: a field of a veiled value
-T twice(x T Type) => x + x;          // legal: an operator
+kind Leveled = Type;
+Float level(this Leveled);
+
+Float read(x T Leveled) => x:level();   // legal: Leveled requires level
+Float skim(x T Type) => x:level();      // error: Type requires nothing
+Float peek(x T Leveled) => x.value;     // error: a field of a veiled value
 ```
 
-The error on `peek` holds even when every caller passes a `Knob`: the rule judges a body by the operations it applies to `T`, never by the types that fill it. A body that needs a field's value calls a method that the type's package declares, such as `level` above. Field visibility stays the type package's decision ([`types.md`](types.md) §2.3), and every mould can meet the body's demands, because every mould can declare verbs: methods and functions ([`functions.md`](functions.md) §6.3), operators ([`operators.md`](operators.md) §2.2), and constructors ([`types.md`](types.md) §3.1).
+The errors on `skim` and `peek` hold even when every caller passes a `Knob`: the rule judges a body by the kinds of its parameters, never by the types that fill them. A body that needs a field's value requires a method that the type's package declares, such as `level` above. Field visibility stays the type package's decision ([`types.md`](types.md) §2.3), and every mould can meet the body's demands, because every mould can declare verbs: methods and functions ([`functions.md`](functions.md) §6.3), operators ([`operators.md`](operators.md) §2.2), and constructors ([`types.md`](types.md) §3.1).
 
 The rule covers only values whose whole type is a type parameter. A generic body sees its type's own structure, so it keeps full access to that structure:
 
-- In a method of `Box[T]`, `this.value` reads a field of `Box`. The field's type is `T`, so the result is a veiled value: `this.value:weight()` is legal and `this.value.weight` is an error.
+- In a method of `Box[T]`, `this.value` reads a field of `Box`. The field's type is `T`, so the result is a veiled value: `this.value:weight()` is legal when the kind of `T` requires `weight`, and `this.value.weight` is an error.
 - A value of type `Pair[T]` or `List[T]` is not veiled; `p.first` and `list[i]` are legal, and only what they yield falls under the rule.
 - A parameter of function type, such as `make` in `ArrayRef.fill(n @concepts$Int, make [^T Either|Int])` (§3.2), is not veiled, so `make(i)` is an ordinary call of a function value.
 - A number parameter resolves to a number value in body positions (§3.5) and is not veiled.
 
-Each kind of verb on a veiled value resolves per instance, against the concrete type that fills the parameter, and each searches its own place:
+Each use of a veiled value is checked and resolved this way:
 
-| Verb | Where the compiler looks | Can the type argument's package supply it? |
+| Use | Legal in the body when | What runs at an instance |
 |---|---|---|
-| Method, `x:level()` | the home package of the subject's type first ([`functions.md`](functions.md) §6.1) | yes |
-| Operator, `x + y` | the operands' home packages ([`operators.md`](operators.md) §2.2) | yes |
-| Constructor or associated member, `T(...)`, `T.name(...)`, `T.limit` | the constructors and associated members of the type that fills `T` ([`types.md`](types.md) §3.1, §3.4) | yes |
-| Function, `clamp(x)`, `util$clamp(x)` | the generic body's own package and the spellings its file has ([`packages.md`](packages.md) §3.6) | no |
+| Required method, function, operator, or subscript, `x:level()`, `x + y` | the kind of `T` requires it (§3.11) | the matching declaration in the home package of the type that fills `T` (§3.12) |
+| Constructor or associated member through `T`, `T(...)`, `T.limit`, `T.Rifle` | the kind of `T` requires it | the type's matching constructor or member |
+| Any other verb, `clamp(x)`, `util$clamp(x)` | the generic body's own package or file reaches it ([`packages.md`](packages.md) §3.6), and `T` satisfies the kind of each parameter it fills | that verb |
 
-A function is therefore never found through the type argument: one declared in the type argument's own package is out of the body's reach unless the body's file imports that package itself, and a body that needs the type's own behaviour calls a method: `x:f()` already searches the home package of `x`'s type first. When the concrete type has no verb that matches a call, the instantiation is ill-formed, and the compiler reports the error at the type's origin, with the path from there to the call, as §3.6 requires for a wrong-kind type argument.
+The compiler checks the body once, where it is written: a use that the kinds of the body's parameters do not require is an error there, whether or not any call instantiates the body. A type that fills `T` satisfies the kind of `T` (§3.6), so every required use has a match, and an instance never fails for a verb or member the body uses. Inside the body a use resolves against requirements, never against the type's own declarations: a verb the type declares beyond its matches is not reached through `T`, and a verb generic over the kind of `T` runs the same body for every type, even for a type that declares a verb of the same name.
 
-The rule fixes the operations a body may apply to its type arguments and leaves open how a compiler checks and compiles it. Under it, a future constraint on a type parameter (§9) is a list of verb signatures, and a generic function value's representation (§9) needs one entry per verb and never a type argument's field layout.
+A kind's requirements are therefore the whole interface between a generic body and its type arguments, and a generic function value's representation (§9) needs one entry per requirement and never a type argument's field layout.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#only-verbs-reach-a-veiled-value) — "Only verbs reach a veiled value".
 > **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
@@ -360,7 +364,7 @@ A value type and a reference type obey different memory rules ([`memory.md`](mem
 
 - **Under `Type`**, a veiled value obeys the value rules. A bare `x T` and a `^T` parameter are both borrows, and storing, binding, or returning through one copies the value.
 - **Under `#Type`**, a veiled value obeys the owner rules. A bare `x T` is a borrow that is never stored, returned, or moved; a `^T` parameter is taken and moved at most once; and nothing moves out of a field of a borrow.
-- **Under a kind that holds both**, such as `Either`, both checks apply, and the body is legal only if it is legal under each.
+- **Under a kind that both sides may satisfy**, such as `Either`, both checks apply, and the body is legal only if it is legal under each.
 
 ```zane
 type Box[T Either] = #struct {
@@ -377,7 +381,7 @@ T pull(this Box[T Either]) => this.value;     // ILLEGAL under #Type: moves out 
 
 A body that needs both sides and different code on each declares two overloads, one with a parameter of a kind within `Type` and one with a parameter of a kind within `#Type` ([`functions.md`](functions.md) §4.1). Every type falls on exactly one side, so at most one of the two is viable at a call.
 
-The compiler judges the body by every type a kind holds, never by the types a program happens to pass, so a body that is legal for each of them stays legal for a type added later. A check under `Type` treats a concept type as any other value type; whether one may reach storage is decided per instance, at its origin (§3.6).
+The compiler judges the body by every type that satisfies a kind, never by the types a program happens to pass, so a body that is legal for each of them stays legal for a type added later. A check under `Type` treats a concept type as any other value type; whether one may reach storage is decided per instance, at its origin (§3.6).
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
 
@@ -387,7 +391,7 @@ A verb's type parameter is always filled with the type of an object, never with 
 
 A verb that works on references declares an `&T` parameter, whose `T` has a kind within `#Type` (§3.6). An explicit type parameter may be written `&T #Type` too: its argument is an `&` type, written `ListRef(&Enemy)`, and `T` is `Enemy`. A verb may overload an explicit `T` parameter against an explicit `&T` one, the one overload on passing mode that the compiler resolves from the call alone ([`functions.md`](functions.md) §4.1).
 
-A type's header is different: a type has no behaviour of its own ([`types.md`](types.md) §2.4), so nothing in it reads `T` as an object. A parameter of a reference type's header, declared with a kind that holds every reference type, may be filled with `&X`, for `X` a reference type, and the type then holds references where it would hold owners: `ListRef[&Enemy]` holds a reference to each enemy (§8.5). A parameter on which the type's body itself writes `&`, such as `at` in `type Pin[T #Type] = #struct { at &T; }`, is never filled with an `&` type, since an `&` of an `&` is no type. A value type holds no reference ([`memory.md`](memory.md) §2.10), and no parameter of a package's header is filled with an `&` type either.
+A type's header is different: a type has no behaviour of its own ([`types.md`](types.md) §2.4), so nothing in it reads `T` as an object. A parameter of a reference type's header, declared with a kind that every reference type satisfies, such as `#Type` or `Either`, may be filled with `&X`, for `X` a reference type, and the type then holds references where it would hold owners: `ListRef[&Enemy]` holds a reference to each enemy (§8.5). A parameter on which the type's body itself writes `&`, such as `at` in `type Pin[T #Type] = #struct { at &T; }`, is never filled with an `&` type, since an `&` of an `&` is no type. A value type holds no reference ([`memory.md`](memory.md) §2.10), and no parameter of a package's header is filled with an `&` type either.
 
 A verb reaches a type that holds references through a nested type that writes the `&`. `ListRef[T Either]` and `ListRef[&T #Type]` are different parameter types, so a verb may declare one overload for each ([`functions.md`](functions.md) §4.3), and a verb's `T` stays an object type in both. A type that may hold references gives each mode a constructor of its own, a named constructor for the references:
 
@@ -401,6 +405,62 @@ kept Box(Player());      // a Box[Player]; the unnamed constructor never builds 
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
+
+### 3.11 A kind's requirements are declarations without a body
+
+A declared kind `K` may carry **requirements**: package-scope declarations in the home package of `K` that write `K` where a type would stand, and end with `;` where a body or a value would follow. A requirement takes any form a type's own verbs and associated members take ([`functions.md`](functions.md) §2, [`types.md`](types.md) §3.4):
+
+```zane
+kind Weapon = #Type;
+Unit fire(this Weapon) mut;                   // a method
+
+kind Shooter = #Type;
+Shooter();                                    // a constructor
+Shooter.name String;                          // an associated constant
+Int Shooter.maxAmmo();                        // an associated function
+alias Shooter.Rifle = Weapon;                 // an associated alias of a type that satisfies Weapon
+alias Shooter.Ammo = Int;                     // an associated alias of exactly Int
+Unit shoot(this Shooter) mut;                 // a method
+Unit reload(this Shooter, ammo Shooter.Ammo) mut;
+
+kind Equal = Type;
+Bool ==(left Equal, right Equal);             // an operator
+```
+
+Inside a requirement of `K`, `K` stands for one type, the type that satisfies `K`, at every occurrence: `left Equal` and `right Equal` are the same type. A requirement names no other kind as a type, so `Unit hit(this Shooter, target Target);`, with `Target` a kind, is a compile-time error. Another kind enters only on the right-hand side of an associated alias, where it stands for one type that satisfies it, which the satisfying type chooses: `alias Shooter.Target = Target;` followed by `Unit hit(this Shooter, target Shooter.Target);`. Any other right-hand side is a type expression that names no kind, and the satisfying type's alias **MUST** name exactly that type. A requirement introduces no type or number parameter.
+
+A declaration with a body never writes a kind's name in place of a type. A verb generic over a kind introduces a parameter of it, `Unit volley(this T Shooter) mut { ... }` (§3.2), and is an ordinary generic verb, not a requirement. A requirement of `K` is reached only through a type parameter of kind `K` (§3.8); method lookup and overload resolution on a concrete type never find it.
+
+`Type`, `#Type`, and `Either` carry no requirements. A kind declared with `A and B` carries the requirements of `A` and of `B` along with its own, and the name of `A` in a requirement of `A` then stands for the same type as `K` does in a requirement of `K`. A kind declared with `A or B` carries only its own, since a type that satisfies one of the two need not provide what the other requires. Two requirements of one kind with one name follow the overload rules of any two verbs ([`functions.md`](functions.md) §4).
+
+### 3.12 A type satisfies a kind by declaring a match for each requirement
+
+A type satisfies `Type` when it is a value type or a concept type, and `#Type` when it is a reference type. It satisfies `A and B` when it satisfies both, and `A or B` when it satisfies either. It satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a **match** for each requirement of `K`, with `K` replaced by the type:
+
+- A verb requirement, a method, function, operator, subscript, or constructor, is matched by a verb of the same name and signature, apart from parameter names. A generic verb matches when it does so with its own parameters inferred from the type, each satisfying the kind of that parameter.
+- An associated constant or associated function requirement is matched by the type's associated member of the same name and of the same type or signature. An enum member and a variant case are such members ([`types.md`](types.md) §3.4).
+- An associated alias requirement is matched by the type's associated alias of the same name, naming a type that satisfies the kind expression on the requirement's right-hand side, or naming exactly the type written there.
+
+No declaration states that a type satisfies a kind. The compiler checks it wherever a type argument fills a parameter of kind `K` (§3.6). Every match lives in the type's home package, where its operators and its associated members live too ([`operators.md`](operators.md) §2.2, [`types.md`](types.md) §3.4), so only the type's own package determines which kinds a type satisfies, and no import changes that. A program adapts a type from another package to a kind it does not satisfy by declaring a type of its own around it.
+
+```zane
+kind Weapon = #Type;
+Unit fire(this Weapon) mut;
+
+type Bow = #struct { _arrows Int; }
+Unit fire(this Bow) mut { this._arrows = this._arrows - Int(1); }   // Bow satisfies Weapon
+
+type Vase = #struct { _height Float; }                               // Vase does not
+
+Unit volley(this T Weapon) mut {
+    this!fire();
+    this!fire();
+}
+```
+
+`bow!volley()` on a `Bow` is legal, and `vase!volley()` on a `Vase` is a wrong-kind argument, reported at `vase` with the missing `fire` named (§3.6).
+
+Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of a home package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
 
 ---
 
@@ -423,7 +483,7 @@ Struct fields, function and method signatures, return types, aliases, and nested
 
 ### 4.2 Arguments are positional
 
-Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind that holds it (§3.6); a number argument fills an `@concepts$Int` slot.
+Arguments fill the header's parameters left to right. A type argument fills a slot whose concept is a kind it satisfies (§3.6); a number argument fills an `@concepts$Int` slot.
 
 ```zane
 Array[Int, 10000]     // T = Int, n = 10000
@@ -488,11 +548,11 @@ A constructor's name is its return type, so a constructor for a parameterized ty
 An argument at a marked occurrence fixes the parameter to the argument's own type, and the compiler passes it with no conversion. Every marked occurrence of one parameter **MUST** fix the same type. An argument at a bare occurrence takes the type fixed elsewhere — by a marked occurrence, by the subject's type, or by a type value argument (§5.3) — and converts to it through an implicit constructor ([`types.md`](types.md) §4.2):
 
 ```zane
-T max(x T Type, y T) { ... }
+T pick(x T Type, y T) { ... }
 T same(x T Type, y T Type) { ... }
 
 a Int(3);
-b Int = max(a, 1);        // legal: a fixes T = Int, and 1 converts to Int
+b Int = pick(a, 1);       // legal: a fixes T = Int, and 1 converts to Int
 c Int = same(a, 1);       // ILLEGAL: a fixes T = Int, and 1 fixes T = @concepts$Int
 d Int = same(a, Int(1));  // legal: both arguments fix T = Int
 ```
@@ -804,7 +864,7 @@ Two methods reorder a `List`:
 
 The string's bytes are the list's elements, in order.
 
-These methods are generic so that they take the lists `core` declares, whose elements are `core`'s own types, but each works on its elements' storage and accepts only some element types. A **wrapper** of a type is a struct whose only field is of that type or is a wrapper of it, as `core`'s `Int` wraps `@primitives$I64`. A call with any other element type is a compile-time error:
+These methods are generic so that they take the lists `core` declares, whose elements are `core`'s own types, but each works on its elements' storage and accepts only some element types. A **wrapper** of a type is a struct whose only field is of that type or is a wrapper of it, as `core`'s `Int` wraps `@primitives$I64`. A call with any other element type, a veiled one included (§3.8), is a compile-time error:
 
 | Methods | Element type |
 |---|---|
@@ -841,7 +901,15 @@ A verb that takes a map literal ([`syntax.md`](syntax.md) §2.10) declares a par
 
 The entries are evaluated once, in written order, where the literal is written, however many of these calls the body makes. Each key and value is taken there: a value is copied in, and an owner moves in, so an owner local written in the literal is spent after the call. The lists hold every entry written, two with equal keys included: deciding which entry replaces which, by the rule of [`syntax.md`](syntax.md) §2.10, is the consuming verb's work, since that verb declares how its keys compare.
 
-`core` declares `Map[K, V]`, a value type, and `MapRef[K, V]`, a reference type whose values may be owners, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so a key type declares a `hash` method giving an `Int`, such as `Int hash(this Point)` for a type `Point`, and `==`. Two keys that `==` finds equal **MUST** have equal hashes, or a map may hold both and miss either; two different keys may share a hash, and `==` tells them apart. `core` declares `hash` on `Int`, `I32`, `U8`, `Bool`, and `String`, and a type of the program's own declares one like any other method. A key type with no `hash`, a float among them, is a compile-time error, reported at the key type's origin with the path from there to the body's `hash` call (§3.8).
+`core` declares `Map[K Key, V Type]`, a value type, and `MapRef[K Key, V Either]`, a reference type whose values may be owners, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so `core` declares `Key`, a kind that every key satisfies (§3.11):
+
+```zane
+kind Key = Type;
+Int hash(this Key);
+Bool ==(left Key, right Key);
+```
+
+Two keys that `==` finds equal **MUST** have equal hashes, or a map may hold both and miss either; two different keys may share a hash, and `==` tells them apart. `core` declares `hash` on `Int`, `I32`, `U8`, `Bool`, and `String`, and a type of the program's own declares one like any other method, such as `Int hash(this Point)` for a type `Point`. A key type that does not satisfy `Key`, a float among them, is a wrong-kind argument, reported at the key type's origin with the missing requirement named (§3.6).
 
 The example below uses `core`'s methods, which `core` documents along with the order a map keeps its entries in; this section specifies only how a verb reads a literal and what a key provides.
 
@@ -861,7 +929,7 @@ The following are intentionally not specified in this version:
 - arithmetic on number parameters in type positions (for example `Array[T, rows * cols]`), pending a type-level equality rule for such expressions
 - named lane access (`.x`, `.y`, `.z`, `.w`)
 - phantom type parameters — an introduced parameter (a type's header parameter, or a verb's inline parameter) with no path from any value argument, subject, or literal that fixes it
-- generic function values — a function *value* that is itself polymorphic over type or number parameters; the open question is runtime representation (monomorphization versus dictionary passing), not overload resolution or type checking, since a generic function type is a unique parameter shape (see [`functions.md`](functions.md) §7.6)
+- generic function values — a function *value* that is itself polymorphic over type or number parameters; the open question is runtime representation (monomorphization versus dictionary passing), not overload resolution or type checking, since a generic function type is a unique parameter shape (see [`functions.md`](functions.md) §7.6), and the requirements of the kinds of its parameters fix what such a value must carry (§3.8)
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#deferred-what-the-model-promises-but-does-not-yet-deliver) — "Deferred: what the model promises but does not yet deliver" records why each item is open, including the constraints/bounds gap and the type-level equality problem.
 
@@ -873,27 +941,29 @@ The following are intentionally not specified in this version:
 |---|---|
 | Type as template | A type definition lists parameters in a `[ ]` header and produces a result; applying arguments evaluates a type into a concrete type |
 | Growing-argument rule | A type that leads back to itself, through any member or other type, passes back each argument as one of its own parameters or as one naming none; passing a parameter inside a larger argument is an error at the declaration |
-| Type parameter | Declared `name Kind` with an uppercase name (`T Type`, `T #Type`, `T Either`); ranges over the types a kind holds |
-| Kind | A set of types and the concept of a type parameter; the compiler provides `Type`, every value type and concept type, and `#Type`, every reference type, which share no type; `or` and `and` combine kinds, `kind Name = Expr;` names one, and an empty kind expression is an error; `core` declares `kind Either = Type or #Type;` |
+| Type parameter | Declared `name Kind` with an uppercase name (`T Type`, `T #Type`, `T Either`); ranges over the types that satisfy the kind of the parameter |
+| Kind | The concept of a type parameter: what a type must provide to fill it; every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `or` and `and` combine kinds, `kind Name = Expr;` names one, and a kind expression no type can satisfy is an error; `core` declares `kind Either = Type or #Type;` |
+| Requirement | A bodiless declaration in the home package of a kind `K`, writing `K` for the satisfying type: a verb, constructor, associated constant, associated function, or associated alias; names no other kind except on an alias's right-hand side; `and` combines requirements and `or` drops them |
+| Satisfying a kind | A type satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a match for each requirement of `K`; no declaration states it; a type parameter satisfies a kind through the requirements of the kind of the parameter |
 | Number parameter | Declared `name @concepts$Int` with a lowercase name (`n`); ranges over compile-time integers and resolves to a number value in body positions |
 | Kinds and `@concepts$Int` | Concept types; never storage; the only concepts a type's or a package's `[ ]` header holds |
-| Per-kind body check | A generic body is checked at its declaration under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that holds both; a body that needs different code on each side declares an overload for each |
-| No `&` in a verb's `T` | Inference reads the object, so a settled owner, a roaming owner, and an `&` value all fill `T` with the object's type, and the parameter's mode decides acceptance; a verb works on references through `&T`, an explicit `&T #Type` parameter, or a nested `[&T #Type]`; `&X` may fill a reference type's header parameter of a kind that holds every reference type, unless the type writes `&` on it |
+| Per-kind body check | A generic body is checked at its declaration under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that both sides may satisfy; a body that needs different code on each side declares an overload for each |
+| No `&` in a verb's `T` | Inference reads the object, so a settled owner, a roaming owner, and an `&` value all fill `T` with the object's type, and the parameter's mode decides acceptance; a verb works on references through `&T`, an explicit `&T #Type` parameter, or a nested `[&T #Type]`; `&X` may fill a reference type's header parameter of a kind that every reference type satisfies, unless the type writes `&` on it |
 | Reference | A parameter is referenced by bare name; casing separates types from numbers. A type's or a package's header, or a verb's inline concept, marks an identifier as a parameter |
 | Type expression | `Type[arg, ...]`; a compile-time structural description; used in fields, signatures, returns, aliases, and nested arguments |
 | Call | `Type(arg, ...)`; a runtime construction or function call; always by bare name; never takes a type-argument list |
 | Inferred parameter | Introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type; deduced from the value arguments at the call |
 | Marked and bare occurrences | An argument at a marked occurrence (`x T Type`) fixes `T` to its own type and is never converted, and every marked occurrence fixes the same type; an argument at a bare occurrence (`y T`) converts to the type fixed elsewhere |
 | Type-parameter subject | `this S Either` introduces `S` as the subject's whole type, so the method applies to a subject of any type; the subject is a veiled value; lookup reaches it through the spelling the file has for its package |
-| Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, calls methods, functions, operators and constructors on it, and reads its subscripts; a field read, enum map read, `match`, or call as a function value on it is an error where the body writes it; the body reaches `T`'s associated members, enum members and variant cases included, and treats an associated alias reached through `T` as a parameter of kind `Either`; a missing verb or member is reported at the type's origin |
+| Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, passes it to a verb when `T` satisfies the kind of each parameter it fills, and applies the requirements of the kind of `T`: verbs, subscripts, constructors, and associated members, enum members and variant cases included; an associated alias reached through `T` is of whatever kind its requirement names; anything else, a field read, enum map read, `match`, or call as a function value among them, is an error where the body writes it; the body is checked once, and an instance never fails for a use the body makes |
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `&T #Type` takes an `&` type (`ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
-| Wrong-kind type argument | A value mould's field parameter outside `Type`, an `&` parameter outside `#Type`, or a forwarded parameter outside the kind of its target is an error at the declaration; a type outside the kind of its parameter, or a concept type in any storage, is reported at its origin: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
+| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter, or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `core` declares `ArrayRef` over it |
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds an owner, which is then a roaming owner, a value, or a reference; built empty, `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload for `ListRef[T Either]` and one for `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
-| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type declares `hash` and `==`, equal keys hashing equally |
+| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which requires `hash` and `==`, equal keys hashing equally |
 | Range operations | A `List` has `appendRange`, `appendOwn`, `copyRange`, `sameRange`, `hashRange`, `sort`, `sortBy`, and `text`; each is generic but accepts only the element types its storage allows, a struct wrapping one of them included, and a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |

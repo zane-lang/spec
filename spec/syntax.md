@@ -136,6 +136,21 @@ type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 
 `kind` names a kind expression: `Type`, `#Type`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
+A declared kind's **requirements** are package-scope declarations in the forms below, each a type's own declaration form with `KindName` in place of the type and `;` in place of a body or a value ([`generics.md`](generics.md) §3.11):
+
+```zane
+ReturnType name(this KindName, param ParamType, ...);     // a method
+ReturnType name(param KindName, ...);                      // a function
+ReturnType op(left KindName, right KindName);              // an operator
+KindName(param ParamType, ...);                            // a constructor
+KindName.name VarType;                                     // an associated constant
+ReturnType KindName.name(param ParamType, ...);            // an associated function
+alias KindName.Name = KindExpr;                            // an associated alias of a type that satisfies KindExpr
+alias KindName.Name = TypeExpr;                            // an associated alias of exactly TypeExpr
+```
+
+A requirement names no kind but its own as a type, introduces no parameter, and has no body; a declaration with a body never writes a kind's name in place of a type.
+
 ### 1.7 Variant declarations
 
 A `variant` body uses the same grammar as a `struct` body: `{ }` brackets with `;`-terminated members, each a lowercase member name followed by its payload type.
@@ -447,7 +462,7 @@ When the function type is a value parameter's own type, a slot may also introduc
 
 ### 2.14 The `#` reference modifier
 
-A leading `#` marks a **reference type**, and `#Type`, a kind, holds every reference type ([`generics.md`](generics.md) §3.3). Otherwise it attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle — `#handle{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle has no unmarked form.
+A leading `#` marks a **reference type**, and `#Type`, a kind, is satisfied by every reference type ([`generics.md`](generics.md) §3.3). Otherwise it attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle — `#handle{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle has no unmarked form.
 
 ```zane
 type Cell = #struct { value Int; }               // reference product type, declared and named

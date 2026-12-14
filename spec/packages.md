@@ -81,7 +81,7 @@ package opengl;
 
 The directory determines package membership; the declaration asserts that the file is in the package its author intended.
 
-A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap[App #Type];`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
+A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap[App AppKind];`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
 
 ### 2.5 A package is one order-independent compilation unit
 
@@ -94,9 +94,15 @@ All source files of one package form a single compilation unit; a parameterized 
 A library package may declare type and number parameters in its package declaration, in the `[ ]` form a type's header uses ([`generics.md`](generics.md) §2.1). It is then a **parameterized package**, and each distinct argument list applied to it names a **package instance**: `clap[synth$Synth]` is the full name of a package, as `List[Int]` is the full name of a type. A program, plugin, or test package takes no parameters.
 
 ```zane
-package clap[App #Type];
+package clap[App AppKind];
 
 import core$;
+
+kind AppKind = #Type;
+AppKind.id String;
+AppKind.name String;
+alias AppKind.Dsp = #Type;
+alias AppKind.Params = Type;
 
 type Descriptor = struct { id String; name String; }
 Descriptor(id String, name String) => init{id; name;}
@@ -107,7 +113,7 @@ type Audio = #struct { dsp App.Dsp; shown App.Params; }
 Descriptor describe() => Descriptor(App.id, App.name);
 ```
 
-The library reads everything else it needs through the associated members of `App` ([`types.md`](types.md) §3.4), which the app's own package declares:
+The library reads everything else it needs through the associated members of `App` ([`types.md`](types.md) §3.4), and `AppKind` requires each of them ([`generics.md`](generics.md) §3.11). The app's own package declares them:
 
 ```zane
 package synth;
@@ -124,11 +130,11 @@ alias Synth.Dsp = Dsp;
 alias Synth.Params = Params;
 ```
 
-One argument therefore names an instance, `clap[synth$Synth]`, and carries the plugin's types and constants together. A type argument that lacks a member the library reads makes the instance ill-formed, and the compiler reports the error at the type's origin ([`generics.md`](generics.md) §3.8). An associated alias reached through a parameter is of kind `Either` ([`generics.md`](generics.md) §3.8), so the compiler checks the library's uses of `App.Dsp` and `App.Params` under the value rules and the owner rules both.
+One argument therefore names an instance, `clap[synth$Synth]`, and carries the plugin's types and constants together. `synth$Synth` satisfies `AppKind`, and a type argument that does not is a wrong-kind argument, reported at its origin with the missing requirement named ([`generics.md`](generics.md) §3.6). The requirements name a kind for each associated alias, so `App.Dsp` is of kind `#Type` and `App.Params` of kind `Type` throughout the library ([`generics.md`](generics.md) §3.8).
 
 The rules for the parameters are those of a type's header:
 
-- **Header kinds.** The header holds kinds and `@concepts$Int` entries, as a type's header does ([`generics.md`](generics.md) §3.3). No `&` type fills one of its parameters ([`generics.md`](generics.md) §3.10), and the compiler checks a body under the value rules, the owner rules, or both, by the kind of each parameter ([`generics.md`](generics.md) §3.9).
+- **Header kinds.** The header holds kinds and `@concepts$Int` entries, as a type's header does ([`generics.md`](generics.md) §3.3). A header may name a kind the package declares itself, as `clap` names `AppKind`; such a kind and its requirements name none of the package's parameters, so they are the same in every instance. No `&` type fills one of its parameters ([`generics.md`](generics.md) §3.10), and the compiler checks a body under the value rules, the owner rules, or both, by the kind of each parameter ([`generics.md`](generics.md) §3.9).
 - **Package-wide names.** A parameter's name is in scope in every file of the package, and no declaration of the package introduces a parameter or symbol of the same name. A parameter therefore takes a name that describes its role, such as `App` or `Sample`.
 - **Veiled values.** A value whose type is a package parameter is a veiled value, reached only through verbs and subscripts ([`generics.md`](generics.md) §3.8).
 
@@ -265,13 +271,13 @@ The parser treats the left operand of `$` as a package namespace and the right o
 A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full: `import clap[synth$Synth];`. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, a parameter of the importing package, or an associated alias reached through such a parameter ([`types.md`](types.md) §3.4), and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
 
 ```zane
-package clap[App #Type];
+package clap[App AppKind];
 
 import plugingui[App];           // passes clap's own parameter
 import paramstore[App.Params];   // passes an associated alias of it
 ```
 
-Inside the instance `clap[synth$Synth]`, these imports name `plugingui[synth$Synth]` and `paramstore[synth$Params]`. An import may pass some of the importing package's parameters and leave others out. An associated alias reached through a parameter is of kind `Either` ([`generics.md`](generics.md) §3.8), so it fills only a parameter of a kind that holds every type, such as `package paramstore[P Either];`.
+Inside the instance `clap[synth$Synth]`, these imports name `plugingui[synth$Synth]` and `paramstore[synth$Params]`. An import may pass some of the importing package's parameters and leave others out. An associated alias reached through a parameter is of whatever kind its requirement names ([`generics.md`](generics.md) §3.8), so `App.Params`, of kind `Type`, fills `package paramstore[P Type];`.
 
 A file writes the members of an instance as the import form gives them (§3.3), with the instance's full name in place of `pkg`: `clap[synth$Synth]$Instance` after a plain import, or `synthclap$Instance` after one with an `as` alias. Two instances imported into one file follow the ordinary collision rule (§3.8): the qualified forms `pkg[Int]$f()` and `pkg[Float]$f()` keep them apart, and two `pkg[...]$` imports collide wherever their bare names do.
 

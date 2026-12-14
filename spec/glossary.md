@@ -398,21 +398,27 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.50 veiled value
 
-- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App #Type]`, a `this S Either` subject, or a `T` read from a field of `Box[T]`. The body may hold it, under the value rules, the owner rules, or both, as the kind of its type determines, and reach it through methods, functions, operators, subscripts and constructors, and may use the associated members of `T`; a field read or write, an enum map read, a `match`, or a call as a function value on it is an error.
+- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App AppKind]`, a `this S Either` subject, or a `T` read from a field of `Box[T]`. The body may hold it, under the value rules, the owner rules, or both, as the kind of its type determines, pass it to a verb when its type satisfies the kind of each parameter it fills, and apply to it the requirements of the kind of its type: verbs, subscripts, constructors, and associated members of `T`. Anything else, a field read or write, an enum map read, a `match`, or a call as a function value among them, is an error where the body writes it.
 - **Why this name:** A veiled object is present and whole but its face is hidden; the generic body handles the value without seeing its type, and the caller, who supplies the type, always sees it. The name names the restriction itself, and it borrows no meaning from "opaque", which the spec already uses for a foreign handle's C object.
 - **Canonical home:** [`generics.md`](generics.md) §3.8
 
 ### 3.51 kind
 
-- **Meaning:** A set of types, and the concept of a type parameter. The compiler provides `Type`, every value type and concept type, and `#Type`, every reference type, which share none; `and` and `or` combine kinds, and `kind Name = Expr;` names one, as `core`'s `Either`. The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never an `&` type.
-- **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis it splits. "Concept" was taken by concept types, "bound" and "constraint" suit a list of required verbs, and "universe" is foreign to most readers.
-- **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10
+- **Meaning:** The concept of a type parameter: what a type must provide to fill it. Every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; `and` and `or` combine kinds, `kind Name = Expr;` names one, as `core`'s `Either`, and a declared kind may carry requirements (§3.53). The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never an `&` type.
+- **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis that `Type` and `#Type` split, and a declared kind with requirements is a further kind of type. "Concept" was taken by concept types. "Trait", "interface", and "protocol" each name a contract that a type declares it implements, while no declaration states that a type satisfies a kind. "Bound" and "constraint" name a restriction written on one parameter, while a kind is declared once, named, and combined.
+- **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10, §3.11
 
 ### 3.52 associated member / named constructor
 
 - **Meaning:** A declaration named `Type.member` in the type's home package: an **associated constant** (`Synth.name String("Synth");`), an **associated function** (`Int Synth.maxVoices()`), or an **associated alias** (`alias Synth.Dsp = SynthDsp;`). An associated function that writes no return type returns its type and is a **named constructor**. The compiler declares each enum member as an associated constant and each variant case as an associated function.
 - **Why this name:** Rust calls a type's constants, functions, and types its associated items, so readers who know it read the word correctly. "Static member" ties the idea to a storage duration, and "type-scoped" would borrow "scope", which the spec keeps for the block that bounds a lifetime (§3.43).
 - **Canonical home:** [`types.md`](types.md) §3.4
+
+### 3.53 requirement / satisfy
+
+- **Meaning:** A **requirement** of a kind `K` is a declaration without a body, in the home package of `K`, that writes `K` where a type would stand: `Unit fire(this Weapon) mut;`, `Weapon.name String;`, `alias Shooter.Rifle = Weapon;`. `K` stands for one type throughout it, and it names no other kind except on an alias's right-hand side. A type **satisfies** `K` when it satisfies the kind expression of `K` and its home package declares a match for every requirement of `K`; no declaration states it, and the compiler checks it where a type argument fills a parameter. A generic body may apply to a veiled value only the requirements of the kind of its type.
+- **Why this name:** A requirement is what a kind `K` requires of a type, and a type that provides every one satisfies `K`, as in C++ concepts, where a type satisfies a concept without declaring it. "Conforms to", Swift's phrase, and "implements" suggest a declaration on the type's side, which a type never writes.
+- **Canonical home:** [`generics.md`](generics.md) §3.11, §3.12
 
 ---
 
@@ -444,7 +450,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.5 intersection and union
 
-- **Meaning:** The meaning of the operators `and` and `or`: what two values share and what either covers. On `Bool` they are conjunction and disjunction; on a set, its intersection and union. Both bind below every comparison. A kind expression combines kinds with the same two words, as the intersection and union of the types they hold, without an operator call.
+- **Meaning:** The meaning of the operators `and` and `or`: what two values share and what either covers. On `Bool` they are conjunction and disjunction; on a set, its intersection and union. Both bind below every comparison. A kind expression combines kinds with the same two words, without an operator call: a type satisfies `A and B` when it satisfies both, and `A or B` when it satisfies either.
 - **Why this name:** The set-theoretic names hold for every type that implements the pair, where *conjunction* and *disjunction* fit `Bool` alone; the words `and` and `or` read as the same operations in prose.
 - **Canonical home:** [`operators.md`](operators.md) §2.4; kinds in [`generics.md`](generics.md) §3.3
 
@@ -600,7 +606,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.31 parameterized package / package instance
 
-- **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App #Type];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth]`: a package of its own, imported by that full name, with types distinct from every other instance's.
+- **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App AppKind];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth]`: a package of its own, imported by that full name, with types distinct from every other instance's.
 - **Why this name:** The terms follow the terms a parameterized type already has. A package is parameterized as a type is, and *instance* is the word the compiler already uses for one concrete copy of a generic.
 - **Canonical home:** [`packages.md`](packages.md) §2.6, §3.10
 
