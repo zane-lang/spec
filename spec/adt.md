@@ -147,7 +147,7 @@ e Expr.qualifiedIdent(QualifiedIdent{ packageName; member; });
 
 Naming a case takes its payload whole; to reach a nested case, write another case form for the payload. There is no `Expr.op.fromParts(...)` reaching into a payload's own construction, and no `Outer.a.b(...)` chaining through one case into another — the mirror, on the construction side, of matching one level and going no deeper (§5.3).
 
-An `enum` member is the payloadless degenerate of the same form: `Colors.red` is a constant, so it is written with no argument list (§2). A payload-carrying case is called; a payloadless one is read.
+An `enum` member is the payloadless degenerate of the same form: `Colors.red` constructs a member that carries no payload, so it is written with no argument list (§2). A payload-carrying case is called; a payloadless one is named.
 
 A recursive `#variant` case carries an **owning** payload (§4), so it is constructed like any other owning value: `Expr.flip(inner)` takes an `Expr`, and its argument must be a move-source (see [`lifetimes.md`](lifetimes.md) §1.2). A constructor result is one, so a whole tree may be written as a single nested expression:
 
@@ -420,7 +420,7 @@ type Expr = #variant { intLit String; flip Expr; }   // recursive sum: reference
 
 | Concept | Rule |
 |---|---|
-| `enum` | The **peer mould**: a closed set of lowercase, payloadless peer members in a `[ ]` list; each member is an associated constant the compiler declares, read as `Type.member`; representations number its members, not a sum mould |
+| `enum` | The **peer mould**: a closed set of lowercase, payloadless peer members in a `[ ]` list; naming a member, `Type.member`, is built-in syntax that constructs a new value, so a `#enum` member is a move-source; a member is not an associated member and is never assigned to; representations number its members, not a sum mould |
 | Enum constructor | A declared verb that returns a member; a named one's name differs from every member |
 | `variant` | Sum mould; a value holds exactly one named member at a time; `{ }` body with `;`-terminated `member FieldType` entries, identical to a `struct` body |
 | Variant construction | `Variant.case(payload)` calls the associated function the compiler declares for the case, public whatever its name, and yields the whole variant; a case is never a type of its own; a variant may also declare constructors, each returning a case; an expression legal anywhere; the shorthand `e Variant.case(payload)` is the instantiation form and still declares `e` at the variant type; payloads compose by nesting, never by dotting through a case; a payloadless `enum` member is the argument-less degenerate, a constant; shares its `Type.member(args)` surface and its mechanism with a named constructor ([`types.md`](types.md) §3.4), so a named constructor's name differs from every case |

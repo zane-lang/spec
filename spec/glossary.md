@@ -194,7 +194,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.16 enum (uniform peers)
 
-- **Meaning:** An `enum` is a closed set of interchangeable, payloadless peer members of one uniform category (colors, weekdays). It is not a sum mould; per-member data is attached externally by an enum map. Each member is an associated constant the compiler declares (§3.52), and an enum may declare constructors, each returning a member.
+- **Meaning:** An `enum` is a closed set of interchangeable, payloadless peer members of one uniform category (colors, weekdays). It is not a sum mould; per-member data is attached externally by an enum map. Naming a member is built-in syntax that constructs a new value of the enum, not an associated member (§3.52), and an enum may declare constructors, each returning a member.
 - **Why this name:** "Enum" matches the common meaning of an enumeration of equal-rank constants, and the spec reserves it for that uniform-peer role rather than overloading it with the sum-type role given to `variant`.
 - **Canonical home:** [`adt.md`](adt.md) §2
 
