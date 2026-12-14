@@ -321,6 +321,7 @@ This rule preserves uniform call syntax. The call site writes `inspect(e)`, `set
 > **Story:** [`stories/memory.md`](../stories/memory.md#a-list-of-references-after-all) — "A list of references after all".
 > **Story:** [`stories/memory.md`](../stories/memory.md#passing-stays-implicit-and-an-arrayref-takes-its-element-type) — "Passing stays implicit, and an `ArrayRef` takes its element type".
 > **Story:** [`stories/memory.md`](../stories/memory.md#an-arrayref-constructor-names-the-mode-of-its-elements) — "An `ArrayRef` constructor names the mode of its elements".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 
 ### 2.9.1 Nothing else in a call writes what the call borrows
 

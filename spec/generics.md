@@ -707,6 +707,7 @@ Its elements are fixed storage: they are all present from construction and never
 > **Story:** [`stories/memory.md`](../stories/memory.md#passing-stays-implicit-and-an-arrayref-takes-its-element-type) — "Passing stays implicit, and an `ArrayRef` takes its element type".
 > **Story:** [`stories/memory.md`](../stories/memory.md#an-arrayref-constructor-names-the-mode-of-its-elements) — "An `ArrayRef` constructor names the mode of its elements".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-function-types-slot-may-introduce-a-type-parameter) — "A function type's slot may introduce a type parameter".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 
 ### 8.5 ListRef is the dynamically sized reference primitive
 
@@ -728,6 +729,7 @@ first &Enemy = targets[Int(1)];   // copies the stored reference
 > **Story:** [`stories/memory.md`](../stories/memory.md#no-growable-list-of-references) — "No growable list of references".
 > **Story:** [`stories/memory.md`](../stories/memory.md#a-list-of-references-after-all) — "A list of references after all".
 > **Story:** [`stories/generics.md`](../stories/generics.md#list-becomes-a-value-and-listref-takes-the-reference-form) — "`List` becomes a value, and `ListRef` takes the reference form".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 
 ### 8.6 Operations on the container primitives
 

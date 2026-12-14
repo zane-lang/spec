@@ -317,6 +317,8 @@ Unit tune(f [Unit|this Engine])
 Unit tune(f [Unit|this Engine] mut)  // ERROR: differs only by `mut` on a function type
 ```
 > **Story:** [`stories/functions.md`](../stories/functions.md#lambda-mut-permission-in-overload-matching) — "Lambda `mut` permission in overload matching".
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 
 ### 4.2 Consequences of the overload identity rules
 
