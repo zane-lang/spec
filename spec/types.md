@@ -390,6 +390,7 @@ at @primitives$I64 = word:findAny(@primitives$I64(1), word:byteCount(), vowels);
 ```
 
 > **Story:** [`stories/types.md`](../stories/types.md#the-string-primitives-bytes-and-numbers-are-specified-and-a-byte-set-becomes-its-own-primitive) — "The string primitive's bytes and numbers are specified, and a byte set becomes its own primitive".
+> **Story:** [`stories/types.md`](../stories/types.md#a-byte-set-is-built-from-an-array-of-the-primitive-bool) — "A byte set is built from an array of the primitive `Bool`".
 
 ---
 
