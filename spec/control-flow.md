@@ -140,7 +140,7 @@ loop(3) {
 }
 ```
 
-A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and receives the value the callee passes as a parameter of type `T` receives its argument ([`memory.md`](memory.md) §2.9): it borrows a value or an owner, and when `T` is an `&` type it holds the reference the callee passes. A block therefore cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
+A binder behaves as a parameter of the run. It is read-only ([`functions.md`](functions.md) §2.7) and receives the value the callee passes as a parameter of type `T` receives its argument ([`memory.md`](memory.md) §2.9): it borrows a value or an owner, and when the block's type argument is an `&` type it holds the reference the callee passes. A block therefore cannot change the value its callee holds. Each run binds the value afresh, and the binder ends with the run's scope (§2.3).
 
 A binder introduces an identifier, so it never shadows ([`lexical.md`](lexical.md) §4.5): reusing the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error. Nested loops therefore give their binders different identifiers:
 
@@ -321,9 +321,9 @@ Work that should run when the condition holds and then carry on is an `if` block
 A **worker** is a subject and a **step**: a function value that takes the subject as `this`, advances it, and returns `true` to run again or `false` to stop. `core` declares three ways to run one, as `mut` methods on a subject of any type ([`generics.md`](generics.md) §3.7):
 
 ```zane
-Unit work(this S Type, step [Bool|this S] mut) mut;
-Unit register(this S Type, source EventSource, step [Bool|this S] mut) mut;
-Unit setInterval(this S Type, every Duration, step [Bool|this S] mut) mut;
+Unit work(this S Either, step [Bool|this S] mut) mut;
+Unit register(this S Either, source EventSource, step [Bool|this S] mut) mut;
+Unit setInterval(this S Either, every Duration, step [Bool|this S] mut) mut;
 ```
 
 `work` calls the step again as soon as it returns `true`, until it returns `false`. `register` calls the step again only once `source` is ready, and waits for `source` in between. An **event source** is a timer or another source the runtime can watch ([`concurrency.md`](concurrency.md) §6.3), and `EventSource.every(interval)` makes a timer that is ready each time `interval` has passed, at most once per call of the step, so a step that ran past several intervals is called once more rather than once for each. `setInterval` is `register` on `EventSource.every(every)`. Its timer counts each `every` from the moment the timer was last ready, not from the end of a step: with `every` at 10 ms, `setInterval` calls the step again 7 ms after a 3 ms step returns, and at once after a 12 ms step returns. None of the three waits before the first step. `Duration` is `core`'s span of time, a whole number of nanoseconds ([`types.md`](types.md) §2.6).
@@ -374,13 +374,13 @@ The language provides exactly six control-flow operations:
 ```zane
 @controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
 @controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
-@controlflow$run(value T Type, body @concepts$Block[T])
+@controlflow$run(value T Type or #Type, body @concepts$Block[T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Type, step [R Type|this S] mut) mut
-@controlflow$register(this S Type, source @primitives$EventSource, step [R Type|this S] mut) mut
+@controlflow$work(this S Type or #Type, step [R Type|this S] mut) mut
+@controlflow$register(this S Type or #Type, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
-`branch` executes `body` when `condition` is true and does nothing otherwise; there is no fallback parameter, because the fallback case is `branch` on the complement. `repeat` executes `body` exactly `count` times and passes each pass its number, `1` through `count`; a `count` below `1` executes it zero times. `run` executes `body` once and passes it `value`. `value` introduces `T`, and `body` must be a block whose type argument is that `T`, so a verb hands on a block parameter whose declared type matches the value. `exitFromCall` ends the run of the block that a call to the verb containing it is written in (§4.2). `work` calls `step` on its subject, and calls it again each time it returns `true`, until it returns `false`. `register` does the same, but calls `step` again only once `source` is ready, and waits for it in between ([`concurrency.md`](concurrency.md) §3.4, §6.3). The worker pair introduce `S` at the subject and `R` at the step's result, as a verb introduces a parameter at its first marked occurrence ([`generics.md`](generics.md) §3.2), and the compiler reads both off the arguments. `R` is `@primitives$Bool` or a type with an implicit constructor to it, and each result reaches `@primitives$Bool` through that constructor, as a condition reaches `branch`; the compiler therefore accepts a step that returns `core`'s `Bool` as written.
+`branch` executes `body` when `condition` is true and does nothing otherwise; there is no fallback parameter, because the fallback case is `branch` on the complement. `repeat` executes `body` exactly `count` times and passes each pass its number, `1` through `count`; a `count` below `1` executes it zero times. `run` executes `body` once and passes it `value`. `value` introduces `T`, and `body` must be a block whose type argument is that `T`, so a verb hands on a block parameter whose declared type matches the value. `exitFromCall` ends the run of the block that a call to the verb containing it is written in (§4.2). `work` calls `step` on its subject, and calls it again each time it returns `true`, until it returns `false`. `register` does the same, but calls `step` again only once `source` is ready, and waits for it in between ([`concurrency.md`](concurrency.md) §3.4, §6.3). The worker pair introduce `S` at the subject and `R` at the step's result, as a verb introduces a parameter at its first marked occurrence ([`generics.md`](generics.md) §3.2), and the compiler reads both off the arguments. An intrinsic depends on no package, so it writes `Type or #Type`, a kind that `core` names `Either` ([`generics.md`](generics.md) §3.3). `R` is `@primitives$Bool` or a type with an implicit constructor to it, and each result reaches `@primitives$Bool` through that constructor, as a condition reaches `branch`; the compiler therefore accepts a step that returns `core`'s `Bool` as written.
 
 The worker pair are `mut` methods whose subject is a type parameter ([`generics.md`](generics.md) §3.7). A program calls them with their intrinsic namespace as the qualifier of a qualified method call ([`functions.md`](functions.md) §6.2): `this!@controlflow$work(step)`. The subject is the only value a control-flow intrinsic writes. The call borrows the subject mutably, as every `!` call borrows its subject, whether the subject is a writable place or a temporary, and every `step` runs on that one borrow ([`functions.md`](functions.md) §2.4). The call settles the subject once, before the first step, so each step writes the place the call named. A caller therefore calls the pair on a place it may write, most often its own `this` under `mut`.
 

@@ -116,13 +116,13 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.3 unified type parameters
 
-- **Meaning:** A **type parameter** (`name Type`, uppercase, ranging over types, concept types included) or a **number parameter** (`name @concepts$Int`, lowercase, ranging over compile-time integers). Both share one reference system — bare names, with casing separating types from numbers — and differ only in where they are introduced: a `[ ]` header on a type or a package, inline on a verb.
-- **Why this name:** Type and number parameters share one concept-and-reference system (the `Type`/`@concepts$Int` concepts, bare references, and the casing rule) across types and verbs; only the introduction site differs — a header for types and packages, which are applied positionally, and inline for verbs, whose parameters are always inferred.
+- **Meaning:** A **type parameter** (`name Kind`, uppercase, ranging over the types a kind holds, §3.51) or a **number parameter** (`name @concepts$Int`, lowercase, ranging over compile-time integers). Both share one reference system — bare names, with casing separating types from numbers — and differ only in where they are introduced: a `[ ]` header on a type or a package, inline on a verb.
+- **Why this name:** Type and number parameters share one concept-and-reference system (kinds and `@concepts$Int` as concepts, bare references, and the casing rule) across types and verbs; only the introduction site differs — a header for types and packages, which are applied positionally, and inline for verbs, whose parameters are always inferred.
 - **Canonical home:** [`generics.md`](generics.md) §3
 
 ### 3.4 compiler concept types
 
-- **Meaning:** Compiler-provided types for source constructs. A concept type is never storage; it may be a parameter's type, an entry type of another concept type, or fill a type parameter. The leaf concepts `Type`, `@concepts$Int`, and `@concepts$Float` are compile-time values. String concepts may contain runtime interpolation; array and map concepts may contain runtime entries. A concept is not necessarily a compile-time value.
+- **Meaning:** Compiler-provided types for source constructs. A concept type is never storage; it may be a parameter's type, an entry type of another concept type, or fill a type parameter. The leaf concepts — every kind, `@concepts$Int`, and `@concepts$Float` — are compile-time values. String concepts may contain runtime interpolation; array and map concepts may contain runtime entries. A concept is not necessarily a compile-time value.
 - **Why this name:** These are compiler-defined concept-level placeholders for source literals, not ordinary user storage types. Each literal concept is named with the term that other languages usually use for that literal: `@concepts$Int` is an integer literal, whichever integer primitive's constructor it is passed to.
 - **Canonical home:** [`syntax.md`](syntax.md) §2.8–§2.12; lowering in [`types.md`](types.md) §2.7
 
@@ -180,9 +180,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Why this name:** Casing alone, not a declaration or lookahead, determines whether a bare name is a type or a value.
 - **Canonical home:** [`lexical.md`](lexical.md) §3
 
-### 3.14 `Type` and `@concepts$Int` parameter concepts
+### 3.14 kind and `@concepts$Int` parameter concepts
 
-- **Meaning:** `Type` and `@concepts$Int` are compiler concept types used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only two concept types a type's or a package's `[ ]` header holds. Like other concept types they are never storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `[ ]` header they are applied positionally at use sites.
+- **Meaning:** A kind (§3.51) and `@concepts$Int` are the concept types used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only concepts a type's or a package's `[ ]` header holds. Like other concept types they are never storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `[ ]` header they are applied positionally at use sites.
 - **Why this name:** A type or size handed to a declaration is a compile-time value, so its parameter has a concept type like any other — for a size, the concept that an integer literal already carries — rather than a bespoke parameter-kind keyword.
 - **Canonical home:** [`generics.md`](generics.md) §3.3
 
@@ -302,7 +302,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.34 taken parameter
 
-- **Meaning:** A `^T` parameter with `T` a reference type, which takes a roaming owner or a temporary from the caller; filled with a value type, it is a borrow, and filled with an `&` type, it is that reference. Passing a roaming owner symbol spends it (§3.44). The parameter is then a roaming owner of the body, which moves it on or lets it die when the body drains.
+- **Meaning:** A `^T` parameter with `T` a reference type, which takes a roaming owner or a temporary from the caller; filled with a value type, it is a borrow. Passing a roaming owner symbol spends it (§3.44). The parameter is then a roaming owner of the body, which moves it on or lets it die when the body drains.
 - **Why this name:** The callee *takes* the owner, plainly and for good, in contrast to a borrow it gives back and a reference it only names.
 - **Canonical home:** [`lifetimes.md`](lifetimes.md) §1.8
 
@@ -344,7 +344,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.41 move-source
 
-- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, or a `#variant` case form. A settled owner is never one, and neither is a `^T` result whose `T` is filled with an `&` type, which is an `&` value.
+- **Meaning:** An expression denoting a roaming value that the expression is entitled to consume, and therefore the only expression that may be moved into an owning position: a roaming symbol, a field of a roaming root, a `^T` result, or a `#variant` case form. A settled owner is never one.
 - **Why this name:** It names the *source* end of a move, which is where the restriction lives: the rule is about what an expression is entitled to give up, not about where the value lands.
 - **Canonical home:** [`lifetimes.md`](lifetimes.md) §1.2
 
@@ -398,9 +398,15 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.50 veiled value
 
-- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App Type, Dsp Type, Info Type, Params Type]`, a `this S Type` subject, or a `T` read from a field of `Box[T]`. The body may hold it and reach it through methods, functions, operators, subscripts and constructors, and `T.name(...)` is always a named-constructor call; a field read or write, an enum map read, naming an enum member, a `match`, or a call as a function value on it is an error.
+- **Meaning:** A value whose type is a type parameter, inside the generic body or parameterized package that declares the parameter: `x` in `Float read(x T Type)`, a value of type `App` inside `package clap[App #Type, Dsp #Type, Info Type, Params Type]`, a `this S Either` subject, or a `T` read from a field of `Box[T]`. The body may hold it, under the value rules, the owner rules, or both, as the kind of its type determines, and reach it through methods, functions, operators, subscripts and constructors, and `T.name(...)` is always a named-constructor call; a field read or write, an enum map read, naming an enum member, a `match`, or a call as a function value on it is an error.
 - **Why this name:** A veiled object is present and whole but its face is hidden; the generic body handles the value without seeing its type, and the caller, who supplies the type, always sees it. The name names the restriction itself, and it borrows no meaning from "opaque", which the spec already uses for a foreign handle's C object.
 - **Canonical home:** [`generics.md`](generics.md) §3.8
+
+### 3.51 kind
+
+- **Meaning:** A set of types, and the concept of a type parameter. The compiler provides `Type`, every value type and concept type, and `#Type`, every reference type, which share none; `and` and `or` combine kinds, and `kind Name = Expr;` names one, as `core`'s `Either`. The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never an `&` type.
+- **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis it splits. "Concept" was taken by concept types, "bound" and "constraint" suit a list of required verbs, and "universe" is foreign to most readers.
+- **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10
 
 ---
 
@@ -432,9 +438,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.5 intersection and union
 
-- **Meaning:** The meaning of the operators `and` and `or`: what two values share and what either covers. On `Bool` they are conjunction and disjunction; on a set, its intersection and union. Both bind below every comparison.
+- **Meaning:** The meaning of the operators `and` and `or`: what two values share and what either covers. On `Bool` they are conjunction and disjunction; on a set, its intersection and union. Both bind below every comparison. A kind expression combines kinds with the same two words, as the intersection and union of the types they hold, without an operator call.
 - **Why this name:** The set-theoretic names hold for every type that implements the pair, where *conjunction* and *disjunction* fit `Bool` alone; the words `and` and `or` read as the same operations in prose.
-- **Canonical home:** [`operators.md`](operators.md) §2.4
+- **Canonical home:** [`operators.md`](operators.md) §2.4; kinds in [`generics.md`](generics.md) §3.3
 
 ### 4.6 block argument
 
@@ -588,7 +594,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.31 parameterized package / package instance
 
-- **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App Type, Dsp Type, Info Type, Params Type];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]`: a package of its own, imported by that full name, with types distinct from every other instance's.
+- **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App #Type, Dsp #Type, Info Type, Params Type];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]`: a package of its own, imported by that full name, with types distinct from every other instance's.
 - **Why this name:** The terms follow the terms a parameterized type already has. A package is parameterized as a type is, and *instance* is the word the compiler already uses for one concrete copy of a generic.
 - **Canonical home:** [`packages.md`](packages.md) §2.6, §3.10
 

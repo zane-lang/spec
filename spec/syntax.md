@@ -113,12 +113,13 @@ import math$ as m;             // ILLEGAL: nothing is qualified to rename
 
 > **See also:** [`packages.md`](packages.md) §3 for the declarations each form makes available.
 
-### 1.6 Type and alias declarations
+### 1.6 Type, alias, and kind declarations
 
 ```zane
 type Name = TypeExpr
 alias Name = TypeExpr
-type Name[T Type, n @concepts$Int] = TypeExpr
+kind Name = KindExpr
+type Name[T Kind, n @concepts$Int] = TypeExpr
 type Name = struct { field FieldType; ... }
 type Name = #struct { field FieldType; ... }
 type Name = variant { member FieldType; ... }
@@ -128,6 +129,8 @@ type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 ```
 
 `type` declares a new distinct named type; `alias` declares an interchangeable name. The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
+
+`kind` names a kind expression: `Type`, `#Type`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
 ### 1.7 Variant declarations
 
@@ -232,7 +235,7 @@ type Expr = #variant {
 
 ### 2.5 Type and number parameters
 
-A parameterized **type** declares its parameters in a `[ ]` header. Each entry is `name Type` (a type parameter) or `name @concepts$Int` (a number parameter). `Type` and `@concepts$Int` are compiler concept types, never storage (§2.11).
+A parameterized **type** declares its parameters in a `[ ]` header. Each entry is `name Kind` (a type parameter, such as `T Type`, `T #Type`, or `T Either`) or `name @concepts$Int` (a number parameter). Kinds and `@concepts$Int` are concept types, never storage (§2.11).
 
 ```zane
 type Vector[T Type] = struct {
@@ -310,9 +313,9 @@ Every intrinsic namespace except `@program$` is reachable from every package wit
 @concepts$Map[K, V]
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `Type` in parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). The kinds of parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
-The **leaf** concept types — `Type`, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
+The **leaf** concept types — every kind, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 
 A number or string literal becomes storage through a storage primitive's constructor from its concept (see [`types.md`](types.md) §2.7). Each primitive has one, and the string primitive a second, `escaped`. An integer literal may become either integer primitive or the byte primitive, a float literal either float primitive:
 
@@ -377,7 +380,7 @@ The examples above show the literal alone, with no consumer, because this sectio
 
 ### 2.11 Parameter concept types
 
-The concept type `Type` declares a type parameter, and `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A `Type` parameter accepts a type; an `@concepts$Int` parameter accepts a compile-time integer.
+A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; or a combination of them (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
 
 ### 2.12 The block-argument type
 
@@ -421,10 +424,10 @@ Reference-typed parameters and returns use the ordinary type form. A parameter s
 [ReturnType|this SubjectType, ParamType, ...] mut
 ```
 
-When the function type is a value parameter's own type, a slot may also introduce a type parameter of the verb whose signature contains it, as `T Type`, `^T Type` or `&T Type`, where the marker is the slot's mode ([`generics.md`](generics.md) §3.2):
+When the function type is a value parameter's own type, a slot may also introduce a type parameter of the verb whose signature contains it, as `T Type`, `^T Either` or `&T #Type`, with any kind its use allows, where the marker is the slot's mode ([`generics.md`](generics.md) §3.2):
 
 ```zane
-[^T Type|Int]                  // the return slot introduces T
+[^T Either|Int]                // the return slot introduces T
 [Unit|T Type, Int]             // a parameter slot introduces T
 ```
 
@@ -440,7 +443,7 @@ When the function type is a value parameter's own type, a slot may also introduc
 
 ### 2.14 The `#` reference modifier
 
-A leading `#` marks a **reference type**. It attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle — `#handle{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle has no unmarked form.
+A leading `#` marks a **reference type**, and `#Type`, a kind, holds every reference type ([`generics.md`](generics.md) §3.3). Otherwise it attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle — `#handle{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle has no unmarked form.
 
 ```zane
 type Cell = #struct { value Int; }               // reference product type, declared and named
@@ -507,7 +510,7 @@ ReturnType name(param Container[T Type, n @concepts$Int], ...) { body }
 
 A **reference-type** parameter independently selects one of the three passing modes (see [`memory.md`](memory.md) §2.9): bare `ParamType` borrows, `^ParamType` takes the owner, `&ParamType` takes a reference. A **value-type** parameter has no such choice — it is always a read-only borrow — so neither `^` nor `&` is written on one. A reference-typed return type or abort type carries `^` or `&` (`^ReturnType`, `&AbortType`); a bare one is ill-formed, because a borrow is never returned or aborted.
 
-A function, method, or constructor has no `[ ]` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Type` or `param &T Type`) or inside a value parameter's nested type (`param Container[T Type, n @concepts$Int]`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Type` or `&T Type`), or in a slot of a value parameter's function type (`make [^T Type|Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. Inline parameters are inferred from the value arguments at the call; the same `Type` / `@concepts$Int` concepts are used as in a type definition's header (§2.5). See [`generics.md`](generics.md) §3 and §5.
+A function, method, or constructor has no `[ ]` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Either` or `param &T #Type`) or inside a value parameter's nested type (`param Container[T Type, n @concepts$Int]`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Either` or `&T #Type`), or in a slot of a value parameter's function type (`make [^T Either|Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. Inline parameters are inferred from the value arguments at the call, and carry kinds and `@concepts$Int` as a type definition's header does (§2.5). See [`generics.md`](generics.md) §3 and §5.
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#two-orders-and-the-order-we-had-already-turned-down) — "Two orders, and the order we had already turned down".
 
@@ -527,7 +530,7 @@ ReturnType name(this SubjectType, param &ParamType, ...) mut => expr
 ReturnType?AbortType name(this SubjectType, param ParamType, ...) => expr
 ReturnType?AbortType name(this SubjectType, param ParamType, ...) mut => expr
 ReturnType name(this SubjectType[T Type, n @concepts$Int], param ParamType, ...) { body }
-ReturnType name(this S Type, param ParamType, ...) { body }
+ReturnType name(this S Either, param ParamType, ...) { body }
 ```
 
 `this` is legal only in the first parameter position. A declaration is a method if and only if its first parameter has the name `this`. The last form introduces a type parameter as the subject's type, so the method applies to a subject of any type ([`generics.md`](generics.md) §3.7).
@@ -1032,10 +1035,10 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 ```zane
 @controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
 @controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
-@controlflow$run(value T Type, body @concepts$Block[T])
+@controlflow$run(value T Type or #Type, body @concepts$Block[T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Type, step [R Type|this S] mut) mut
-@controlflow$register(this S Type, source @primitives$EventSource, step [R Type|this S] mut) mut
+@controlflow$work(this S Type or #Type, step [R Type|this S] mut) mut
+@controlflow$register(this S Type or #Type, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
 `branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
@@ -1131,7 +1134,7 @@ packageName$member
 
 ```zane
 package packageName
-package packageName[Param Type, n @concepts$Int, ...]
+package packageName[Param Kind, n @concepts$Int, ...]
 ```
 
 The second form declares a parameterized library package, and every source file of the package repeats the same list ([`packages.md`](packages.md) §2.4, §2.6).

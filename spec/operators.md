@@ -15,7 +15,7 @@ Zane treats operators as mathematical notation with a small, fixed vocabulary.
 - **`Derived operators`.** Some operators are defined strictly in terms of others and cannot be reimplemented.
 - **`Intersection and union`.** `and` returns the part two values have in common, and `or` returns everything either value covers. `Bool` reads them as conjunction and disjunction, and they bind below every comparison.
 - **`Operands as written`.** An operand is never converted. An overload declares each type it accepts, a literal's concept type included.
-- **`Types as operands`.** A type is a value, so it may be an operand: `count * Int` calls an implementation that declares a `Type` parameter.
+- **`Types as operands`.** A type is a value, so it may be an operand: `count * Int` calls an implementation that declares a type parameter.
 
 > **Story:** [`stories/operators.md`](../stories/operators.md#a-small-vocabulary-worth-overloading) — "A small vocabulary worth overloading".
 
@@ -212,7 +212,7 @@ area Float = Float(3.0) * 3.0;    // legal
 
 ### 2.8 An operand may be a type
 
-A type is a value of the concept type `Type` ([`generics.md`](generics.md) §3.3), so a type may be the operand of any operator. An implementation accepts a type operand by declaring a `Type` parameter, as any verb does ([`generics.md`](generics.md) §5.3). The parameter names a type, so its identifier is uppercase-initial ([`lexical.md`](lexical.md) §3):
+A type is a value of a kind, such as `Type` ([`generics.md`](generics.md) §3.3), so a type may be the operand of any operator. An implementation accepts a type operand by declaring a type parameter of a kind, as any verb does ([`generics.md`](generics.md) §5.3). The parameter names a type, so its identifier is uppercase-initial ([`lexical.md`](lexical.md) §3):
 
 ```zane
 type Count = struct { n Int; }
@@ -222,9 +222,9 @@ Size *(count Count, T Type) { ... }
 size Size = Count(3) * Int;
 ```
 
-`Type` is a concept type, so it belongs to no package, and §2.2 places the implementation in the home package of the other operand's type: the example above is legal only in the home package of `Count`. Two type operands find no candidate, as two literal operands find none (§2.7).
+A kind is a concept type, so it belongs to no type's home package, and §2.2 places the implementation in the home package of the other operand's type: the example above is legal only in the home package of `Count`. Two type operands find no candidate, as two literal operands find none (§2.7).
 
-A type is never the operand of `~`. A unary operator is declared in the home package of its operand's type (§2.2), and `Type` has none. A type on the right of `-` therefore finds no candidate either, because `a - T` is `a + ~T` (§2.3). The other derived operators apply `~` to a result, never to an operand, so `>`, `<=`, `>=` and `~=` take a type operand wherever `<` or `==` does.
+A type is never the operand of `~`. A unary operator is declared in the home package of its operand's type (§2.2), and a kind has none. The `and` and `or` of a kind expression, such as `Type or #Type`, are no operator calls: a kind expression is written only where a kind is expected ([`generics.md`](generics.md) §3.3), and its operands are kinds, not types. A type on the right of `-` therefore finds no candidate either, because `a - T` is `a + ~T` (§2.3). The other derived operators apply `~` to a result, never to an operand, so `>`, `<=`, `>=` and `~=` take a type operand wherever `<` or `==` does.
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#function-types-and-type-arguments-share-square-brackets-and-types-become-operands) — "Function types and type arguments share square brackets, and types become operands".
 
@@ -341,5 +341,5 @@ An operator token may appear only in operator position; it has no value form. Th
 | Grouping | Precedence and left associativity are fixed by syntax; parentheses group explicitly. |
 | Intersection and union | `and` returns the part two values have in common and `or` returns everything either value covers, binding below every comparison with `and` tighter; `Bool` reads them as conjunction and disjunction, and the numeric types implement neither. Both operands are evaluated. |
 | Operands | An operand is never converted; an overload accepts a literal by declaring its concept type, and `core` declares one for each side of each operator over a fundamental type. `~` on a numeric literal is the literal of the opposite sign. |
-| Type operands | A type may be an operand of a binary operator other than the right of `-`; an implementation accepts it through a `Type` parameter, and lives in the home package of the other operand's type. |
+| Type operands | A type may be an operand of a binary operator other than the right of `-`; an implementation accepts it through a type parameter, and lives in the home package of the other operand's type. |
 | Callability | Operator tokens are call-only; behavior is passed as a value through a lambda-variable. |

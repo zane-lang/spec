@@ -81,7 +81,7 @@ package opengl;
 
 The directory determines package membership; the declaration asserts that the file is in the package its author intended.
 
-A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap[App Type, Dsp Type, Info Type, Params Type];`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
+A parameterized library package's declaration also carries its parameter list (§2.6), and every source file of the package repeats it: `package clap[App #Type, Dsp #Type, Info Type, Params Type];`. A file whose list differs from the others' in names, kinds, or order is a compile-time error, because each file's imports may use the parameters.
 
 ### 2.5 A package is one order-independent compilation unit
 
@@ -94,7 +94,7 @@ All source files of one package form a single compilation unit; a parameterized 
 A library package may declare type and number parameters in its package declaration, in the `[ ]` form a type's header uses ([`generics.md`](generics.md) §2.1). It is then a **parameterized package**, and each distinct argument list applied to it names a **package instance**: `clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params]` is the full name of a package, as `List[Int]` is the full name of a type. A program, plugin, or test package takes no parameters.
 
 ```zane
-package clap[App Type, Dsp Type, Info Type, Params Type];
+package clap[App #Type, Dsp #Type, Info Type, Params Type];
 
 import clapinfo;
 
@@ -106,7 +106,7 @@ clapinfo$Descriptor describe() => Info():descriptor();
 
 The rules for the parameters are those of a type's header:
 
-- **Header kinds.** The header holds `Type` and `@concepts$Int` entries, as a type's header does ([`generics.md`](generics.md) §3.3).
+- **Header kinds.** The header holds kinds and `@concepts$Int` entries, as a type's header does ([`generics.md`](generics.md) §3.3). No `&` type fills one of its parameters ([`generics.md`](generics.md) §3.10), and the compiler checks a body under the value rules, the owner rules, or both, by the kind of each parameter ([`generics.md`](generics.md) §3.9).
 - **Package-wide names.** A parameter's name is in scope in every file of the package, and no declaration of the package introduces a parameter or symbol of the same name. A parameter therefore takes a name that describes its role, such as `App` or `Sample`.
 - **Veiled values.** A value whose type is a package parameter is a veiled value, reached only through verbs and subscripts ([`generics.md`](generics.md) §3.8).
 
@@ -242,7 +242,7 @@ The parser treats the left operand of `$` as a package namespace and the right o
 A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full: `import clap[synth$Synth, synth$Dsp, synth$SynthInfo, synth$Params];`. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, or a parameter of the importing package, and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
 
 ```zane
-package clap[App Type, Dsp Type, Info Type, Params Type];
+package clap[App #Type, Dsp #Type, Info Type, Params Type];
 
 import plugingui[App];   // passes one of clap's own parameters
 ```
@@ -519,7 +519,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Package source | The `.zn` files directly in the package's directory, beside any C code ([`ffi.md`](ffi.md) §2.1) |
 | Subpackage | A directory with `.zn` files inside a library package; imported only by its parent, never by another project; its name differs from every name its project reaches a dependency's package under |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
-| Parameterized package | A library package with a `[ ]` header of `Type` and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
+| Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, and the importing package's own parameters; every import form works on the instance's full name |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
