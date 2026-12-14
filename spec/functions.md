@@ -328,7 +328,7 @@ Declarations that differ only by return type, parameter names, `this`, `mut`, th
 
 ### 4.3 Valid overloads differ by arity or parameter type
 
-Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode, apart from the exceptions of §4.1. A nested type that writes `^` or `&` on its argument is a different parameter type from one that does not, so `push(this ListRef[T Type], value ^T)`, `push(this ListRef[^T #Type], value ^T)`, and `push(this ListRef[&T #Type], value &T)` are a legal set ([`generics.md`](generics.md) §8.6).
+Legal overload sets must differ in the number of parameters or in at least one parameter type at the same position, ignoring the passing mode, apart from the exceptions of §4.1. A nested type that writes `^` or `&` on its argument is a different parameter type from one that does not, apart from `ArrayRef[^X, n]`, which is the type `ArrayRef[X, n]` ([`generics.md`](generics.md) §8.4), so `push(this ListRef[T Type], value ^T)`, `push(this ListRef[^T #Type], value ^T)`, and `push(this ListRef[&T #Type], value &T)` are a legal set ([`generics.md`](generics.md) §8.6).
 
 > **Story:** [`stories/functions.md`](../stories/functions.md#overloading-on-shapes-and-only-shapes) — "Overloading on shapes, and only shapes".
 

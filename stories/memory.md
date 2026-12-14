@@ -569,7 +569,7 @@ The obvious repair was to give it one: let `^T` filled with an `&` behave as an 
 So `^T` is never filled with an `&` type ([`memory.md` §2.9](https://github.com/zane-lang/spec/blob/a3d06e48a12574543c268dedb1406bc71e4407b1/spec/memory.md#29-function-parameters-borrow-take-and-reference)), and a list's element type is never one either ([`generics.md` §8.3](https://github.com/zane-lang/spec/blob/a3d06e48a12574543c268dedb1406bc71e4407b1/spec/generics.md#83-list-is-the-dynamically-sized-primitive)). A list may still hold objects that carry references in their `&` fields, and reading one of those copies a reference that was already stored. The bare list of references is gone, and with it the one container whose contents could grow without anything owning them.
 
 > [!NOTE]
-> Superseded: `^T` is no longer kept from `&` types, and a `ListRef`'s element type may be one; filled with an `&` type, `^T` is that reference. See "[A list of references after all](#a-list-of-references-after-all)".
+> Superseded: that a list's element type is never an `&` type. A `ListRef[&T]` holds references and has verbs of its own. See "[A verb never binds a type parameter to an `&` type](generics.md#a-verb-never-binds-a-type-parameter-to-an--type)".
 
 ## Overlap through a reference is checked where the reference is known
 
