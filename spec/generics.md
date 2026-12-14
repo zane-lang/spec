@@ -241,7 +241,7 @@ A type argument **MUST** be in the kind of its parameter (§3.3); one outside it
 
 - A value mould holds only value types ([`memory.md`](memory.md) §2.10), so a parameter of a value mould that reaches one of its fields **MUST** have a kind within `Type`. A `List` is a value type, so its parameter is `T Type` (§8.3).
 - An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so the parameter under an `&` **MUST** have a kind within `#Type`.
-- A parameter passed on to another parameter **MUST** have a kind within the kind of the other.
+- A parameter passed on to another parameter **MUST** have a kind within the kind of the other. An associated alias reached through a parameter is passed on the same way, and it is of kind `Either` (§3.8), so `List[App.Params]` is an error and `Box[App.Params]` is legal.
 
 Each of these is a compile-time error at the declaration that writes it, whether or not anything applies the type, since the declaration is wrong for some type of the kind of its parameter. A reference mould holds either kind of type:
 
