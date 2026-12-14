@@ -407,6 +407,7 @@ kept Box(Player());      // a Box[Player]; the unnamed constructor never builds 
 ```
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-list-of-owners-writes--on-its-element-type) — "A list of owners writes `^` on its element type".
 
 ### 3.11 A kind's requirements are declarations without a body
 
@@ -801,6 +802,7 @@ first &Enemy = targets[Int(1)];   // copies the stored reference
 > **Story:** [`stories/memory.md`](../stories/memory.md#a-list-of-references-after-all) — "A list of references after all".
 > **Story:** [`stories/generics.md`](../stories/generics.md#list-becomes-a-value-and-listref-takes-the-reference-form) — "`List` becomes a value, and `ListRef` takes the reference form".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-list-of-owners-writes--on-its-element-type) — "A list of owners writes `^` on its element type".
 
 ### 8.6 Operations on the container primitives
 
