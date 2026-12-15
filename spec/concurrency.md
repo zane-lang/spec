@@ -293,8 +293,8 @@ Zane does not define a dedicated `Process` type, actor primitive, or channel pri
 `@primitives$WorkerPool[T, S, E]` is a reference-type primitive. `T` is the element type, `S` the shared state, and `E` the event a step publishes to the funnel. `core` declares `WorkerPool[T, S, E]` over it, and `EventSource` over `@primitives$EventSource` (§6.3). The primitive's two constructors take the element type as an explicit parameter ([`generics.md`](generics.md) §5.3):
 
 ```zane
-@primitives$WorkerPool[T, S, E](T Type or #Type, state S Type, funnel [@primitives$Unit|this S, E Type] mut)
-@primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T Type or #Type)
+@primitives$WorkerPool[T, S, E](T Either, state S Type, funnel [@primitives$Unit|this S, E Type] mut)
+@primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T Either)
 ```
 
 The first builds a pool with shared state `state` and the funnel that writes it. The element may be of either kind ([`generics.md`](generics.md) §3.3). `S` is of kind `Type`, since workers read it by snapshot (§4.4). `E` is of kind `Type` too, since a published event waits in the funnel's queue after the step that published it has returned (§6.5). The second builds a pool whose workers share nothing.
