@@ -112,13 +112,14 @@ Certain leading characters are reserved and are not ordinary identifier starts:
 | `@` | Intrinsic namespace (`@primitives$`, `@concepts$`, `@operators$`, `@math$`, `@controlflow$`, `@runtime$`, `@program$`) | [`syntax.md`](syntax.md) §2.7 |
 | `$` | Package-member separator (`packageName$member`) | [`packages.md`](packages.md) §1 |
 
-### 4.4 Operator words
+### 4.4 Reserved words
 
-`and` and `or` are operator tokens ([`operators.md`](operators.md) §2.4). They are reserved, and **MUST NOT** be used as an identifier, a member name after `$` included:
+`and` and `or` are operator tokens ([`operators.md`](operators.md) §2.4), and `type`, `alias`, and `kind` open the declarations that name a type, an alias, and a kind ([`syntax.md`](syntax.md) §1.6). All five are reserved, and **MUST NOT** be used as an identifier, a member name after `$` included:
 
 ```zane
 ready Bool = left and right;   // legal: `and` in operator position
 and Bool = Bool(true);          // ILLEGAL: `and` is reserved
+kind Int = Int(2);              // ILLEGAL: `kind` is reserved
 ```
 
 ### 4.5 A bare identifier names one declaration wherever it is visible

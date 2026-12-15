@@ -134,7 +134,7 @@ type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
 
 `type` declares a new distinct named type; `alias` declares an interchangeable name, which `alias TypeName.Name` makes an associated member of a type declared in the same package ([`types.md`](types.md) §3.4). The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
 
-`kind` names a kind expression: `Type`, `#Type`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
+`kind` names a kind expression: `Type`, `#Type`, `Either`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind expression is written only here; every other position that takes a kind names one. A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
 A declared kind's **requirements** are package-scope declarations in the forms below, each a type's own declaration form with `KindName` in place of the type and `;` in place of a body or a value ([`generics.md`](generics.md) §3.11):
 
@@ -150,7 +150,7 @@ alias KindName.Name = KindExpr;                            // an associated alia
 alias KindName.Name = TypeExpr;                            // an associated alias of exactly TypeExpr
 ```
 
-A subscript has no requirement form, since its result comes from its body. A requirement names no kind but its own as a type, introduces no parameter, and has no body; a declaration with a body never writes a kind's name in place of a type.
+A subscript has no requirement form, since its result comes from its body. A requirement names no kind but its own as a type, may introduce type and number parameters as any verb does, and has no body; a declaration with a body never writes a kind's name in place of a type.
 
 ### 1.7 Variant declarations
 
@@ -1057,11 +1057,11 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 ```zane
 @controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
 @controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
-@controlflow$run(value T Type or #Type, body @concepts$Block[T])
+@controlflow$run(value T Either, body @concepts$Block[T])
 @controlflow$run(value &T #Type, body @concepts$Block[&T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Type or #Type, step [R Type|this S] mut) mut
-@controlflow$register(this S Type or #Type, source @primitives$EventSource, step [R Type|this S] mut) mut
+@controlflow$work(this S Either, step [R Type|this S] mut) mut
+@controlflow$register(this S Either, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
 `branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, or a reference with a block over the reference, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.
