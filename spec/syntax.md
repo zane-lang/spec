@@ -146,7 +146,7 @@ KindName(param ParamType, ...);                            // a constructor
 KindName.name VarType;                                     // an associated constant
 ReturnType KindName.name(param ParamType, ...);            // an associated function
 KindName.name(param ParamType, ...);                       // a named constructor
-alias KindName.Name = KindExpr;                            // an associated alias of a type that satisfies KindExpr
+alias KindName.Name = OtherKindName;                       // an associated alias of a type that satisfies OtherKindName
 alias KindName.Name = TypeExpr;                            // an associated alias of exactly TypeExpr
 ```
 
