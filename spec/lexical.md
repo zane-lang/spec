@@ -12,7 +12,7 @@ Zane is case-sensitive. The first letter of an identifier selects its lexical cl
 
 - **`Case-sensitive`.** `Vector` and `vector` are distinct identifiers. Casing is never normalised.
 - **`Casing determines kind`.** An uppercase-initial name is a type, including a type parameter such as `T`; a lowercase-initial name is a value, binding, field, or any other parameter. Using a lowercase name as a type, or giving a binding, a field, or a parameter other than a type parameter an uppercase name, is a compile-time error.
-- **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member or an imported name; at any one point, only verbs that form an overload set share an identifier, while declarations whose visible regions do not overlap may share one (§4.5).
+- **`No shadowing`.** A declaration never reuses an identifier that already names a visible declaration, whether a local symbol, a parameter, a binder, a package member, an imported name, or a provided kind; at any one point, only verbs that form an overload set share an identifier, while declarations whose visible regions do not overlap may share one (§4.5).
 - **`Digits are ordinary identifier characters`.** A digit may appear in an identifier except as its first character, so names such as `Vec2` and `Tensor3` are ordinary names.
 - **`Casing keeps the grammar unambiguous`.** A `[` after a type opens a type argument list, as in `Vector[Int]`, and a `[` after a value opens a subscript, as in `values[i]`. A `[ ]` that holds a `|` is a function type. `<` and `>` are always comparison operators (§5).
 - **`The bracket picks the separator`.** A `{ }` body terminates each entry with `;` (always trailing), except a `match` arm whose body is a block, which its brace ends; a `[ ]` or `( )` list separates its entries with `,` (never trailing). A `{ }` holding statements is a code block, where a `;` terminates each statement too — except a statement ending in `}`, which takes none. A package-scope declaration ends the same way.
@@ -130,7 +130,8 @@ A declaration **MUST NOT** introduce an identifier that already names a declarat
 - a **parameter** a verb or lambda declares, throughout its body;
 - a **type or number parameter** a verb's signature or a type's `[ ]` header introduces, throughout that verb or type definition ([`generics.md`](generics.md) §4);
 - a **binder**, throughout the run, arm, or handler it names a value for ([`control-flow.md`](control-flow.md) §2.5, [`adt.md`](adt.md) §5.1, [`error-handling.md`](error-handling.md) §3.1);
-- a **package member** (a verb, a type, a package constant, or a package parameter), in every file of its package ([`packages.md`](packages.md) §2.5, §2.6, §3.2);
+- a **package member** (a verb, a type, a kind, a package constant, or a package parameter), in every file of its package ([`packages.md`](packages.md) §2.5, §2.6, §3.2);
+- a **provided kind**, `Type` or `Either`, in every file ([`generics.md`](generics.md) §3.3);
 - an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
 
 ```zane
@@ -146,6 +147,7 @@ Int clamp(value Int, low Int, high Int) {
 }
 
 Int largest(values List[Int], max Int) { ... }   // ILLEGAL: the parameter `max` names the imported verb
+kind Either = Type;                              // ILLEGAL: `Either` names the provided kind
 ```
 
 The remedy is renaming the local declaration, or narrowing the import so the imported verb never enters the file ([`packages.md`](packages.md) §3.3).
@@ -409,7 +411,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `[ ]` header, or inline in a verb); a compile-time integer, not a type |
 | Type parameter | An uppercase name (`T`) declared with a kind, as in `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |
-| No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, or imported name is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
+| No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, imported name, or provided kind (`Type`, `Either`) is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
 | `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list, a `match` arm's selector a case group, and a value (lowercase) a subscript; `<` and `>` are always comparisons |
