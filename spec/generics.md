@@ -210,6 +210,7 @@ A type's `[ ]` header holds only kinds and `@concepts$Int`, and a parameterized 
 > **Story:** [`stories/generics.md`](../stories/generics.md#splitting-integer-and-float-literals) — "Splitting integer and float literals".
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
+> **Story:** [`stories/generics.md`](../stories/generics.md#only-a-kind-declaration-combines-kinds-and-either-becomes-a-provided-kind) — "Only a `kind` declaration combines kinds, and `Either` becomes a provided kind".
 
 ### 3.4 References are bare; casing separates types from numbers
 
@@ -423,6 +424,7 @@ kept Box(Player());      // a Box[Player]; the unnamed constructor never builds 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-verb-never-binds-a-type-parameter-to-an--type) — "A verb never binds a type parameter to an `&` type".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-list-of-owners-writes--on-its-element-type) — "A list of owners writes `^` on its element type".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-headers--or--argument-is-checked-by-its-objects-type) — "A header's `&` or `^` argument is checked by its object's type".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-type-that-writes--on-its-parameter-takes-no-marked-argument) — "A type that writes `&` on its parameter takes no marked argument".
 
 ### 3.11 A kind's requirements are declarations without a body
 
@@ -485,6 +487,7 @@ Unit volley(this T Weapon) mut {
 Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of a home package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-requirement-may-be-generic-and-a-primitive-satisfies-no-kind-with-requirements) — "A requirement may be generic, and a primitive satisfies no kind with requirements".
 
 ---
 
