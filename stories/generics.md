@@ -362,10 +362,10 @@ Our first answer kept the table and turned it into two kinds the compiler provid
 
 So we asked each operation what it needs ([`generics.md` §8.6](https://github.com/zane-lang/spec/blob/5633adda5c416c880d3a02a80ddd70d209ce56d3/spec/generics.md#86-operations-on-the-container-primitives)). Every `Type` body may already copy a value, and a value that owns a block is copied whole, as an assignment copies it, so `appendRange`, `appendOwn` and `copyRange` stay intrinsics over `T Type` with no limit. Comparing, hashing and ordering are verbs, so `sameRange`, `hashRange`, `sort` and `sortBy` became ordinary `core` methods over kinds with requirements: `Key`, which `core` had already declared for map keys, and `Ordered`, which requires `<`. They now apply a type's own `==`, `hash` and `<`, so a list of a program's own type can be compared and sorted, and a type whose equal values differ in their bytes compares correctly. `text` was the one operation that needs bytes, so it takes a list of `@primitives$U8`, and `core`'s `String(bytes List[U8])` builds that list from its own bytes first.
 
-The cost is speed that the compiler has to win back. The four operations became intrinsics because `core` could not write them fast enough, and a loop that calls `<` per element is that slower `core` code unless the compiler sees through it. The spec lets an implementation compile an instance whose verb compares a storage primitive, as `Int`'s `<` does, to one pass over the storage, but it does not require it, and until a compiler does, sorting a `List[Int]` costs more than it did. `text` copies its bytes once more.
-
 > [!NOTE]
 > Superseded: that `sameRange` is declared over `Key`. It is declared over `Equal`, which requires only `==`, and `Key` adds `hash` to it. See "[`core` declares `Equal` for `==` alone](#core-declares-equal-for--alone)".
+
+The cost is speed that the compiler has to win back. The four operations became intrinsics because `core` could not write them fast enough, and a loop that calls `<` per element is that slower `core` code unless the compiler sees through it. The spec lets an implementation compile an instance whose verb compares a storage primitive, as `Int`'s `<` does, to one pass over the storage, but it does not require it, and until a compiler does, sorting a `List[Int]` costs more than it did. `text` copies its bytes once more.
 
 ## A list of owners writes `^` on its element type
 
