@@ -929,6 +929,7 @@ same Bool = scores:sameRange(2, scores, 3, 1);     // true
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-list-primitives-operations-are-specified-and-a-position-outside-a-list-stops-the-program) — "The list primitives' operations are specified, and a position outside a list stops the program".
 > **Story:** [`stories/generics.md`](../stories/generics.md#comparing-hashing-and-sorting-a-list-move-into-core) — "Comparing, hashing and sorting a list move into `core`".
+> **Story:** [`stories/generics.md`](../stories/generics.md#core-declares-equal-for--alone) — "`core` declares `Equal` for `==` alone".
 
 ### 8.7 A map literal's entries are read into lists
 
