@@ -896,7 +896,7 @@ row!push(@primitives$I64(1));
 row!appendOwn(@primitives$I64(1), @primitives$I64(2));    // 4, 1, 4, 1
 ```
 
-`core`'s `List` adds the methods that compare, hash, and order elements. Each is an ordinary `core` declaration over a kind with requirements (§3.11): `Equal`, which `core` declares for `==`, `Key` (§8.7), which adds `hash`, and `Ordered`, which `core` declares for `<`:
+`core`'s `List` adds the methods that compare, hash, and order elements. Each is an ordinary `core` declaration over a kind with requirements (§3.11): `Equal`, which `core` declares for `==`, `Key` (§8.7), which adds `hash`, or `Ordered`, which `core` declares for `<`:
 
 ```zane
 kind Equal = Type;
@@ -916,7 +916,7 @@ Unit sortBy(this List[I32], keys List[K Ordered]) mut
 - **`sort`** sorts the elements so that they ascend by `<`.
 - **`sortBy`** reorders a list whose elements are positions in `keys`, so that the keys they name ascend by `<`. Elements whose keys are equal keep their order. An element that is not a position in `keys` stops the program, even in a list of one element ([`control-flow.md`](control-flow.md) §5.2).
 
-A `<` that orders no two elements consistently leaves the order `sort` and `sortBy` give unspecified, and the program does not stop. Each body uses only the requirements of `Equal`, `Key`, or `Ordered`, so it is checked once, where `core` declares it (§3.8), and it accepts every element type that satisfies its `Equal`, `Key`, or `Ordered`, a type of the program's own included. Each call applies the element type's own `==`, `hash`, or `<`. Where that verb compares a storage primitive, as `Int`'s does, an implementation may compile the instance to one pass over the storage, which gives the result the element-by-element calls give.
+A `<` that orders no two elements consistently leaves the order `sort` and `sortBy` give unspecified, and the program does not stop. Each body uses only the requirements of `Equal`, `Key`, or `Ordered`, so it is checked once, where `core` declares it (§3.8), and it accepts every element type that satisfies `Equal`, `Key`, or `Ordered`, a type of the program's own included. Each call applies the element type's own `==`, `hash`, or `<`. Where that verb compares a storage primitive, as `Int`'s does, an implementation may compile the instance to one pass over the storage, which gives the result the element-by-element calls give.
 
 ```zane
 scores List[Int] = List(Int);
@@ -1010,5 +1010,5 @@ The following are intentionally not specified in this version:
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds a value, a roaming owner, or a reference, written `ListRef[T]`, `ListRef[^T]`, or `ListRef[&T]`; a bare reference type is an error, which the primitive reports through any header that passes it on; built empty, `ListRef(^T)` and `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload each for `ListRef[T Type]`, `ListRef[^T #Type]`, and `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
 | Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, `List.keys` takes a `V` of either kind, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which carries the `==` of `Equal` and requires `hash`, equal keys hashing equally |
-| Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` over `Equal`, `hashRange` over `Key` and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
+| Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` over `Equal`, `hashRange` over `Key`, and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |

@@ -432,7 +432,7 @@ The cost is that the comparison is exact. Two requirements that differ only in a
 
 ## `core` declares `Equal` for `==` alone
 
-Migrating `std` to the strict check of generic bodies raised `List.indexOf` and `List.contains`. Both compare elements with `==`, and `core` had two kinds with requirements: `Key`, which requires `==` and `hash`, and `Ordered`, which requires `<`. Taking `T Key` would have worked for every list a map could key, and it would have cost every list of floats its `contains`, since a float has `==` but no `hash`.
+Migrating `std` to the strict check of generic bodies ran into `List.indexOf` and `List.contains`. Both compare elements with `==`, and `core` had two kinds with requirements: `Key`, which requires `==` and `hash`, and `Ordered`, which requires `<`. Taking `T Key` would have worked for every list a map could key, and it would have cost every list of floats its `contains`, since a float has `==` but no `hash`.
 
 So `core` declares `Equal`, which requires `==` alone, and `Key` is now `Equal` with `hash` added ([`generics.md` §8.7](https://github.com/zane-lang/spec/blob/c3d023a315c3b81124a8c347ed826ca30b9e4b5f/spec/generics.md#87-a-map-literals-entries-are-read-into-lists)). `indexOf` and `contains` take `T Equal`, and so does `sameRange`, which compares and never hashes ([`generics.md` §8.6](https://github.com/zane-lang/spec/blob/c3d023a315c3b81124a8c347ed826ca30b9e4b5f/spec/generics.md#86-operations-on-the-container-primitives)). That follows the rule [the chapter that moved these operations into `core`](#comparing-hashing-and-sorting-a-list-move-into-core) used: each operation is declared over a kind that requires exactly the verbs it applies.
 
