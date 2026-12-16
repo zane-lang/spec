@@ -368,7 +368,7 @@ empty [];                              // ILLEGAL: an empty literal fixes no ele
 
 ### 2.10 Map literals
 
-A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map[K, V]`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map[@concepts$String, @concepts$Int]`. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
+A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map[K, V]`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map[@concepts$String, @concepts$Int]`. The one exception, as for an array literal (§2.9), is a literal whose values are of a reference type `V` and of `&V`, both: it carries no value type of its own, and is legal only where its values are passed as `&V`, which takes each value on its own ([`generics.md`](generics.md) §8.7). A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
 
 ```zane
 {
