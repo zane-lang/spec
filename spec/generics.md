@@ -896,13 +896,16 @@ row!push(@primitives$I64(1));
 row!appendOwn(@primitives$I64(1), @primitives$I64(2));    // 4, 1, 4, 1
 ```
 
-`core`'s `List` adds the methods that compare, hash, and order elements. Each is an ordinary `core` declaration over a kind with requirements (§3.11): `Key` (§8.7) for `==` and `hash`, and `Ordered`, which `core` declares for `<`:
+`core`'s `List` adds the methods that compare, hash, and order elements. Each is an ordinary `core` declaration over a kind with requirements (§3.11): `Equal`, which `core` declares for `==`, `Key` (§8.7), which adds `hash`, or `Ordered`, which `core` declares for `<`:
 
 ```zane
+kind Equal = Type;
+Bool ==(left Equal, right Equal);
+
 kind Ordered = Type;
 Bool <(left Ordered, right Ordered);
 
-Bool sameRange(this List[T Key], start Int, other List[T], otherStart Int, count Int)
+Bool sameRange(this List[T Equal], start Int, other List[T], otherStart Int, count Int)
 Int hashRange(this List[T Key], start Int, count Int)
 Unit sort(this List[T Ordered]) mut
 Unit sortBy(this List[I32], keys List[K Ordered]) mut
@@ -913,7 +916,7 @@ Unit sortBy(this List[I32], keys List[K Ordered]) mut
 - **`sort`** sorts the elements so that they ascend by `<`.
 - **`sortBy`** reorders a list whose elements are positions in `keys`, so that the keys they name ascend by `<`. Elements whose keys are equal keep their order. An element that is not a position in `keys` stops the program, even in a list of one element ([`control-flow.md`](control-flow.md) §5.2).
 
-A `<` that orders no two elements consistently leaves the order `sort` and `sortBy` give unspecified, and the program does not stop. Each body uses only the requirements of `Key` or `Ordered`, so it is checked once, where `core` declares it (§3.8), and it accepts every element type that satisfies `Key` or `Ordered`, a type of the program's own included. Each call applies the element type's own `==`, `hash`, or `<`. Where that verb compares a storage primitive, as `Int`'s does, an implementation may compile the instance to one pass over the storage, which gives the result the element-by-element calls give.
+A `<` that orders no two elements consistently leaves the order `sort` and `sortBy` give unspecified, and the program does not stop. Each body uses only the requirements of `Equal`, `Key`, or `Ordered`, so it is checked once, where `core` declares it (§3.8), and it accepts every element type that satisfies `Equal`, `Key`, or `Ordered`, a type of the program's own included. Each call applies the element type's own `==`, `hash`, or `<`. Where that verb compares a storage primitive, as `Int`'s does, an implementation may compile the instance to one pass over the storage, which gives the result the element-by-element calls give.
 
 ```zane
 scores List[Int] = List(Int);
@@ -926,6 +929,7 @@ same Bool = scores:sameRange(2, scores, 3, 1);     // true
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-list-primitives-operations-are-specified-and-a-position-outside-a-list-stops-the-program) — "The list primitives' operations are specified, and a position outside a list stops the program".
 > **Story:** [`stories/generics.md`](../stories/generics.md#comparing-hashing-and-sorting-a-list-move-into-core) — "Comparing, hashing and sorting a list move into `core`".
+> **Story:** [`stories/generics.md`](../stories/generics.md#core-declares-equal-for--alone) — "`core` declares `Equal` for `==` alone".
 
 ### 8.7 A map literal's entries are read into lists
 
@@ -943,12 +947,11 @@ A verb that takes a map literal ([`syntax.md`](syntax.md) §2.10) declares a par
 
 The entries are evaluated once, in written order, where the literal is written, however many of these calls the body makes. Each key and value is taken there: a value is copied in, and an owner moves in, so an owner local written in the literal is spent after the call. The lists hold every entry written, two with equal keys included: deciding which entry replaces which, by the rule of [`syntax.md`](syntax.md) §2.10, is the consuming verb's work, since that verb declares how its keys compare.
 
-`core` declares `Map[K Key, V Type]`, a value type, and `MapRef[K Key, V Either]`, a reference type whose values may be owners, written as for a `ListRef`, since its values rest in one: `MapRef[String, ^Enemy]`, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so `core` declares `Key`, a kind that every key satisfies (§3.11):
+`core` declares `Map[K Key, V Type]`, a value type, and `MapRef[K Key, V Either]`, a reference type whose values may be owners, written as for a `ListRef`, since its values rest in one: `MapRef[String, ^Enemy]`, and gives each a constructor that takes a map literal this way. Both find a key by hashing it in a table written in `core` itself, so `core` declares `Key`, a kind that every key satisfies (§3.11). It carries the `==` of `Equal` (§8.6) and adds `hash`:
 
 ```zane
-kind Key = Type;
+kind Key = Equal;
 Int hash(this Key);
-Bool ==(left Key, right Key);
 ```
 
 Two keys that `==` finds equal **MUST** have equal hashes, or a map may hold both and miss either; two different keys may share a hash, and `==` tells them apart. `core` declares `hash` on `Int`, `I32`, `U8`, `Bool`, and `String`, and a type of the program's own declares one like any other method, such as `Int hash(this Point)` for a type `Point`. A key type that does not satisfy `Key`, a float among them, is a wrong-kind argument, reported at the key type's origin with the missing requirement named (§3.6).
@@ -1006,6 +1009,6 @@ The following are intentionally not specified in this version:
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds a value, a roaming owner, or a reference, written `ListRef[T]`, `ListRef[^T]`, or `ListRef[&T]`; a bare reference type is an error, which the primitive reports through any header that passes it on; built empty, `ListRef(^T)` and `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload each for `ListRef[T Type]`, `ListRef[^T #Type]`, and `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
-| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, `List.keys` takes a `V` of either kind, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which requires `hash` and `==`, equal keys hashing equally |
-| Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` and `hashRange` over `Key` and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
+| Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, and `@primitives$ListRef.values`, each giving every entry written, in written order, evaluated once and taken where the literal is written; `K` and, for `List.values`, `V` are of kind `Type`, `List.keys` takes a `V` of either kind, and `ListRef.values` takes a `V` of either kind but never an `&` value; `core`'s `Map` and `MapRef` take a literal this way, and their key type satisfies `core`'s `Key`, which carries the `==` of `Equal` and requires `hash`, equal keys hashing equally |
+| Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` over `Equal`, `hashRange` over `Key`, and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |
