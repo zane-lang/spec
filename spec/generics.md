@@ -212,6 +212,7 @@ A type's `[ ]` header holds only kinds and `@concepts$Int`, and a parameterized 
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-split-type-parameters-into-value-and-reference) — "Kinds split type parameters into value and reference".
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 > **Story:** [`stories/generics.md`](../stories/generics.md#only-a-kind-declaration-combines-kinds-and-either-becomes-a-provided-kind) — "Only a `kind` declaration combines kinds, and `Either` becomes a provided kind".
+> **Story:** [`stories/generics.md`](../stories/generics.md#the-compiler-provides-equal) — "The compiler provides `Equal`".
 
 ### 3.4 References are bare; casing separates types from numbers
 
