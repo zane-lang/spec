@@ -368,7 +368,7 @@ empty [];                              // ILLEGAL: an empty literal fixes no ele
 
 ### 2.10 Map literals
 
-A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map[K, V]`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map[@concepts$String, @concepts$Int]`. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
+A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`lexical.md`](lexical.md)), each entry exactly two `,`-separated expressions — a key and a value. It carries `@concepts$Map[K, V]`, where `K` is the type of every key and `V` the type of every value. As with an array literal, every key **MUST** already have type `K` and every value type `V`; there is no search for a common type. Keys or values that are bare literals give `K` or `V` their concept type, so `{ "a", 1; }` carries `@concepts$Map[@concepts$String, @concepts$Int]`. A literal whose values mix a reference type `V` and `&V` is covered by [`generics.md`](generics.md) §8.7. A map literal **MUST** hold at least one entry, since an empty one fixes neither `K` nor `V`.
 
 ```zane
 {
@@ -377,14 +377,14 @@ A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`l
 }
 ```
 
-Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key. The literal keeps both; a verb that consumes it and holds one value per key **MUST** let the later entry replace the earlier entry, by the verb's own test of equality ([`generics.md`](generics.md) §8.7). Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
+Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key. A verb reads the literal with one entry per key: the later entry's value replaces the earlier entry's value, and the earlier entry keeps its place, by the key type's `==` ([`generics.md`](generics.md) §8.7). Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
 
 ```zane
 first String("y");
 
 {
     first, String("hello");    // key is the value of `first`, which is "y"
-    String("y"), String("b");  // same key: a consumer keeps this entry, not the one above
+    String("y"), String("b");  // same key: "b" replaces "hello" as the value for "y"
 }
 ```
 
@@ -530,7 +530,7 @@ ReturnType name(param Container[T Type, n @concepts$Int], ...) { body }
 
 A **reference-type** parameter independently selects one of the three passing modes (see [`memory.md`](memory.md) §2.9): bare `ParamType` borrows, `^ParamType` takes the owner, `&ParamType` takes a reference. A **value-type** parameter has no such choice — it is always a read-only borrow — so neither `^` nor `&` is written on one. A reference-typed return type or abort type carries `^` or `&` (`^ReturnType`, `&AbortType`); a bare one is ill-formed, because a borrow is never returned or aborted.
 
-A function, method, or constructor has no `[ ]` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Either` or `param &T #Type`) or inside a value parameter's nested type (`param Container[T Type, n @concepts$Int]`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Either` or `&T #Type`), or in a slot of a value parameter's function type (`make [^T Either|Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. The compiler infers inline parameters from the value arguments at the call, and they carry kinds and `@concepts$Int` as a type definition's header does (§2.5). See [`generics.md`](generics.md) §3 and §5.
+A function, method, or constructor has no `[ ]` parameter header. It introduces a type or number parameter inline within its value parameters, at the parameter's first **marked** occurrence — on a value parameter's type (`param T Type`, carrying the parameter's passing mode as `param ^T Either` or `param &T #Type`) or inside a value parameter's nested type (`param Container[T Type, n @concepts$Int]`, where the element of the parameter's own `@concepts$Array` may carry the elements' passing mode as `^T Either` or `&T #Type`, and the value of its own `@concepts$Map` the values' as `&V #Type`), or in a slot of a value parameter's function type (`make [^T Either|Int]`, §2.13) — and references it bare elsewhere, including in positions written earlier such as the return type. The compiler infers inline parameters from the value arguments at the call, and they carry kinds and `@concepts$Int` as a type definition's header does (§2.5). See [`generics.md`](generics.md) §3 and §5.
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#two-orders-and-the-order-we-had-already-turned-down) — "Two orders, and the order we had already turned down".
 
