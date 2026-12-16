@@ -377,14 +377,14 @@ A **map literal** is a `{ }` body whose entries are `;`-terminated (§6.1 of [`l
 }
 ```
 
-Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key. The literal keeps both; a verb that consumes it and holds one value per key **MUST** let the later entry replace the earlier entry, by the verb's own test of equality ([`generics.md`](generics.md) §8.7). Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
+Entries are evaluated in written order. A key is an ordinary expression rather than an identifier, so two entries may resolve to the same key. A verb reads the literal with one entry per key: the later entry's value replaces the earlier entry's value, and the earlier entry keeps its place, by the key type's `==` ([`generics.md`](generics.md) §8.7). Equality is generally not decidable before run time, so a duplicate is never a compile-time error.
 
 ```zane
 first String("y");
 
 {
     first, String("hello");    // key is the value of `first`, which is "y"
-    String("y"), String("b");  // same key: a consumer keeps this entry, not the one above
+    String("y"), String("b");  // same key: "b" replaces "hello" as the value for "y"
 }
 ```
 
