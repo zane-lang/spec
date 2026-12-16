@@ -971,6 +971,8 @@ rival Enemy(Int(2));
 watch MapRef.refs({ String("ally"), ally; String("rival"), rival; });   // a MapRef[String, &Enemy]
 ```
 
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-map-literals-values-may-be-references) — "A map literal's values may be references".
+
 ---
 
 ## 9. Deferred Features
