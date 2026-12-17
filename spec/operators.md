@@ -75,6 +75,8 @@ Derived operators are fixed desugarings and are **not** independently implementa
 
 If a type provides `<` for an operand pair, users automatically get `>`, `<=`, and `>=` for that same pair.
 
+The `~` that `~=`, `<=`, and `>=` apply to a result resolves as any `~` does, so on `core`'s `Bool` it is `core`'s `~`. A storage primitive has no operators (§2.2), so where that result is `@primitives$Bool`, the `~` is `@operators$not` (§2.6) and the derived operator gives `@primitives$Bool` too. An `==` or `<` that gives `@primitives$Bool` therefore has its derived operators wherever it is declared, as the `==` of an `Equal` parameter ([`generics.md`](generics.md) §3.3) and of two literals (§2.7) do.
+
 > **Story:** [`stories/operators.md`](../stories/operators.md#deriving-the-laws-instead-of-trusting-them) — "Deriving the laws instead of trusting them".
 
 The operands of every operator are evaluated left to right, in written order, and are then passed to the primitive in the positions the desugaring gives them: `f() > g()` evaluates `f()`, then `g()`, and calls `<` with the result of `g()` as its first argument.
@@ -201,7 +203,7 @@ total Float = count + ratio;           // ILLEGAL: no `+` takes an Int and a Flo
 total Float = Float(count) + ratio;    // legal: the conversion is written
 ```
 
-A concept type belongs to no package, so two literal operands find no candidate under §2.2, apart from `==`. The compiler provides `==` over two literals of one concept type, `@concepts$Int`, `@concepts$Float`, and `@concepts$String`, and it gives `@primitives$Bool`. Two numbers are equal when their values are, so `1'000 == 01000` and `2.50 == 2.5` hold; two strings are equal when their text is, each interpolated value in its place, and where a value is interpolated the program compares them when it runs. `a ~= b` over two literals is `~(a == b)` (§2.3), and that `~` is `@operators$not`, as it is over an `Equal` parameter ([`generics.md`](generics.md) §3.3). With this `==`, the three concept types satisfy `Equal`. Two literals of different concept types, such as `1 == 1.0`, find no `==`, and two literals find no other operator. One of them is written as a value of the type it stands for:
+A concept type belongs to no package, so two literal operands find no candidate under §2.2, apart from `==`. The compiler provides `==` over two literals of one concept type, `@concepts$Int`, `@concepts$Float`, and `@concepts$String`, and it gives `@primitives$Bool`. Two numbers are equal when their values are, so `1'000 == 01000` and `2.50 == 2.5` hold; two strings are equal when their text is, each interpolated value in its place, and where a value is interpolated the program compares them when it runs. `a ~= b` over two literals is `~(a == b)`, which negates that `@primitives$Bool` by `@operators$not` (§2.3). With this `==`, the three concept types satisfy `Equal`. Two literals of different concept types, such as `1 == 1.0`, find no `==`, and two literals find no other operator. One of them is written as a value of the type it stands for:
 
 ```zane
 area Float = 3.0 * 3.0;           // ILLEGAL: no operand names a home package
@@ -334,7 +336,7 @@ An operator token may appear only in operator position; it has no value form. Th
 |---|---|
 | Operator vocabulary | Only the fixed built-in operator set may be overloaded; programs cannot declare new tokens or precedence. |
 | Primitive operators | `~`, `*`, `/`, `+`, `==`, `<`, `and`, and `or` are independently implementable. |
-| Derived operators | `-`, `~=`, `>`, `<=`, and `>=` have fixed desugarings and cannot be implemented independently. |
+| Derived operators | `-`, `~=`, `>`, `<=`, and `>=` have fixed desugarings and cannot be implemented independently; the `~` they apply to an `@primitives$Bool` result is `@operators$not`. |
 | Operand order | The operands of every operator are evaluated left to right, in written order, whatever position the desugaring passes them in. |
 | Operator definitions | An implementation must live in the home package of at least one operand type; operators over the fundamental types alone live in `core`, and a storage primitive has none. |
 | Machine operations | `@operators$` supplies `add`, `multiply`, `divide`, `negate`, `equal`, and `lessThan` on each scalar primitive, `equal` and `lessThan` on `@primitives$U8`, `conjoin`, `disjoin`, `not`, and `equal` on `@primitives$Bool`, and `concat` and `equal` on `@primitives$String`; each takes operands of one type. |
