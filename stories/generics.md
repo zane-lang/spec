@@ -461,3 +461,11 @@ A provided kind cannot name `core`'s `Bool` either, so we could not write the re
 
 We paid with one requirement the spec states in prose rather than as a declaration, one desugaring that reads differently inside a generic body, and one name the compiler reserves in every file, since no program may declare a kind `Equal` of its own.
 
+
+## Two literals of one concept type are equal or not
+
+[A provided `Equal`](#the-compiler-provides-equal) left one key type out. A map literal whose keys are literals, passed to a parameter such as `@concepts$Map[@concepts$String, @concepts$Int]`, has concept-typed keys, and a concept type has no home package to declare `==` in. The compiler could group such a literal only once it met a reader that converted its keys, which is not where the literal is written.
+
+We gave the three literal concepts `==` instead. It is useful on its own, and a literal already had an operator of the compiler's: `~` on a numeric literal gives the literal of the opposite sign. So the compiler provides `==` over two literals of one concept type, `@concepts$Int`, `@concepts$Float`, or `@concepts$String`; numbers compare by value and strings by their text, and the three satisfy `Equal` through it ([`operators.md` §2.7](https://github.com/zane-lang/spec/blob/fd84ec5e4aaa1caf7b955912c6e174cf612c7f0e/spec/operators.md#27-operands-are-passed-as-written)). We added no other operator over two literals, and two literals of different concepts still find none.
+
+From then on, the program groups a literal by the `==` of its key type where the literal is written, a concept type included. A literal passed on to a reader that converts its keys has been grouped already, by the literal's `==` ([`generics.md` §8.7](https://github.com/zane-lang/spec/blob/fd84ec5e4aaa1caf7b955912c6e174cf612c7f0e/spec/generics.md#87-a-map-literals-entries-are-read-into-lists)). We kept that over grouping again after the conversion, so a literal is grouped in one place. The cost falls on a key type whose `==` is coarser than the literal's: two keys it finds equal, written as different literals, both reach the reader.
