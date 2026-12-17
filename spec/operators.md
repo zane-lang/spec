@@ -201,7 +201,7 @@ total Float = count + ratio;           // ILLEGAL: no `+` takes an Int and a Flo
 total Float = Float(count) + ratio;    // legal: the conversion is written
 ```
 
-A concept type belongs to no package, so two literal operands find no candidate under §2.2. One of them is written as a value of the type it stands for:
+A concept type belongs to no package, so two literal operands find no candidate under §2.2, apart from `==`. The compiler provides `==` over two literals of one concept type, `@concepts$Int`, `@concepts$Float`, and `@concepts$String`, and it gives `@primitives$Bool`. Two numbers are equal when their values are, so `1'000 == 01000` and `2.50 == 2.5` hold; two strings are equal when their text is, each interpolated value in its place, and where a value is interpolated the program compares them when it runs. `a ~= b` over two literals is `~(a == b)` (§2.3), and that `~` is `@operators$not`, as it is over an `Equal` parameter ([`generics.md`](generics.md) §3.3). With this `==`, the three concept types satisfy `Equal`. Two literals of different concept types, such as `1 == 1.0`, find no `==`, and two literals find no other operator. One of them is written as a value of the type it stands for:
 
 ```zane
 area Float = 3.0 * 3.0;           // ILLEGAL: no operand names a home package
@@ -340,6 +340,6 @@ An operator token may appear only in operator position; it has no value form. Th
 | Machine operations | `@operators$` supplies `add`, `multiply`, `divide`, `negate`, `equal`, and `lessThan` on each scalar primitive, `equal` and `lessThan` on `@primitives$U8`, `conjoin`, `disjoin`, `not`, and `equal` on `@primitives$Bool`, and `concat` and `equal` on `@primitives$String`; each takes operands of one type. |
 | Grouping | Precedence and left associativity are fixed by syntax; parentheses group explicitly. |
 | Intersection and union | `and` returns the part two values have in common and `or` returns everything either value covers, binding below every comparison with `and` tighter; `Bool` reads them as conjunction and disjunction, and the numeric types implement neither. Both operands are evaluated. |
-| Operands | An operand is never converted; an overload accepts a literal by declaring its concept type, and `core` declares one for each side of each operator over a fundamental type. `~` on a numeric literal is the literal of the opposite sign. |
+| Operands | An operand is never converted; an overload accepts a literal by declaring its concept type, and `core` declares one for each side of each operator over a fundamental type. `~` on a numeric literal is the literal of the opposite sign. The compiler provides `==` over two literals of one concept type, comparing numbers by value and strings by text; two literals find no other operator. |
 | Type operands | A type may be an operand of a binary operator other than the right of `-`; an implementation accepts it through a type parameter, and lives in the home package of the other operand's type. |
 | Callability | Operator tokens are call-only; behavior is passed as a value through a lambda-variable. |
