@@ -441,6 +441,9 @@ So `core` declares `Equal`, which requires `==` alone, and `Key` is now `Equal` 
 
 The cost is one more kind in `core`'s API, and a reader who sees `Equal` beside `Key` has to learn that one extends the other.
 
+> [!NOTE]
+> Superseded: that `core` has one more kind. The compiler provides `Equal`. See "[The compiler provides `Equal`](#the-compiler-provides-equal)".
+
 ## A map literal's values may be references
 
 Migrating `std` to marked element types gave it lists and arrays of references, and a review of that migration asked for a map of them: `MapRef[String, &Enemy]`. The type was already legal, since a reference type's header takes `&X` where the parameter is of kind `#Type` or `Either`, and a `MapRef`'s values rest in a `ListRef`, which holds references. Building one from a map literal was not. `ListRef.values` refused an `&` value, so the only way to fill such a map was to build it empty and set each entry, while an array literal of references had `ArrayRef.refs` and `ListRef.refs`.
@@ -449,7 +452,13 @@ So the map literal got the array literal's path. `ListRef.refValues` reads the v
 
 Building `MapRef.refs` in `core` then ran into duplicate keys. A map literal used to keep every entry written, and the consuming verb determined which of two entries with equal keys survived. So `MapRef.refs` had to drop references from a list it had read out of its own parameter. A reference derived from a read-only parameter stays read-only, so every `!` call on a list that holds one is an error ([`effects.md` §4.4](https://github.com/zane-lang/spec/blob/e1d82ee44f456f53fc35440ebc7c1bec850b3777/spec/effects.md#44-read-only-follows-the-reference)), and `core` could not drop the earlier entry. The rule was right: the compiler does not look inside a `mut` method, so a `swapRemove` and a call that writes through the references its subject reaches are the same to it. We moved the work instead. The readers now keep one entry per key, compared by the key type's `==`. A later entry's value replaces the earlier entry's value, and the earlier entry keeps its place, as a Python dictionary literal does ([`generics.md` §8.7](https://github.com/zane-lang/spec/blob/6acee46aa0bc0076d06eb7cb7b04ac8ce05b89f7/spec/generics.md#87-a-map-literals-entries-are-read-into-lists)). `core` then never sees a duplicate, and `MapRef.refs` is a single read with no `!` call after it.
 
+> [!NOTE]
+> Superseded: that `core` never sees a duplicate. A literal is grouped by the `==` of its key type where it is written, so keys that a converted key type finds equal can both reach `core`. See "[Two literals of one concept type are equal or not](#two-literals-of-one-concept-type-are-equal-or-not)".
+
 `ListRef.values` still refuses an `&` value. Folding both into one reader would have needed a verb whose `V` is sometimes an `&` type, which [the chapter on verbs and `&` types](#a-verb-never-binds-a-type-parameter-to-an--type) ruled out, so the reference path is a second name, as it is for arrays. The cost is a fourth reader beside `List.keys`, `List.values` and `ListRef.values`. Moving the duplicates into the readers adds two costs. Every reader's key type must now satisfy `Equal`, and no verb sees both of two entries with equal keys, so a multimap's constructor, which holds both, takes an array of pairs instead.
+
+> [!NOTE]
+> Superseded: that no verb sees both of two entries with equal keys. Keys that a converted key type finds equal, and the literal's `==` does not, both reach the reader. See "[Two literals of one concept type are equal or not](#two-literals-of-one-concept-type-are-equal-or-not)".
 
 ## The compiler provides `Equal`
 
