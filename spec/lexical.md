@@ -131,7 +131,7 @@ A declaration **MUST NOT** introduce an identifier that already names a declarat
 - a **type or number parameter** a verb's signature or a type's `[ ]` header introduces, throughout that verb or type definition ([`generics.md`](generics.md) §4);
 - a **binder**, throughout the run, arm, or handler it names a value for ([`control-flow.md`](control-flow.md) §2.5, [`adt.md`](adt.md) §5.1, [`error-handling.md`](error-handling.md) §3.1);
 - a **package member** (a verb, a type, a kind, a package constant, or a package parameter), in every file of its package ([`packages.md`](packages.md) §2.5, §2.6, §3.2);
-- a **provided kind**, `Type` or `Either`, in every file ([`generics.md`](generics.md) §3.3);
+- a **provided kind**, `Type`, `Either`, or `Equal`, in every file ([`generics.md`](generics.md) §3.3);
 - an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
 
 ```zane
@@ -411,7 +411,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `[ ]` header, or inline in a verb); a compile-time integer, not a type |
 | Type parameter | An uppercase name (`T`) declared with a kind, as in `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |
-| No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, imported name, or provided kind (`Type`, `Either`) is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
+| No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, imported name, or provided kind (`Type`, `Either`, `Equal`) is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
 | `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list, a `match` arm's selector a case group, and a value (lowercase) a subscript; `<` and `>` are always comparisons |
