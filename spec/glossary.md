@@ -426,7 +426,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.1 home-package operator rule
 
-- **Meaning:** A source operator implementation may be declared only in the home package of one of its user-defined operand types. Operators over the fundamental types alone live in `core`. A storage primitive's home is no package, so its only operator is the one the compiler provides, `~` on `@primitives$Bool`.
+- **Meaning:** A source operator implementation may be declared only in the home package of one of its user-defined operand types. Operators over the fundamental types alone live in `core`. A storage primitive's home is no package, so its only operator is the compiler's `~` on `@primitives$Bool`.
 - **Why this name:** The rule ties operator declarations to the package that "owns" one operand type and prevents unrelated helper imports from changing operator meaning.
 - **Canonical home:** [`operators.md`](operators.md) §2.2
 
