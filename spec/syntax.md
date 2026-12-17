@@ -315,7 +315,7 @@ An intrinsic operation has one signature, with five exceptions, each an overload
 - the constructors of a scalar primitive and of `@primitives$U8`: the anonymous constructor, with one signature from its literal's concept and, for a scalar primitive, one from each primitive it converts from exactly, and each named one, with one signature per primitive it converts from ([`types.md`](types.md) §2.9);
 - the anonymous constructor of `@primitives$String`, with one signature from its literal's concept and one from each scalar primitive ([`types.md`](types.md) §2.11).
 
-An intrinsic is never an operator, and no operator is declared over storage primitives alone ([`operators.md`](operators.md) §2.2).
+An intrinsic is never an operator, and no package declares an operator over storage primitives alone; the compiler provides `~` on `@primitives$Bool` ([`operators.md`](operators.md) §2.2).
 
 A namespace is named for the kind of member it holds or for the purpose those members serve. Every member of every intrinsic namespace is an intrinsic, so no namespace takes that word as its name.
 

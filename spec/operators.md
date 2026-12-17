@@ -46,7 +46,7 @@ Operator implementations are package-scope verb declarations whose names are ope
 
 A unary operator is legal only in the home package of its operand type. A binary operator `(left T, right U)` is legal only in the home package of `T` or `U`. `core` is the home package of the fundamental types, and a package may no more add declarations to it than to any other package it does not own; a fundamental operand therefore does not by itself grant permission to declare an operator. See [`functions.md`](functions.md) §6.1 for the corresponding method-resolution rule.
 
-A storage primitive's home is the intrinsic namespace that holds it, which is not a package ([`syntax.md`](syntax.md) §2.7). So no operator is declared over storage primitives alone, and a storage primitive has none: an operator is declared on a type of a package, and written over the machine operations of §2.6.
+A storage primitive's home is the intrinsic namespace that holds it, which is not a package ([`syntax.md`](syntax.md) §2.7). So no package declares an operator over storage primitives alone. The compiler provides one: `~` over `@primitives$Bool`, which gives `@primitives$Bool` and is `@operators$not` (§2.6), so `~ready` complements an `@primitives$Bool` as `core`'s `~` complements its `Bool`. Every other operator is declared on a type of a package, and written over the machine operations of §2.6.
 
 Imported packages do not contribute new implicit operator candidates. This prevents the meaning of `a + b` or `a < b` from changing just because a different helper package was imported.
 
@@ -75,7 +75,7 @@ Derived operators are fixed desugarings and are **not** independently implementa
 
 If a type provides `<` for an operand pair, users automatically get `>`, `<=`, and `>=` for that same pair.
 
-The `~` that `~=`, `<=`, and `>=` apply to a result resolves as any `~` does, so on `core`'s `Bool` it is `core`'s `~`. A storage primitive has no operators (§2.2), so where that result is `@primitives$Bool`, the `~` is `@operators$not` (§2.6) and the derived operator gives `@primitives$Bool` too. An `==` or `<` that gives `@primitives$Bool` therefore has its derived operators wherever it is declared, as the `==` of an `Equal` parameter ([`generics.md`](generics.md) §3.3) and of two literals (§2.7) do.
+The `~` that `~=`, `<=`, and `>=` apply to a result resolves as any `~` does, so on `core`'s `Bool` it is `core`'s `~`, and on `@primitives$Bool` it is the compiler's `~` (§2.2), and the derived operator gives `@primitives$Bool` too. An `==` or `<` that gives `@primitives$Bool` therefore has its derived operators wherever it is declared, as the `==` of an `Equal` parameter ([`generics.md`](generics.md) §3.3) and of two literals (§2.7) do.
 
 > **Story:** [`stories/operators.md`](../stories/operators.md#deriving-the-laws-instead-of-trusting-them) — "Deriving the laws instead of trusting them".
 
@@ -336,9 +336,9 @@ An operator token may appear only in operator position; it has no value form. Th
 |---|---|
 | Operator vocabulary | Only the fixed built-in operator set may be overloaded; programs cannot declare new tokens or precedence. |
 | Primitive operators | `~`, `*`, `/`, `+`, `==`, `<`, `and`, and `or` are independently implementable. |
-| Derived operators | `-`, `~=`, `>`, `<=`, and `>=` have fixed desugarings and cannot be implemented independently; the `~` they apply to an `@primitives$Bool` result is `@operators$not`. |
+| Derived operators | `-`, `~=`, `>`, `<=`, and `>=` have fixed desugarings and cannot be implemented independently; the `~` they apply to a result resolves as any `~` does. |
 | Operand order | The operands of every operator are evaluated left to right, in written order, whatever position the desugaring passes them in. |
-| Operator definitions | An implementation must live in the home package of at least one operand type; operators over the fundamental types alone live in `core`, and a storage primitive has none. |
+| Operator definitions | An implementation must live in the home package of at least one operand type; operators over the fundamental types alone live in `core`; a storage primitive has only the compiler's `~` on `@primitives$Bool`. |
 | Machine operations | `@operators$` supplies `add`, `multiply`, `divide`, `negate`, `equal`, and `lessThan` on each scalar primitive, `equal` and `lessThan` on `@primitives$U8`, `conjoin`, `disjoin`, `not`, and `equal` on `@primitives$Bool`, and `concat` and `equal` on `@primitives$String`; each takes operands of one type. |
 | Grouping | Precedence and left associativity are fixed by syntax; parentheses group explicitly. |
 | Intersection and union | `and` returns the part two values have in common and `or` returns everything either value covers, binding below every comparison with `and` tighter; `Bool` reads them as conjunction and disjunction, and the numeric types implement neither. Both operands are evaluated. |
