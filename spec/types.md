@@ -932,7 +932,7 @@ type Wrapper = struct {
 
 A named type is therefore always declared this way: `type Name = struct { ... }` or `type Name = #struct { ... }` (and likewise `variant`/`#variant`/`enum`). There is no standalone `struct Name { ... }` declaration form — a mould is a type expression that only names a type through a `type` (or `alias`) declaration.
 
-A foreign handle, `#handle{ ... }`, is the one other right-hand side that declares a new type. It is no mould: it has no body and no value form, and it appears only after `type` ([`ffi.md`](ffi.md) §4.1).
+A foreign handle, `#handle{ ... }`, and a foreign capability, `#extern{ ... }`, are the two other right-hand sides that declare a new type. Neither is a mould: neither has a body or a value form, and each appears only after `type` ([`ffi.md`](ffi.md) §4.1, §5.1).
 
 These three forms — `struct`, `variant`, and `enum` — are the **moulds**: the constructs that give a type its shape. Each has a value form and a `#` reference form (§2.1), and a mould **MUST** appear only as the right-hand side of a `type` or `alias` declaration. Every other type position — a field, a parameter, a return type — names a declared type or an instantiation of one (`Weapon`, `Vector[Int]`, `Array[Int, 10000]`, `&Node`). Every type therefore has a type name, and a program calls the type's constructors by that name (§3.1). The fundamental types follow the same declaration model inside `core`; see §2.6.
 
@@ -952,7 +952,7 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Concept | Rule |
 |---|---|
 | Type body | Fields only — no methods or constructors inside the body |
-| Value/reference axis | A type is a value type unless marked `#`; `#` marks only a mould — `#struct`/`#variant`/`#enum` — or a foreign handle, `#handle` (declared and named), each a distinct reference type with identity and `&`-aliasing, moved rather than copied; the unmarked moulds declare value types, and either kind may recurse |
+| Value/reference axis | A type is a value type unless marked `#`; `#` marks only a mould — `#struct`/`#variant`/`#enum` — or a foreign handle or foreign capability, `#handle` or `#extern` (declared and named), each a distinct reference type with identity and `&`-aliasing, moved rather than copied; the unmarked moulds declare value types, and either kind may recurse |
 | Mould | One of the three type-shaping forms — `struct`, `variant`, or `enum`; each has a value form and a `#` reference form; appears only as a `type`/`alias` right-hand side, so every constructible type is named |
 | Use-site types | A field, parameter, or return type names a declared type or an instantiation (`Weapon`, `Vector[Int]`, `&Node`); a mould appears only as a `type`/`alias` right-hand side |
 | Value type | Copied on assignment; transitively value (no reference-type or `&` field, anywhere downstream); mutable in place through a borrowed `mut` subject; storage may also be overwritten wholesale |
