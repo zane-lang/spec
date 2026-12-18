@@ -131,7 +131,7 @@ next Int = Int(data[1]) + 1;   // computes in Int
 
 Because `core` is an ordinary dependency, two of its versions may be linked side by side like any other package's ([`dependencies.md`](dependencies.md) §11), and a project that wants them collapsed opts into remapping (§15 there). No version of `Int` is forced on a program, and none is the language's.
 
-A file that writes `Int` therefore imports `core` first, most often with the whole-package form `import core$` ([`packages.md`](packages.md) §3.3). Examples throughout this specification are written as though that import were already present, so `core`'s members appear unqualified in them.
+A file that writes `Int` therefore imports `core` first, most often with the whole-package form `import std/core$`, where `std` is the key its project's manifest gives the library that holds `core` ([`packages.md`](packages.md) §3.1, §3.3). Examples throughout this specification are written as though that import were already present, so `core`'s members appear unqualified in them.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#core-becomes-an-ordinary-package-over-a-primitive-floor) — "`core` becomes an ordinary package over a primitive floor".
 

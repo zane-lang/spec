@@ -508,15 +508,15 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Why this name:** It is the package that tests the others, and its name is fixed, so every test package is declared with the name `test`.
 - **Canonical home:** [`packages.md`](packages.md) §7
 
-### 4.15 library package / program package
+### 4.15 library / shelf / program package
 
-- **Meaning:** A **library package** is a directory of a project's `lib/`, importable by the project's other packages and, unless its name begins with `_`, by other projects. A **program package** is a directory of `bin/`, holding `main`, which nothing imports. A directory of `bin/` without `main` is a **plugin package** (§4.25).
-- **Why this name:** The directory names already show it: `lib/` holds the packages that other packages link against, and `bin/` holds the packages that become programs.
-- **Canonical home:** [`packages.md`](packages.md) §2.1
+- **Meaning:** A project's **library** is its `lib/`, which other projects name by the key their manifests give it. Each directory directly in `lib/` is a **shelf**, the unit an import takes members from; a `_` shelf is a **private shelf**. A shelf or a subpackage is a **library package**. A **program package** is a `bin/` directory holding `main`; one without `main` is a **plugin package** (§4.25).
+- **Why this name:** A library holds shelves, and a shelf holds the books a reader takes from it, as an import takes members from a shelf; a shelf is a place to take from, not an item taken. `bin/` holds the packages that become programs.
+- **Canonical home:** [`packages.md`](packages.md) §2.1, §3.1
 
 ### 4.16 subpackage
 
-- **Meaning:** A directory with `.zn` files inside a library package, nested to any depth. Only its parent imports it, and no other project sees it.
+- **Meaning:** A directory with `.zn` files inside a shelf, nested to any depth. Only its parent imports it, and no other project sees it.
 - **Why this name:** It is a package in every respect, placed under another one that alone reaches it.
 - **Canonical home:** [`packages.md`](packages.md) §2.3
 
@@ -558,7 +558,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.23 package rename / dropped package
 
-- **Meaning:** A `renames` row of a project's manifest gives a dependency's public library package another name in that project, the only name its files import it by. A **dropped package**, renamed to `_`, is importable by none of them and claims no name. Neither changes a compiled symbol.
+- **Meaning:** A `renames` row of a project's manifest gives a dependency's public shelf another name in that project, the only name its files import it by after the dependency's key. A **dropped package**, renamed to `_`, is importable by none of them and claims no name. Neither changes a compiled symbol.
 - **Why this name:** It renames the package for a whole project, where an `as` alias respells it in one file; the spelling `_` already marks hidden declarations elsewhere in the language.
 - **Canonical home:** [`dependencies.md`](dependencies.md) §2.1 and §8
 
@@ -621,3 +621,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** An **entry point** is `main` or an exported lambda, the verbs the system or a host calls. Its **capability parameters**, each typed with a capability type, which names its one instance and outlives every scope, or a **wrapper**, a type with one constructor from an `&` to one, are filled by the program's start-up code rather than by a caller, and are left out of an exported lambda's C function. Its body may write what they hold.
 - **Why this name:** "Entry point" is the common name for where a program starts; a capability parameter is an ordinary parameter whose type makes it a capability.
 - **Canonical home:** [`effects.md`](effects.md) §6.1
+
+### 4.34 import path
+
+- **Meaning:** What an import names its package by: a package of the importing project by its name alone, `mesh`, and a dependency's shelf by the dependency's key, `/`, and the shelf's name, `std/core`. The key never appears at a use site.
+- **Why this name:** It locates the package as a file path locates a file, library first, with the same `/`; a path is where something is, not what it is called.
+- **Canonical home:** [`packages.md`](packages.md) §3.1

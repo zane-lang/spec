@@ -130,7 +130,7 @@ Compile-time evaluation ([`effects.md`](effects.md) §5.3) changes nothing a pro
 
 ### 3.1 A package beside `core`
 
-The project that holds `core` holds a second public library package, `math` ([`packages.md`](packages.md) §2.1). It imports `core` and declares a function over each `@math$` function `core`'s fundamental types can use: the integer functions over `Int`, which holds an `@primitives$I64`, and `I32`, which holds an `@primitives$I32`, and the float functions over `Float`, which holds an `@primitives$F64`, and `F32`, which holds an `@primitives$F32`. Each has the name and the parameters of the intrinsic it calls, and passes its operands to the intrinsic through `core`'s implicit conversions to the storage primitives ([`types.md`](types.md) §2.6).
+The library that holds `core` holds a second public shelf, `math` ([`packages.md`](packages.md) §2.1). It imports `core`, a shelf of its own project, and declares a function over each `@math$` function `core`'s fundamental types can use: the integer functions over `Int`, which holds an `@primitives$I64`, and `I32`, which holds an `@primitives$I32`, and the float functions over `Float`, which holds an `@primitives$F64`, and `F32`, which holds an `@primitives$F32`. Each has the name and the parameters of the intrinsic it calls, and passes its operands to the intrinsic through `core`'s implicit conversions to the storage primitives ([`types.md`](types.md) §2.6).
 
 ```zane
 package math;
@@ -141,7 +141,7 @@ Float sqrt(value Float) => Float(@math$sqrt(value));
 Int shiftLeft(value Int, count Int) => Int(@math$shiftLeft(value, count));
 ```
 
-A program that depends on `core`'s project reaches `math` as it reaches `core`, and imports it by the name its manifest gives it, `math` unless it renames it ([`dependencies.md`](dependencies.md) §8). Examples in this document are written as though `import math$` were present beside `import core$` in each file.
+A program that depends on `core`'s library reaches `math` through the same key as `core`, and imports it by the name its manifest gives it, `math` unless it renames it ([`dependencies.md`](dependencies.md) §8): `import std/math$` where the manifest keys that library `std`. Examples in this document are written as though `import std/math$` were present beside `import std/core$` in each file.
 
 > **Story:** [`stories/math.md`](../stories/math.md#the-math-functions-move-out-of-core-into-a-math-package) — "The math functions move out of `core` into a `math` package".
 
@@ -150,8 +150,8 @@ A program that depends on `core`'s project reaches `math` as it reaches `core`, 
 The math functions are functions rather than methods, because each computes its result from its inputs ([`functions.md`](functions.md) §3.6). A call is an ordinary function call:
 
 ```zane
-import core$;
-import math$;
+import std/core$;
+import std/math$;
 
 distance Float = sqrt(dx * dx + dy * dy);
 angle Float = atan2(y, x);
@@ -184,4 +184,4 @@ Each returns its intrinsic's result wrapped in the fundamental type, and is exac
 | Integer `abs` | Wraps on the most negative value, as `negate` does |
 | Exact float functions | IEEE 754's `squareRoot`, `roundToIntegral`, `fusedMultiplyAdd`, sign-bit operations, `minimum` and `maximum` |
 | Approximate float functions | `cbrt`, the trigonometric functions, `exp`, `log`, `pow`, `hypot`; special operands give what IEEE 754 §9.2 gives |
-| The `math` package | A public library package beside `core` in its project, that declares functions over `Int`, `Float`, `I32` and `F32` with the names and parameters of their intrinsics |
+| The `math` package | A public shelf beside `core` in its library, that declares functions over `Int`, `Float`, `I32` and `F32` with the names and parameters of their intrinsics |

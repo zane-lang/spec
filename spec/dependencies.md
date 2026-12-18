@@ -6,13 +6,13 @@ This document specifies how Zane identifies, fetches, versions, caches, and link
 
 ## 1. Overview
 
-Zane treats a project's full source URL as its identity and pins every dependency to an exact tag plus commit hash. A dependency is a whole project: the library packages it publishes ([`packages.md`](packages.md) §4.3) share its URL, its version, and its pin, and this document calls the fetched project a **package** where no confusion with its library packages can arise.
+Zane treats a project's full source URL as its identity and pins every dependency to an exact tag plus commit hash. A dependency is a whole project: the shelves of its library ([`packages.md`](packages.md) §2.1, §4.3) share its URL, its version, and its pin, and this document calls the fetched project a **package** where no confusion with its shelves can arise.
 
 - **`URL identity`.** The repository URL is canonical; local keys are only conveniences.
 - **`Exact versioning`.** Each dependency records a specific tag and the commit that tag must resolve to.
 - **`Prebuilt distribution`.** Libraries keep source in Git and publish prebuilt object archives as GitHub Release assets. A committed artifact manifest pins their download URLs and SHA-256 hashes.
 - **`Global caching`.** Fetched and versioned artifacts are shared across projects on the machine.
-- **`One name per package`.** A project reaches each dependency package under one name, the package's own or one its manifest gives it, and may drop a package it has no use for.
+- **`One name per shelf`.** A project reaches each dependency's library under the key its manifest gives it, and each of the library's shelves under one name, the shelf's own or one its manifest gives it; it may drop a shelf it has no use for.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#url-identity-and-the-two-file-manifest) — "URL identity and the two-file manifest" weighs URL identity against a central registry and records what the registry road would have bought.
 
@@ -32,7 +32,7 @@ version-pattern v*.+.++
 
 deps [
     key      version  from
-    core     v1.4.0   release
+    std      v1.4.0   release
     math     v6.2.9   source
     geometry v0.3.0   ../geometry
 ]
@@ -51,7 +51,7 @@ Top-level fields:
 
 Each `deps` row records:
 
-- **key**: a camelCase label for the dependency, which commands name it by and which joins the row to `zane-lock.coda`; source code never writes it, since an import names a library package (§8)
+- **key**: a camelCase name for the dependency, under [`lexical.md`](lexical.md) §3, that does not begin with `_`; an import names the dependency's library by it (§8), commands name the dependency by it, and it joins the row to `zane-lock.coda`
 - **version**: the exact tag requested by the user
 - **from**: where the dependency's code comes from — `release` for the verified prebuilt archive (§5), `source` for local compilation of the verified checkout (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
 
@@ -76,7 +76,7 @@ version-pattern v*.+.++
 
 deps [
     key  version  from
-    core v1.4.0   release
+    std  v1.4.0   release
 ]
 
 test-deps [
@@ -90,7 +90,7 @@ A `test-deps` block takes effect only in a test build of the project whose manif
 
 No key appears in both `deps` and `test-deps`.
 
-The optional top-level **`renames`** block gives a public library package of a direct dependency another name in this project, or drops it (§8):
+The optional top-level **`renames`** block gives a public shelf of a direct dependency another name in this project, or drops it (§8):
 
 ```zane
 deps [
@@ -110,10 +110,10 @@ renames [
 Each `renames` row records:
 
 - **dependency**: the `deps` or `test-deps` key of the dependency that ships the package
-- **package**: the package's own name, which names a public library package of that dependency at its pinned version ([`packages.md`](packages.md) §4.3)
-- **name**: the name this project's packages import the package by, or `_`, which drops the package
+- **package**: the shelf's own name, which names a public shelf of that dependency at its pinned version ([`packages.md`](packages.md) §4.3)
+- **name**: the name this project's packages import the shelf by, after the dependency's key, or `_`, which drops the shelf
 
-A `name` other than `_` is a camelCase identifier under [`lexical.md`](lexical.md) §3. It does not begin with `_`, is not `test`, and differs from the package's own name. No two rows name the same package of the same dependency. Dependency resolution aborts with an error naming the row's dependency and package on a row that breaks one of these rules, that names a key with no `deps` or `test-deps` row, or that names a package its dependency does not ship. It also aborts on a dependency whose every public library package is dropped, since such a dependency gives the project nothing to import.
+A `name` other than `_` is a camelCase identifier under [`lexical.md`](lexical.md) §3. It does not begin with `_`, is not `test`, and differs from the shelf's own name. No two rows name the same shelf of the same dependency. Dependency resolution aborts with an error naming the row's dependency and package on a row that breaks one of these rules, that names a key with no `deps` or `test-deps` row, or that names a shelf its dependency does not ship. It also aborts on a dependency whose every public shelf is dropped, since such a dependency gives the project nothing to import.
 
 A `renames` block applies to the packages of the project whose manifest holds it, in every build that compiles them. A row whose dependency is a `test-deps` key takes effect only where that block does, and only a test build checks it against the packages its dependency ships, since no other build fetches that dependency. A dependency may have several rows, one per package.
 
@@ -141,7 +141,7 @@ Each `resolutions` row records:
 - **url**: the canonical package identity.
 - **commit**: the exact commit that the recorded tag must resolve to.
 
-The repository URL is the canonical identity; the key is only a local label for naming the dependency in commands, joining the two files, and naming the dependency in a `renames` row. Both files are committed. Users update them through CLI commands rather than by manual editing.
+The repository URL is the canonical identity; the key is only a local name, for naming the dependency's library in imports, naming the dependency in commands, joining the two files, and naming the dependency in a `renames` row. Both files are committed. Users update them through CLI commands rather than by manual editing.
 
 The two files **MUST** stay in sync: every `deps` and `test-deps` key in `zane.coda` **MUST** have exactly one matching `resolutions` row in `zane-lock.coda`, and every `resolutions` row **MUST** correspond to such a key. The toolchain validates this when reading the files (build flow step 1) and **MUST** abort with an error on any missing, extra, or mismatched key rather than guessing the user's intent.
 
@@ -185,11 +185,11 @@ geometry/
   zane-artifacts.coda
 ```
 
-Library packages live in `lib/`, program packages in `bin/`, and test packages in `test/` ([`packages.md`](packages.md) §2.1). A release archive holds the objects of the `lib/` packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the package identity; the artifact download URL is only a location.
+A project's library lives in `lib/`, its program packages in `bin/`, and its test packages in `test/` ([`packages.md`](packages.md) §2.1). A release archive holds the objects of the library's packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the package identity; the artifact download URL is only a location.
 
 ### 3.1 Artifact manifest (`zane-artifacts.coda`)
 
-A project with library packages commits `zane-artifacts.coda` at its repository root. Its `artifacts` table describes the prebuilt objects of its library packages, with one row per supported target triple:
+A project with a library commits `zane-artifacts.coda` at its repository root. Its `artifacts` table describes the prebuilt objects of its library packages, with one row per supported target triple:
 
 ```zane
 artifacts [
@@ -207,7 +207,7 @@ The hashes above illustrate the field format, not actual published archives. Eac
 
 The toolchain **MUST** reject malformed rows, non-HTTPS URLs, invalid hashes, and duplicate target triples. It reads this file only from the verified source commit (§4), including for transitive packages. Consumers do not duplicate the artifact hashes in their own lock files: their pinned commits already pin each dependency's artifact manifest.
 
-Each asset is a gzip-compressed tar archive containing a `build/` directory with the original object files of every library package of the project, subpackages and `_`-prefixed packages included, the objects compiled from their C sources among them ([`ffi.md`](ffi.md) §2.6), and their placeholder-prefixed exports (§6.1). It contains no vendored transitive dependency objects; those dependencies are fetched through their own manifests (§9). The archive contains only directories and regular files under the `build/` directory. Extraction **MUST** reject absolute paths, `..` path components, links, and any entry that would escape the artifact's extraction directory.
+Each asset is a gzip-compressed tar archive containing a `build/` directory with the original object files of every library package of the project, subpackages and private shelves included, the objects compiled from their C sources among them ([`ffi.md`](ffi.md) §2.6), and their placeholder-prefixed exports (§6.1). It contains no vendored transitive dependency objects; those dependencies are fetched through their own manifests (§9). The archive contains only directories and regular files under the `build/` directory. Extraction **MUST** reject absolute paths, `..` path components, links, and any entry that would escape the artifact's extraction directory.
 
 ### 3.2 Publishing a release
 
@@ -333,34 +333,34 @@ A fully expanded cache path for the `math` example therefore looks like:
 
 ---
 
-## 8. Importing a Dependency's Packages
+## 8. Importing a Dependency's Shelves
 
-Source code imports a dependency's library package by the name the project's manifest gives it, which is the package's own name unless a `renames` row gives it another (§2.1):
+Source code imports a dependency's shelf by its import path ([`packages.md`](packages.md) §3.1): the key the project's manifest gives the dependency, then `/`, then the name the project reaches the shelf under, which is the shelf's own name unless a `renames` row gives it another (§2.1):
 
 ```zane
-import math;
+import std/math;
 ```
 
-And uses its members through that name:
+And uses its members through the shelf's name:
 
 ```zane
 math$vec(...)
 ```
 
-`import math` is one of several import forms; the form a file writes fixes how that package's members are spelled at the use site ([`packages.md`](packages.md) §3.3). A project's packages reach the **public library packages** ([`packages.md`](packages.md) §4.3) of its direct dependencies and no others. A package that a dependency reaches only through its own dependencies is imported by adding it to `deps`. Source code never writes version-prefixed names or manifest keys.
+The key names the dependency's library in the import and nowhere else; no use site writes it. `import std/math` is one of several import forms; the form a file writes fixes how that shelf's members are spelled at the use site ([`packages.md`](packages.md) §3.3). A project's packages reach the **public shelves** ([`packages.md`](packages.md) §4.3) of its direct dependencies and no others. A shelf that a dependency reaches only through its own dependencies is imported by adding its library to `deps`. Source code never writes version-prefixed names.
 
-A package that a `renames` row renames is imported by the row's name, and only by that name:
+A shelf that a `renames` row renames is imported by the row's name, and only by that name:
 
 ```zane
-import math;          // std's math
-import impostorMath;  // impostor's math
+import std/math;               // std's math
+import impostor/impostorMath;  // impostor's math
 ```
 
-An import of the renamed package's own name reaches only a package of the project, or of another dependency, that the project knows by that name, and is a compile-time error when there is none. No package of the project imports a dropped package, one whose row names `_`. The name a project reaches a package under is the same in every one of its files: a file's `as` alias ([`packages.md`](packages.md) §3.3) is one more spelling of that package, never a route to another package.
+An import that names a renamed shelf by its own name, as `import impostor/math` does, is a compile-time error. No package of the project imports a dropped shelf, one whose row names `_`. The name a project reaches a shelf under is the same in every one of its files: a file's `as` alias ([`packages.md`](packages.md) §3.3) is one more spelling of that shelf, never a route to another shelf.
 
-A rename is a spelling, like an import. It leaves the package's compiled symbols, which carry its own name (§6.1), unchanged. It leaves the dependency's own packages unchanged too, since they import the package under the names their own manifest gives. The toolchain still compiles and links a renamed or dropped package wherever a package that imports it is.
+A rename is a spelling, like an import. It leaves the shelf's compiled symbols, which carry its own name (§6.1), unchanged. It leaves the dependency's own packages unchanged too, since they import the shelf under the names their own manifest gives. The toolchain still compiles and links a renamed or dropped shelf wherever a package that imports it is.
 
-Within one project, the project's own top-level library and program packages and the public library packages of its direct dependencies **MUST** have distinct names, and so **MUST** the public library packages of its `test-deps`. A renamed package counts under its row's name, and a dropped package under none. Each of the project's subpackages ([`packages.md`](packages.md) §2.3) **MUST** also have a package name apart from those of its direct dependencies' public library packages, since the package that holds a subpackage imports both ([`packages.md`](packages.md) §4.3). In a test build, a subpackage that a nested test package tests **MUST** also have a package name apart from those of the `test-deps`' public library packages, since that test package imports both ([`packages.md`](packages.md) §7.3); a library package never imports a package of `test-deps`. Two subpackages may still share a package name, since no package imports both. Dependency resolution aborts with an error naming both packages and the dependencies that provide them otherwise, and a `renames` row for the dependency's package resolves it.
+Within one project, the project's own shelves and program packages and the public shelves of its direct dependencies **MUST** have distinct names, and so **MUST** the public shelves of its `test-deps`. A renamed shelf counts under its row's name, and a dropped shelf under none. Each of the project's subpackages ([`packages.md`](packages.md) §2.3) **MUST** also have a package name apart from those of its direct dependencies' public shelves, since the package that holds a subpackage imports both ([`packages.md`](packages.md) §4.3). In a test build, a subpackage that a nested test package tests **MUST** also have a package name apart from those of the `test-deps`' public shelves, since that test package imports both ([`packages.md`](packages.md) §7.3); a library package never imports a package of `test-deps`. Two subpackages may still share a package name, since no package imports both. Dependency resolution aborts with an error naming both packages and the dependencies that provide them otherwise, and a `renames` row for the dependency's shelf resolves it.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#the-manifest-renames-or-drops-a-dependencys-package) — "The manifest renames or drops a dependency's package".
 
@@ -370,7 +370,7 @@ Within one project, the project's own top-level library and program packages and
 
 When a package is fetched, the toolchain recursively reads its `zane.coda` and installs all transitive dependencies needed by that package version before treating the package as ready to link.
 
-A dependency **MUST** have at least one public library package. Resolution aborts with an error naming any dependency that has none, and, for a project whose `renames` block drops all of a direct dependency's packages, on that dependency (§2.1). A dependency's program and test packages are never compiled, and a fetched package's `test-deps` block contributes nothing to the graph (§2.1).
+A dependency **MUST** have a library with at least one public shelf. Resolution aborts with an error naming any dependency that has none, and, for a project whose `renames` block drops all of a direct dependency's shelves, on that dependency (§2.1). A dependency's program and test packages are never compiled, and a fetched package's `test-deps` block contributes nothing to the graph (§2.1).
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-projects-packages-move-into-lib-bin-and-test) — "A project's packages move into `lib/`, `bin/` and `test/`".
 
@@ -443,7 +443,7 @@ At a high level, dependency resolution proceeds in this order:
 2. validate the package URLs and version tags for path safety (§7)
 3. resolve each recorded tag and verify its commit against the corresponding lock file (§4), for every dependency whose `from` is not a path
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
-5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public library package, a `renames` row that breaks the rules of §2.1, two packages a project reaches under one package name after its renames, a subpackage that shares a package name with a dependency's package, or a package whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
+5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, a `renames` row that breaks the rules of §2.1, two packages a project reaches under one package name after its renames, a subpackage that shares a package name with a dependency's package, or a package whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
 6. for each package, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, use §12.1 instead, and for a path dependency, use §12.2 instead
 7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5)
 8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and package identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; explicit source compilation follows §12.1 instead

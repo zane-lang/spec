@@ -104,11 +104,21 @@ import packageName[Argument, ...]$[memberA, memberB]
 import packageName[Argument, ...]$
 ```
 
+Each form may write `libraryKey/` before `packageName`, which names a dependency's shelf ([`packages.md`](packages.md) §3.1). An import holds at most one `/`, and the forms after `packageName` are unchanged:
+
+```zane
+import libraryKey/packageName
+import libraryKey/packageName$[memberA, memberB]
+import libraryKey/packageName[Argument, ...]$
+```
+
 An import of a parameterized package writes its argument list in every form; each `Argument` is a type or a compile-time integer ([`packages.md`](packages.md) §3.10). The trailing `$` form carries no member list and no `*`. An `as` clause is legal on the whole-package form and on a single-member form, never on the bracket list or the trailing-`$` form.
 
 ```zane
-import math$[sqrt, pow] as m;  // ILLEGAL: a list has no single name to rename
-import math$ as m;             // ILLEGAL: nothing is qualified to rename
+import std/math$[sqrt, pow] as m;  // ILLEGAL: a list has no single name to rename
+import std/math$ as m;             // ILLEGAL: nothing is qualified to rename
+import std;                        // ILLEGAL: a key names a library, not a package
+import std/gui/opengl;             // ILLEGAL: a path names a shelf, never a subpackage
 ```
 
 > **See also:** [`packages.md`](packages.md) §3 for the declarations each form makes available.
@@ -194,7 +204,7 @@ EnumName.property FieldType {
 
 `Int`, `Float`, `I32`, `F32`, `U8`, `Bool`, `String`, `Unit`, `Array[T, n]`, `ArrayRef[T, n]`, `List[T]`, `ListRef[T]`
 
-These are the types the `core` package declares. They are reached through an import like any other package's members ([`packages.md`](packages.md) §3.3), so `import core` writes them `core$Int` and `import core$` writes them unqualified. See [`types.md`](types.md) §2.6 for their semantics.
+These are the types the `core` package declares. They are reached through an import like any other package's members ([`packages.md`](packages.md) §3.3), so `import std/core` writes them `core$Int` and `import std/core$` writes them unqualified, where `std` is the key a project's manifest gives the library that holds `core`. See [`types.md`](types.md) §2.6 for their semantics.
 
 ### 2.2 Named types
 
@@ -1171,4 +1181,6 @@ A plugin or test package may carry `export` lines beside its imports, each namin
 ```zane
 export packageName
 export packageName[TypeArgument, ...]
+export libraryKey/packageName
+export libraryKey/packageName[TypeArgument, ...]
 ```
