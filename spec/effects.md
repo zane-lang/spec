@@ -245,7 +245,7 @@ An abortable marked call carries its `?` or `??` handler on the marked expressio
 
 There is no ambient global I/O capability. Code can reach external state only through capability objects it receives or holds. A capability received as a parameter can be read (§4.1). Writing one takes a `mut` method whose `this` reaches it.
 
-Capabilities enter a program through its **entry points**: `main` ([`packages.md`](packages.md) §6.2) and exported lambdas ([`packages.md`](packages.md) §8.2). A parameter of an entry point is a **capability parameter** when its type is a capability type (§2.2), or a type with exactly one implicit constructor ([`types.md`](types.md) §4.1) whose parameter is a capability type and which declares no abort type. The parameter **resolves to** that capability type. No caller supplies it: the program's start-up code passes the capability type's one instance, through the implicit constructor when the parameter's type has one.
+Capabilities enter a program through its **entry points**: `main` ([`packages.md`](packages.md) §6.2) and exported lambdas ([`packages.md`](packages.md) §8.2). A parameter of an entry point is a **capability parameter** when its type is a capability type (§2.2), or a **wrapper** of one: a type with exactly one constructor ([`types.md`](types.md) §3) whose only parameter is an `&` to a capability type and which declares no abort type. The parameter **resolves to** that capability type. No caller supplies it: the program's start-up code passes the capability type's one instance, and for a wrapper calls that constructor with it and passes the object it makes.
 
 ```zane
 Unit main(console Console, files Filesystem, runtime @runtime$Runtime) {
@@ -254,9 +254,9 @@ Unit main(console Console, files Filesystem, runtime @runtime$Runtime) {
 }
 ```
 
-A capability parameter is a settled owner, local to the entry point's body, and no caller lent it. The body may therefore write the capability it holds (§3), as it may write a symbol it declares. Every other verb gets a capability from an entry point. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§6.2).
+A capability parameter of a capability type names that type's one instance, a settled place that exists for the whole run of the program (§2.2). Its scope outlives every other, as a package constant's does, so an `&` to it may be stored anywhere ([`lifetimes.md`](lifetimes.md) §1.1), into an object an exported lambda returns to C included. A wrapper parameter holds an object the start-up code makes for that call, a settled owner local to the entry point's body, so an exported lambda that keeps a capability in the object it returns takes the capability type and makes the wrapper inside that object. No caller lent either, so the body may write the capability it holds (§3), as it may write a symbol it declares. Every other verb gets a capability from an entry point. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§6.2).
 
-An entry point declares the capability parameters it uses, in any order. Two capability parameters of one entry point that resolve to the same capability type are a compile-time error. So is a parameter whose type has implicit constructors from two capability types, since it resolves to neither.
+An entry point declares the capability parameters it uses, in any order. Two capability parameters of one entry point that resolve to the same capability type are a compile-time error. So is a parameter whose type has constructors from `&`s to two capability types, since it resolves to neither.
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#entry-points-receive-capabilities-as-parameters) — "Entry points receive capabilities as parameters".
 
@@ -284,7 +284,7 @@ The console and the runtime are capabilities the compiler supplies. Their types,
 
 An entry point passes the instances on like any other capability. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§4.4). Either way, a package that prints or configures the runtime shows it in what it receives (§6.1, §6.5). Every package can name the types, which is what lets a verb declare a parameter or field of either.
 
-Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@runtime$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` has one implicit constructor, from `@runtime$Console`, so an entry point receives it directly:
+Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@runtime$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` is a wrapper of `@runtime$Console`, with one constructor, from an `&@runtime$Console`, so an entry point receives it directly:
 
 ```zane
 Unit main(console Console) {
@@ -315,7 +315,7 @@ Writing to the console and changing the runtime's configuration are writes to ca
 
 ### 6.7 The program's filesystem
 
-The program's filesystem is a capability of its own, separate from the console and the runtime (§6.6): code given the runtime cannot reach a file through it, and code given the filesystem cannot print. Its type, `@filesystem$Filesystem`, is a reference type that cannot be constructed, and it lives in its own intrinsic namespace, `@filesystem$`, beside its methods ([`syntax.md`](syntax.md) §2.7). Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and whose one implicit constructor is from `@filesystem$Filesystem`:
+The program's filesystem is a capability of its own, separate from the console and the runtime (§6.6): code given the runtime cannot reach a file through it, and code given the filesystem cannot print. Its type, `@filesystem$Filesystem`, is a reference type that cannot be constructed, and it lives in its own intrinsic namespace, `@filesystem$`, beside its methods ([`syntax.md`](syntax.md) §2.7). Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and which is a wrapper of it, with one constructor, from an `&@filesystem$Filesystem`:
 
 ```zane
 Unit main(fs Filesystem) {
@@ -396,7 +396,7 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Read-only binding | Every parameter other than a `mut` method's `this`; accepts neither an assignment nor a `!` call |
 | Derived reference | A reference derived from a read-only binding stays read-only wherever it goes; a `!` call whose subject reaches one is an error |
 | Outside handle | Written by a `mut` method that reaches it through `this`, or, held in a verb's own storage, only where the verb may write the capability it belongs to |
-| Entry point | `main` or an exported lambda; its capability parameters, each a capability type or a type with one implicit constructor from one, are filled by the program's start-up code, and its body may write what they hold |
+| Entry point | `main` or an exported lambda; its capability parameters, each a capability type, whose one instance outlives every scope, or a wrapper with one constructor from an `&` to one, are filled by the program's start-up code, and its body may write what they hold |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
 | `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |

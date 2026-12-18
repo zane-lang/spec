@@ -485,7 +485,7 @@ Unit main(files fs$Fs) {
 
 A foreign capability stands, in a foreign verb, only as the subject of a foreign method. C receives the global's address, as `C *` when the method is `mut` and as `const C *` otherwise.
 
-The program's start-up code calls the start-up function of each foreign capability that an entry point of the build has a capability parameter resolving to, once, with the global's address, before the first entry point runs. A dynamic library calls them once for each loaded file ([`packages.md`](packages.md) §8.1). The calls run in no specified order (§6). A foreign capability no entry point receives is never set up, and nothing in the program reaches it.
+The program's start-up code calls the start-up function of each foreign capability that an entry point of the build has a capability parameter resolving to, once, with the global's address, before the first entry point runs. A dynamic library calls them once for each loaded file ([`packages.md`](packages.md) §8.1). The calls run in no specified order (§6). The compiler also calls one while it builds, before a `comptime` call reads through its capability (§5.4). A foreign capability no entry point receives is never set up, and nothing in the program reaches it.
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#capabilities-come-from-c) — "Capabilities come from C".
 
@@ -552,6 +552,8 @@ A call marked `comptime` that makes either computation is a compile-time error (
 Evaluating a foreign call at compile time changes nothing the program computes. Its result is the value the C function returns on the build's target, as the C code is compiled for that target (§2.2), and for a `release` dependency as the dependency's object was compiled (§2.6).
 
 A call to a foreign verb that reads capability-backed state is not evaluated at compile time under [`effects.md`](effects.md) §5.3, and neither is anything that depends on its result. Inside a call marked `comptime`, such a call that writes no capability-backed state is evaluated with the marked call, reading the build machine's state, when the compiler has the body of every C function it reaches ([`effects.md`](effects.md) §5.6). Outside a marked expression, a call that writes capability-backed state happens at run time, at the point and in the order the program makes it. Anywhere in a marked expression, such a call is a compile-time error ([`effects.md`](effects.md) §5.6).
+
+Inside a marked call, a foreign capability stands for its global as the build machine's run of the package's C defines it. When the capability has a start-up function, the compiler calls it once per build, with the address of the compiler's own copy of the global, before the first marked call that reads through the capability, so the read sees the global set up as a running program would. The compiler evaluates the start-up function like any C it reaches, so it needs the body of every C function the start-up function reaches, and a marked call that reads through a capability whose start-up function it cannot evaluate is a compile-time error.
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#evaluating-c-as-the-target-runs-it) — "Evaluating C as the target runs it".
 
@@ -713,7 +715,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Writing a handle | A data handle only as the subject of a `mut` foreign method; an outside handle as that subject, or passed to a `mut` method on the capability it belongs to; everywhere else C receives a `const` pointer |
 | Null handle results | Abort with `Unit` when the verb declares it, and stop the program otherwise |
 | Foreign capability | A `#extern{ cType; global; init; }` reference type whose one instance is a global of its package that is not thread-local; received only as an entry point's capability parameter; C receives the global's address |
-| Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other |
+| Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other; the compiler also calls it once per build before a `comptime` call reads through the capability, and a read whose start-up function it cannot evaluate is a compile-time error |
 | Outside and data handles | A handle made by a method on a foreign capability or on an outside handle is an outside handle, part of capability-backed state, and belongs to one capability; any other is a data handle, program state |
 | Effects | A method on an outside handle reaches the handle's state; a method on a foreign capability reaches its own state and the outside handles it is passed; without `mut` a read, with `mut` a write; any other foreign verb: nothing outside the program |
 | Making an outside handle | Only a `mut` method on the capability it belongs to, or on an outside handle that belongs to it, returns one |
