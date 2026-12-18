@@ -219,6 +219,7 @@ An import is a **spelling**, not a linkage. Every imported name resolves to its 
 Every import form works unchanged on an instance's full name (§3.10): `import clap[synth$Synth] as synthclap;` lets a file write `synthclap$Instance`.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-whole-shelf-import-may-hide-members) — "A whole-shelf import may hide members".
 
 ### 3.4 Each imported entity has exactly one spelling
 
