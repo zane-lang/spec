@@ -552,7 +552,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.22 foreign capability / start-up function
 
-- **Meaning:** A **foreign capability** (`#extern`) is a capability type whose one instance is a C global of its package; C receives the global's address. Its optional **start-up function** sets the global up before the first entry point runs, when some entry point receives the capability.
+- **Meaning:** A **foreign capability** (`#extern`) is a capability type whose one instance is a C global of its package; C receives the global's address. Its optional **start-up function** sets the global up before the first entry point runs, when some entry point receives the capability. A start-up function reports no failure, so setup that can fail is recorded in the global and returned by the capability's methods, and nothing releases the global when the program ends.
 - **Why this name:** "Capability" is the effect model's term for an object that reaches outside state, and "foreign" marks what C supplies; `#extern` is C's own word for a global another file defines.
 - **Canonical home:** [`ffi.md`](ffi.md) §5.1
 
