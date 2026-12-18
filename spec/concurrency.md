@@ -381,15 +381,15 @@ Events from one worker are applied in the order that worker published them. Even
 
 A publish is a write of the pool's state, made when the funnel applies the event. The compiler never reorders a publish against the step's other writes or leaves it out, and never evaluates one at compile time under [`effects.md`](effects.md) §5.3. A pool created inside a `comptime` call runs at compile time with that call, like every other call it makes ([`effects.md`](effects.md) §5.6).
 
-The funnel is also the one writer of the capabilities the shared state reaches. A capability that the state got from a writable source may be written by the funnel, as [`effects.md`](effects.md) §6.2 permits, and building the pool **lends** it to the pool. The loan lasts until the scope that owns the pool drains (§6.7). While it lasts, that scope and the blocks inside it **MUST NOT** read, write, or lend the capability: not as the subject of a call, not as an argument, and not through another reference. So one capability is lent to at most one pool at a time, and while a pool runs, its funnel's calls are the only writes to that capability, made one at a time in the order the funnel applies events. Steps write no capability (§6.4), so output that steps produce reaches the console or a file as events the funnel applies.
+The funnel is also the one writer of the capabilities the shared state reaches. A capability that the state got from a writable source may be written by the funnel, as [`effects.md`](effects.md) §6.2 permits, and building the pool **lends** it to the pool. The loan lasts until the scope that owns the pool drains (§6.7). While it lasts, that scope and the blocks inside it **MUST NOT** read, write, or lend the capability: not as the subject of a call, not as an argument, and not through another reference. So one capability is lent to at most one pool at a time, and while a pool runs, its funnel's calls are the only writes to that capability made from the call of the entry point that built the pool, one at a time in the order the funnel applies events. A host may run another call of an exported lambda that receives the same capability at the same time (§4.7); its accesses are serialized against the funnel's by §4.5 and may fall between two events. Steps write no capability (§6.4), so output that steps produce reaches the console or a file as events the funnel applies.
 
 ```zane
 type Hub = #struct {
     room Room;
-    console &Console;
+    console &@runtime$Console;
 }
 
-Hub(room Room, console &Console) => init{room; console;}
+Hub(room Room, console &@runtime$Console) => init{room; console;}
 
 Unit post(this Hub, event Said) mut {
     this.console!print(event.text);
@@ -397,7 +397,7 @@ Unit post(this Hub, event Said) mut {
     return Unit();
 }
 
-Unit main(console Console) {
+Unit main(console @runtime$Console) {
     chat WorkerPool(Session, Hub(Room(), console), Unit(this Hub, event Said) mut {
         return this!post(event);
     });
