@@ -1,12 +1,12 @@
 # Zane Dependency Management
 
-This document specifies how Zane identifies, fetches, versions, caches, and links external packages.
+This document specifies how Zane identifies, fetches, versions, caches, and links a project's dependencies.
 
 ---
 
 ## 1. Overview
 
-Zane treats a project's full source URL as its identity and pins every dependency to an exact tag plus commit hash. A dependency is a whole project: the shelves of its library ([`packages.md`](packages.md) §2.1, §4.3) share its URL, its version, and its pin, and this document calls the fetched project a **package** where no confusion with its shelves can arise.
+Zane treats a project's full source URL as its identity and pins every dependency to an exact tag plus commit hash. A dependency is a whole project: the shelves of its library ([`packages.md`](packages.md) §2.1, §4.3) share its URL, its version, and its pin.
 
 - **`URL identity`.** The repository URL is canonical; local keys are only conveniences.
 - **`Exact versioning`.** Each dependency records a specific tag and the commit that tag must resolve to.
@@ -44,10 +44,10 @@ remaps [
 
 Top-level fields:
 
-- **`zane-version`** (required): a compiler release. In the project being built, it is the compiler that builds the project together with every package it depends on; in a fetched manifest, it is the oldest compiler that builds that package; see [§14 Toolchain Version](#14-toolchain-version).
+- **`zane-version`** (required): a compiler release. In the project being built, it is the compiler that builds the project together with every dependency; in a fetched manifest, it is the oldest compiler that builds that project; see [§14 Toolchain Version](#14-toolchain-version).
 - **`fixed-region`** (optional): how much memory the fixed-size regions of the program's own nested scopes, and of each call a host makes of an exported lambda, may take together ([`memory.md`](memory.md) §3.7), written as a whole number followed by `MiB` or `GiB`, at least `1MiB`. It is `256MiB` when omitted.
 - **`spawned-fixed-region`** (optional): the same bound for each spawned call ([`concurrency.md`](concurrency.md) §3) and each running step of a worker pool ([`concurrency.md`](concurrency.md) §6.4). It is `8MiB` when omitted.
-- **`version-pattern`** (required): the package author's declared ABI-compatibility window for this package's *own* versions. Every package declares one; it is established when the project is created and thereafter fixed, so a package's compatibility rule stays stable across its releases. A manifest that omits `version-pattern` is malformed: the toolchain **MUST** reject it with an error rather than treating the package as unversioned or remappable. It grants no permission by itself, and the toolchain uses it only when a downstream project opts into remapping; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
+- **`version-pattern`** (required): the project author's declared ABI-compatibility window for this project's *own* versions. Every project declares one; it is established when the project is created and thereafter fixed, so a project's compatibility rule stays stable across its releases. A manifest that omits `version-pattern` is malformed: the toolchain **MUST** reject it with an error rather than treating the project as unversioned or remappable. It grants no permission by itself, and the toolchain uses it only when a downstream project opts into remapping; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
 
 Each `deps` row records:
 
@@ -55,7 +55,7 @@ Each `deps` row records:
 - **version**: the exact tag requested by the user
 - **from**: where the dependency's code comes from — `release` for the verified prebuilt archive (§5), `source` for local compilation of the verified checkout (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
 
-The `from` column takes effect only in the manifest of the project being built. In a transitively fetched manifest it is ignored, and every dependency of that package is fetched as `release`.
+The `from` column takes effect only in the manifest of the project being built. In a transitively fetched manifest it is ignored, and every dependency of that project is fetched as `release`.
 
 Neither region field has a language-defined maximum. The toolchain checks that its byte count is representable for the target; whether the range can be reserved depends on the system's per-process address-space limits ([`memory.md`](memory.md) §3.7).
 
@@ -68,7 +68,7 @@ fixed-region 1GiB
 spawned-fixed-region 16MiB
 ```
 
-The optional top-level **`test-deps`** block lists the dependencies whose packages only the project's test packages import ([`packages.md`](packages.md) §7.3). It has the same columns as `deps`, and its rows follow the same rules:
+The optional top-level **`test-deps`** block lists the dependencies whose shelves only the project's test packages import ([`packages.md`](packages.md) §7.3). It has the same columns as `deps`, and its rows follow the same rules:
 
 ```zane
 zane-version v0.14
@@ -90,7 +90,7 @@ A `test-deps` block takes effect only in a test build of the project whose manif
 
 No key appears in both `deps` and `test-deps`.
 
-The optional top-level **`remaps`** block is a bare list of the canonical package **URLs** the consumer opts into compatibility-based symbol remapping (a single-column coda array, so it has no header row). It lists URLs rather than keys because a key is only a local nickname scoped to one project, whereas remapping may target a package that appears **only transitively** and therefore has no key in this project's `deps`; the URL is the canonical, globally unambiguous identity, so any package in the resolved graph can be named whether or not it is a direct dependency. Listing a URL requires no version pin, since the versions come from the resolved graph. A package whose URL is absent from `remaps` is never remapped and its versions coexist side by side (the default). A URL listed in `remaps` that matches no package in the resolved dependency graph is a likely stale entry or typo; the toolchain emits an informational warning during dependency resolution (not an error) so the manifest can be kept clean. `remaps` is the **only** place the remap decision is made; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
+The optional top-level **`remaps`** block is a bare list of the canonical **URLs** of the dependencies the consumer opts into compatibility-based symbol remapping (a single-column coda array, so it has no header row). It lists URLs rather than keys because a key is only a local nickname scoped to one project, whereas remapping may target a dependency that appears **only transitively** and therefore has no key in this project's `deps`; the URL is the canonical, globally unambiguous identity, so any project in the resolved graph can be named whether or not it is a direct dependency. Listing a URL requires no version pin, since the versions come from the resolved graph. A dependency whose URL is absent from `remaps` is never remapped and its versions coexist side by side (the default). A URL listed in `remaps` that matches no project in the resolved dependency graph is a likely stale entry or typo; the toolchain emits an informational warning during dependency resolution (not an error) so the manifest can be kept clean. `remaps` is the **only** place the remap decision is made; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
 
 ### 2.2 Lock file (`zane-lock.coda`)
 
@@ -111,7 +111,7 @@ The **`zane-commit`** field records the exact commit that the `zane-version` too
 Each `resolutions` row records:
 
 - **key**: matches a `deps` or `test-deps` key in `zane.coda`.
-- **url**: the canonical package identity.
+- **url**: the dependency's canonical identity.
 - **commit**: the exact commit that the recorded tag must resolve to.
 
 The repository URL is the canonical identity; the key is only a local name, for naming the dependency's library in imports, naming the dependency in commands, and joining the two files. Both files are committed. Users update them through CLI commands rather than by manual editing.
@@ -120,11 +120,11 @@ The two files **MUST** stay in sync: every `deps` and `test-deps` key in `zane.c
 
 A dependency's `from` value leaves its pinned tag and its `resolutions` row unchanged. A `source` or path dependency keeps both, so setting `from` back to `release` returns to the pinned version.
 
-This pair records a project's **direct** dependencies only; it is not a flattened lock of the whole graph. Transitive dependencies never appear in a project's own `zane-lock.coda` (which is exactly why the [`remaps` block names URLs rather than keys](#21-manifest-zanecoda) — a transitive-only package has no row here to key off). Reproducibility of the *entire* graph still holds, because every dependency commits its **own** `zane.coda` / `zane-lock.coda`, each pinning its own direct dependencies to exact commits, and the resolver walks those committed files recursively (build flow step 5). Since every edge is pinned to an immutable commit, the transitive closure of these per-package lock files reproduces the full graph exactly, with no need to flatten transitive entries into the top-level file. The strict sync rule above therefore governs each package's two files in isolation, at every level of the graph.
+This pair records a project's **direct** dependencies only; it is not a flattened lock of the whole graph. Transitive dependencies never appear in a project's own `zane-lock.coda` (which is exactly why the [`remaps` block names URLs rather than keys](#21-manifest-zanecoda) — a transitive-only dependency has no row here to key off). Reproducibility of the *entire* graph still holds, because every dependency commits its **own** `zane.coda` / `zane-lock.coda`, each pinning its own direct dependencies to exact commits, and the resolver walks those committed files recursively (build flow step 5). Since every edge is pinned to an immutable commit, the transitive closure of these per-project lock files reproduces the full graph exactly, with no need to flatten transitive entries into the top-level file. The strict sync rule above therefore governs each project's two files in isolation, at every level of the graph.
 
 ### 2.3 Files are recorded and updated by commands
 
-`zane add` resolves the requested tag to its current commit hash, writes the key and tag into the `deps` block of `zane.coda`, and writes the key, url, and commit into `zane-lock.coda`. The user does not type the commit hash manually in the normal workflow. `zane add` records `release` in the `from` column unless asked for `source` (§12.1), and writes the row into `test-deps` instead of `deps` when asked with `--test`. A command that records a release (`zane add`, `zane update`, `zane dev off`) records one only when every package the graph links as a release has a `zane-artifacts.coda` in its checkout (§3.1) that it can read, since no build could link a release that publishes no archive; otherwise it writes nothing, and for the project's own dependency it names `source` as the way to depend on it. The presence of `zane-artifacts.coda` shows only that the release declares archives: a manifest that lists none for the host target is recorded with a warning, and a build checks its target's row and archive when it fetches them (§3.1). Asked for `source` for a library the project already depends on, at the same URL, `zane add` sets that dependency's `from` to `source` and keeps its pinned tag. `zane dev key path` sets a dependency's `from` to a local path (§12.2), and `zane dev off key` sets it back to `release`. Remap opt-in is recorded separately in the `remaps` block.
+`zane add` resolves the requested tag to its current commit hash, writes the key and tag into the `deps` block of `zane.coda`, and writes the key, url, and commit into `zane-lock.coda`. The user does not type the commit hash manually in the normal workflow. `zane add` records `release` in the `from` column unless asked for `source` (§12.1), and writes the row into `test-deps` instead of `deps` when asked with `--test`. A command that records a release (`zane add`, `zane update`, `zane dev off`) records one only when every project the graph links as a release has a `zane-artifacts.coda` in its checkout (§3.1) that it can read, since no build could link a release that publishes no archive; otherwise it writes nothing, and for the project's own dependency it names `source` as the way to depend on it. The presence of `zane-artifacts.coda` shows only that the release declares archives: a manifest that lists none for the host target is recorded with a warning, and a build checks its target's row and archive when it fetches them (§3.1). Asked for `source` for a library the project already depends on, at the same URL, `zane add` sets that dependency's `from` to `source` and keeps its pinned tag. `zane dev key path` sets a dependency's `from` to a local path (§12.2), and `zane dev off key` sets it back to `release`. Remap opt-in is recorded separately in the `remaps` block.
 
 `zane update key version` replaces the recorded tag in `zane.coda` and the recorded commit in `zane-lock.coda` for that key, keeping the two files in sync. A whole-project update re-resolves each dependency and refreshes both files.
 
@@ -158,7 +158,7 @@ geometry/
   zane-artifacts.coda
 ```
 
-A project's library lives in `lib/`, its program packages in `bin/`, and its test packages in `test/` ([`packages.md`](packages.md) §2.1). A release archive holds the objects of the library's packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the package identity; the artifact download URL is only a location.
+A project's library lives in `lib/`, its program packages in `bin/`, and its test packages in `test/` ([`packages.md`](packages.md) §2.1). A release archive holds the objects of the library's packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the project's identity; the artifact download URL is only a location.
 
 ### 3.1 Artifact manifest (`zane-artifacts.coda`)
 
@@ -175,20 +175,20 @@ artifacts [
 The hashes above illustrate the field format, not actual published archives. Each row records:
 
 - **`target`**: the exact target triple used to select the artifact.
-- **`url`**: an absolute HTTPS download URL chosen by the package author. GitHub Releases is the initial publishing host. The fetcher accepts an ordinary HTTPS file URL and does not infer a host, asset name, or release from the source repository URL.
+- **`url`**: an absolute HTTPS download URL chosen by the project's author. GitHub Releases is the initial publishing host. The fetcher accepts an ordinary HTTPS file URL and does not infer a host, asset name, or release from the source repository URL.
 - **`sha256`**: exactly 64 lowercase hexadecimal digits containing the SHA-256 digest of the complete compressed archive bytes.
 
-The toolchain **MUST** reject malformed rows, non-HTTPS URLs, invalid hashes, and duplicate target triples. It reads this file only from the verified source commit (§4), including for transitive packages. Consumers do not duplicate the artifact hashes in their own lock files: their pinned commits already pin each dependency's artifact manifest.
+The toolchain **MUST** reject malformed rows, non-HTTPS URLs, invalid hashes, and duplicate target triples. It reads this file only from the verified source commit (§4), including for transitive dependencies. Consumers do not duplicate the artifact hashes in their own lock files: their pinned commits already pin each dependency's artifact manifest.
 
 Each asset is a gzip-compressed tar archive containing a `build/` directory with the original object files of every library package of the project, subpackages and private shelves included, the objects compiled from their C sources among them ([`ffi.md`](ffi.md) §2.6), and their placeholder-prefixed exports (§6.1). It contains no vendored transitive dependency objects; those dependencies are fetched through their own manifests (§9). The archive contains only directories and regular files under the `build/` directory. Extraction **MUST** reject absolute paths, `..` path components, links, and any entry that would escape the artifact's extraction directory.
 
 ### 3.2 Publishing a release
 
-The author builds the objects for each supported target from the release's source and dependency pins, with the compiler the package's `zane-version` names (§14), packages them, and computes each archive's SHA-256. The author then commits the URLs and hashes in `zane-artifacts.coda`, tags that commit, and uploads the exact archives at the recorded GitHub Release URLs. The release is usable only after its assets are available. Archives contain the objects, not the artifact manifest, so recording their hashes creates no circular hash dependency.
+The author builds the objects for each supported target from the release's source and dependency pins, with the compiler the project's `zane-version` names (§14), packages them, and computes each archive's SHA-256. The author then commits the URLs and hashes in `zane-artifacts.coda`, tags that commit, and uploads the exact archives at the recorded GitHub Release URLs. The release is usable only after its assets are available. Archives contain the objects, not the artifact manifest, so recording their hashes creates no circular hash dependency.
 
-A release **MUST NOT** be published while any `deps` row of the package's manifest has a path `from` (§12.2), because no other machine can fetch the code such a row names. A `test-deps` row may keep a path `from`, since no consumer reads it.
+A release **MUST NOT** be published while any `deps` row of the project's manifest has a path `from` (§12.2), because no other machine can fetch the code such a row names. A `test-deps` row may keep a path `from`, since no consumer reads it.
 
-Changing an archive requires publishing a new package version with a new committed hash. Replacing an asset at an existing URL with different bytes does not update consumers' pins; verification fails (§5).
+Changing an archive requires publishing a new release with a new committed hash. Replacing an asset at an existing URL with different bytes does not update consumers' pins; verification fails (§5).
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#release-assets-with-committed-hashes) — "Release assets with committed hashes".
 
@@ -225,7 +225,7 @@ Hash verification fixes which bytes the author published. It does not prove that
 
 ### 6.1 Placeholder-prefix rewriting
 
-A project's library packages are compiled with their exported symbols prefixed by the placeholder marker `!`. During `zane add`, the toolchain rewrites those symbols — replacing the `!` prefix with the resolved version tag, a `%` separator, the package's identity hash, and a second `%` — and places the rewritten binaries into `build/`.
+A project's library packages are compiled with their exported symbols prefixed by the placeholder marker `!`. During `zane add`, the toolchain rewrites those symbols — replacing the `!` prefix with the resolved version tag, a `%` separator, the project's identity hash, and a second `%` — and places the rewritten binaries into `build/`.
 
 Conceptually:
 
@@ -233,13 +233,13 @@ Conceptually:
 !math$vec  →  v1.0.1%3f9a1c02b7e4d6a8%math$vec
 ```
 
-The **identity hash** is the first 16 hexadecimal digits, in lowercase, of the SHA-256 digest of the UTF-8 encoding of the package's normalized URL — the host-and-path string that also names its cache directory (§7). It is computed from the URL alone, so it is the same for every version of one package and for the HTTPS and SSH spellings of one repository, and it differs between packages at different URLs. The version tag and the identity hash together make a symbol name unique to one version of one package.
+The **identity hash** is the first 16 hexadecimal digits, in lowercase, of the SHA-256 digest of the UTF-8 encoding of the project's normalized URL — the host-and-path string that also names its cache directory (§7). It is computed from the URL alone, so it is the same for every version of one project and for the HTTPS and SSH spellings of one repository, and it differs between projects at different URLs. The version tag and the identity hash together make a symbol name unique to one version of one project.
 
-The name after the second `%` is the library package's **path** within its project's `lib/` directory, its directory names joined by `.`: `math` for `lib/math/`, `gui.opengl` for `lib/gui/opengl/` ([`packages.md`](packages.md) §2.2). It is baked into the symbol when the project's author compiled it, never the consumer's manifest key, which is a local label (§2.1). Two projects that nickname one library differently therefore link the same symbol, which is what lets the cache share one rewritten artifact between them (§7). The name keeps symbols readable; the identity hash distinguishes two packages that share a package name.
+The name after the second `%` is the library package's **path** within its project's `lib/` directory, its directory names joined by `.`: `math` for `lib/math/`, `gui.opengl` for `lib/gui/opengl/` ([`packages.md`](packages.md) §2.2). It is baked into the symbol when the project's author compiled it, never the consumer's manifest key, which is a local label (§2.1). Two projects that nickname one library differently therefore link the same symbol, which is what lets the cache share one rewritten artifact between them (§7). The name keeps symbols readable; the identity hash distinguishes library packages of two projects that share a package name.
 
 The first `%` delimits the version, because `%` is reserved as the symbol separator and is forbidden in version tags by path-safety validation (§7). The identity hash contains only hexadecimal digits, so the second `%` always follows the first after exactly 16 characters. (`%` is deliberately not `@`, which ELF reserves for symbol versioning and which Mach-O/PE toolchains may reject.)
 
-Distinct packages in one resolved dependency graph **MUST** have distinct identity hashes. The toolchain checks this during dependency resolution and **MUST** abort with an error naming both URLs if two different normalized URLs produce the same identity hash.
+Distinct projects in one resolved dependency graph **MUST** have distinct identity hashes. The toolchain checks this during dependency resolution and **MUST** abort with an error naming both URLs if two different normalized URLs produce the same identity hash.
 
 An instance of a parameterized package ([`packages.md`](packages.md) §2.6) has no objects in a release archive, because its arguments are known only to the build that names it. The build compiles it from the package's source, and its symbols take the parameterized package's rewritten prefix and path, followed by the instance's argument list. The list spells each type argument by its full symbol prefix and path, version tag and identity hash included, followed by its name and, for an applied type such as `List[Int]`, its own arguments spelled the same way, and each number argument by its decimal value, so two argument types of one name from different packages never collide, and every build that names one instance names the same symbols. Each object file that needs an instance carries its code as a mergeable copy, and the linker keeps one.
 
@@ -247,7 +247,7 @@ The `!` prefix is reserved for this toolchain placeholder role and is not a vali
 
 ### 6.2 Why rewrite symbols
 
-Rewritten symbol names allow multiple versions of the same package, and different packages that share a package name, to coexist in one program without collisions.
+Rewritten symbol names allow multiple versions of the same library, and library packages of different projects that share a package name, to coexist in one program without collisions.
 
 ### 6.3 Transitive dependencies keep their resolved versions
 
@@ -255,16 +255,16 @@ When a library already depends on another versioned library, the referenced tran
 
 ### 6.4 Optional compatibility-based remapping
 
-When a consumer opts in, version-prefixed symbols may additionally be remapped at link time to collapse interchangeable versions of a package onto a single copy. This is layered on the same rewrite step; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
+When a consumer opts in, version-prefixed symbols may additionally be remapped at link time to collapse interchangeable versions of a library onto a single copy. This is layered on the same rewrite step; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#shipping-compiled-objects-and-rewriting-their-symbols) — "Shipping compiled objects, and rewriting their symbols" explains why versioning lives in the linker's namespace, and the separator saga that landed on `%` over `@` and `__`.
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#two-packages-called-math) — "Two packages called `math`" explains why the symbol carries a hash of the URL rather than the URL, the manifest key, or a globally unique name.
 
 ---
 
-## 7. Global Package Cache
+## 7. Global Dependency Cache
 
-Fetched packages are stored in a global cache shared across projects:
+Fetched dependencies are stored in a global cache shared across projects:
 
 ```zane
 ~/.zane/packages/<mangled_url>/<mangled_version>/
@@ -285,9 +285,9 @@ Each `/` in the resulting URL then produces a new subdirectory level, so both `h
 
 The `src/` subdirectory holds the repository checked out at the verified commit, including its `lib/` source tree and artifact manifest. `artifacts/<target>/` holds the verified archive and its extracted original objects under the `build/` directory. `build/<target>/` holds the rewritten objects produced during `zane add`. Target triples used as cache directory names **MUST** be single path-safe components.
 
-A ready prebuilt cache entry records the verified source commit, target triple, archive hash, and toolchain tag and verified commit used for rewriting. Reuse requires all recorded values to match the current request; a different target, changed commit, changed hash, or different rewriting toolchain pin invalidates reuse. Source-built objects are kept separately (§12.1). Re-adding a matching package in another project reuses the ready entry without downloading and rewriting it again. The repository URL, not the asset host, determines the package's cache and symbol identity.
+A ready prebuilt cache entry records the verified source commit, target triple, archive hash, and toolchain tag and verified commit used for rewriting. Reuse requires all recorded values to match the current request; a different target, changed commit, changed hash, or different rewriting toolchain pin invalidates reuse. Source-built objects are kept separately (§12.1). Adding the same dependency at the same version and target to another project reuses the ready entry without downloading and rewriting it again. The repository URL, not the asset host, determines the dependency's cache and symbol identity.
 
-The path-safety rules above apply to package identity and cache components, not to artifact URLs. Artifact URLs are validated as HTTPS URLs (§3.1) and are never used directly as filesystem paths.
+The path-safety rules above apply to the URL identity and cache components, not to artifact URLs. Artifact URLs are validated as HTTPS URLs (§3.1) and are never used directly as filesystem paths.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#one-cache-many-spellings-of-one-url) — "One cache, many spellings of one URL" explains why one URL identity is mirrored into a browsable path, why the HTTPS and SSH spellings normalize together, and why unsafe characters are rejected rather than escaped.
 
@@ -341,9 +341,9 @@ Within one project, the project's own shelves and program packages **MUST** have
 
 ## 9. Transitive Dependencies
 
-When a package is fetched, the toolchain recursively reads its `zane.coda` and installs all transitive dependencies needed by that package version before treating the package as ready to link.
+When a dependency is fetched, the toolchain recursively reads its `zane.coda` and installs all transitive dependencies needed by that version before treating the dependency as ready to link.
 
-A dependency **MUST** have a library with at least one public shelf. Resolution aborts with an error naming any dependency that has none, A dependency's program and test packages are never compiled, and a fetched package's `test-deps` block contributes nothing to the graph (§2.1).
+A dependency **MUST** have a library with at least one public shelf. Resolution aborts with an error naming any dependency that has none. A dependency's program and test packages are never compiled, and a fetched project's `test-deps` block contributes nothing to the graph (§2.1).
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-projects-packages-move-into-lib-bin-and-test) — "A project's packages move into `lib/`, `bin/` and `test/`".
 
@@ -369,7 +369,7 @@ The acyclicity requirement applies only to the package-level dependency graph, n
 
 ## 11. Multiple-Version Coexistence
 
-Two packages may depend on different versions of the same upstream library. Because symbol names carry the version tag and identity hash from fetch time (§6.1), both versions may coexist in one final link as long as all references are internally consistent. The same holds for two different upstream libraries that share a package name: their identity hashes differ, so their symbols do too.
+Two dependencies may each depend on a different version of the same upstream library. Because symbol names carry the version tag and identity hash from fetch time (§6.1), both versions may coexist in one final link as long as all references are internally consistent. The same holds for two different upstream libraries that each publish a shelf of one name: their identity hashes differ, so their symbols do too.
 
 This side-by-side coexistence is the default. A consumer may opt into collapsing interchangeable versions onto a single copy via compatibility-based remapping; see [§15 Compatibility Patterns and Remapping](#15-compatibility-patterns-and-remapping).
 
@@ -377,7 +377,7 @@ This side-by-side coexistence is the default. A consumer may opt into collapsing
 
 ## 12. Platform Artifacts
 
-Packages publish a release archive for each supported target triple and record it in `zane-artifacts.coda` (§3.1). A dependency is usable through the normal prebuilt path only if the verified manifest lists the requested target and its archive is available and passes verification (§5).
+Libraries publish a release archive for each supported target triple and record it in `zane-artifacts.coda` (§3.1). A dependency is usable through the normal prebuilt path only if the verified manifest lists the requested target and its archive is available and passes verification (§5).
 
 ### 12.1 Source compilation is explicit opt-in
 
@@ -387,7 +387,7 @@ The normal workflow consumes the verified release artifact from the `artifacts/<
 zane add math https://github.com/zane-lang/math v1.0.1 --from-source
 ```
 
-The choice is part of the committed manifest, so every build of the project compiles that dependency from source. A `source` dependency skips artifact-manifest lookup and release downloads for the selected package. It can therefore build a target with no published artifact. Its transitive dependencies still follow their normal pinned fetch rules. Locally compiled objects undergo the same symbol rewriting (§6), but their results are cached separately, with the source commit and compilation toolchain tag and verified commit recorded. An object compiled for the program it links into reads every place that program's spawned calls never write back into ([`concurrency.md`](concurrency.md) §4.4) without a snapshot; it is kept under `build-from-source/<target>.<places>/`, `<places>` naming the hash of the file of those places the compiler writes, and is reused only by a program whose places hash to the same value. An object compiled for any program, as when remapping (§15) moves what it names after it is built, is kept under the `build-from-source/<target>/` directory. A source-build request **MUST NOT** be satisfied by a downloaded prebuilt cache entry. This is an explicit trust/debugging escape hatch, not the default package-distribution model.
+The choice is part of the committed manifest, so every build of the project compiles that dependency from source. A `source` dependency skips artifact-manifest lookup and release downloads for that dependency. It can therefore build a target with no published artifact. Its transitive dependencies still follow their normal pinned fetch rules. Locally compiled objects undergo the same symbol rewriting (§6), but their results are cached separately, with the source commit and compilation toolchain tag and verified commit recorded. An object compiled for the program it links into reads every place that program's spawned calls never write back into ([`concurrency.md`](concurrency.md) §4.4) without a snapshot; it is kept under `build-from-source/<target>.<places>/`, `<places>` naming the hash of the file of those places the compiler writes, and is reused only by a program whose places hash to the same value. An object compiled for any program, as when remapping (§15) moves what it names after it is built, is kept under the `build-from-source/<target>/` directory. A source-build request **MUST NOT** be satisfied by a downloaded prebuilt cache entry. This is an explicit trust/debugging escape hatch, not the default distribution model.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#where-a-dependencys-code-comes-from) — "Where a dependency's code comes from".
 
@@ -400,9 +400,9 @@ zane dev geometry ../geometry
 ```
 
 - The compiled objects undergo the symbol rewriting of §6.1 with the dependency's pinned version tag and the identity hash of its locked URL, so they link exactly where the pinned release would.
-- Path builds never enter the global package cache (§7).
+- Path builds never enter the global dependency cache (§7).
 - A path that does not exist, or holds no `zane.coda`, fails the build with an error naming the key and the path.
-- A package whose manifest has a path `from` in a `deps` row cannot be released (§3.2).
+- A project whose manifest has a path `from` in a `deps` row cannot be released (§3.2).
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#where-a-dependencys-code-comes-from) — "Where a dependency's code comes from".
 
@@ -413,14 +413,14 @@ zane dev geometry ../geometry
 At a high level, dependency resolution proceeds in this order:
 
 1. read local `zane.coda` and `zane-lock.coda`, and abort if their keys are out of sync (§2.2)
-2. validate the package URLs and version tags for path safety (§7)
+2. validate the dependency URLs and version tags for path safety (§7)
 3. resolve each recorded tag and verify its commit against the corresponding lock file (§4), for every dependency whose `from` is not a path
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
-5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a package whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
-6. for each package, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, use §12.1 instead, and for a path dependency, use §12.2 instead
+5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
+6. for each dependency, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, use §12.1 instead, and for a path dependency, use §12.2 instead
 7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5)
-8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and package identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; explicit source compilation follows §12.1 instead
-9. for any package listed in the top-level `remaps` block, group the required versions by declared `version-pattern`, collapse interchangeable versions onto the chosen version, and remap displaced references; keep non-interchangeable versions side by side, warning on divergent patterns (see [§15](#15-compatibility-patterns-and-remapping))
+8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; explicit source compilation follows §12.1 instead
+9. for any dependency listed in the top-level `remaps` block, group the required versions by declared `version-pattern`, collapse interchangeable versions onto the chosen version, and remap displaced references; keep non-interchangeable versions side by side, warning on divergent patterns (see [§15](#15-compatibility-patterns-and-remapping))
 10. link the program package being built, with the project's library packages it reaches compiled locally, against the selected target's cached objects, using the separate source-built entry for a `source` dependency and the path build for a path dependency
 
 A test build ([`packages.md`](packages.md) §7.2) runs the same steps with the `test-deps` rows counted among the project's direct dependencies, and links the test package as the program.
@@ -431,12 +431,12 @@ A test build ([`packages.md`](packages.md) §7.2) runs the same steps with the `
 
 The `zane-version` field in `zane.coda` names a compiler release by its tag, `vMAJOR.MINOR`. It records the oldest compiler that builds the project's code. The `zane-commit` field of `zane-lock.coda` records the commit that tag must resolve to (§2.2).
 
-- **One compiler builds the whole graph.** The compiler the project's own `zane-version` names compiles the project, and every `source` and path dependency (§12), and it rewrites, remaps, and links every object of the build. A consumer is compiled against its dependencies' source and emits the generic instances it needs from their bodies, so that compiler also reads every package of the graph. A `release` dependency's objects are the exception: they were compiled by that package's own `zane-version` (§3.2).
+- **One compiler builds the whole graph.** The compiler the project's own `zane-version` names compiles the project, and every `source` and path dependency (§12), and it rewrites, remaps, and links every object of the build. A consumer is compiled against its dependencies' source and emits the generic instances it needs from their bodies, so that compiler also reads the source of every library in the graph. A `release` dependency's objects are the exception: they were compiled by that dependency's own `zane-version` (§3.2).
 - **A major keeps compatibility.** A compiler builds any code that an earlier compiler of the same major builds, with the same meaning, and links the objects such a compiler wrote. Compilers of different majors make no promise about each other. Major `0` is exempt: a release of major `0` carries no compatibility guarantee toward the releases before it.
-- **A dependency's `zane-version` is a floor.** In the manifest of the project being built, `zane-version` names the compiler, for its programs, its library packages, and its tests alike. In a fetched manifest, it names the oldest compiler that builds that package. Dependency resolution **MUST** reject a graph that holds a package whose `zane-version` is of a major other than the project's, or newer than the project's, and the error names each such package and the compiler it needs.
+- **A dependency's `zane-version` is a floor.** In the manifest of the project being built, `zane-version` names the compiler, for its programs, its library packages, and its tests alike. In a fetched manifest, it names the oldest compiler that builds that project. Dependency resolution **MUST** reject a graph that holds a dependency whose `zane-version` is of a major other than the project's, or newer than the project's, and the error names each such dependency and the compiler it needs.
 - The tag covers the compiler alone. The compiler supplies the grammar and the intrinsics — none of which name a declaration in any package ([`syntax.md`](syntax.md) §2.7, [`control-flow.md`](control-flow.md) §4.1) — so pinning it fixes the language without fixing any library.
-- **No library is coupled to the toolchain tag, `core` included.** `core` and every other library are ordinary packages, each fetched, versioned, pinned, and remapped like any other dependency, with its own `deps` row in `zane.coda` and entry in `zane-lock.coda`.
-- Nothing has to preserve backward compatibility across package versions. A package that changes incompatibly does not force its consumers forward: versions coexist side by side under version-prefixed symbols (§6, §11), and a project that wants two of them collapsed opts in through `remaps` (§15). That holds for the fundamental types exactly as it holds for anything else — a program may reach two versions of `Int`, and remapping collapses them when their compatibility windows mark the collapse as safe.
+- **No library is coupled to the toolchain tag, `core`'s included.** The library that holds `core` and every other library are ordinary dependencies, each fetched, versioned, pinned, and remapped like any other dependency, with its own `deps` row in `zane.coda` and entry in `zane-lock.coda`.
+- Nothing has to preserve backward compatibility across a library's releases. A library that changes incompatibly does not force its consumers forward: versions coexist side by side under version-prefixed symbols (§6, §11), and a project that wants two of them collapsed opts in through `remaps` (§15). That holds for the fundamental types exactly as it holds for anything else — a program may reach two versions of `Int`, and remapping collapses them when their compatibility windows mark the collapse as safe.
 - `zane-commit` is subject to the same tag/commit verification as every `resolutions` row (§4): a moved toolchain tag is detected, not silently trusted.
 - The `zane` command that reads the manifest is not part of the toolchain the tag pins. It installs the compiler the tag names and runs it, so one installed `zane` command builds projects pinned to any toolchain tag of major `1` or later. Major `0` is exempt: a `zane` command drives only the major-`0` releases that take the command-line interface it was written against, and a project pinned to an earlier one moves its pin to a release the command drives by naming that release's tag to `zane toolchain update` (§2.3).
 
@@ -451,20 +451,20 @@ The `zane-version` field in `zane.coda` names a compiler release by its tag, `vM
 
 ## 15. Compatibility Patterns and Remapping
 
-By default, when two parts of the dependency graph require different versions of the same package, both versions are linked side by side using version-prefixed symbols (§6, §11). Compatibility-based remapping is an **opt-in** optimization that collapses such versions onto a single copy when doing so is declared safe, eliminating the duplicate.
+By default, when two parts of the dependency graph require different versions of the same library, both versions are linked side by side using version-prefixed symbols (§6, §11). Compatibility-based remapping is an **opt-in** optimization that collapses such versions onto a single copy when doing so is declared safe, eliminating the duplicate.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#opt-in-remapping) — "Opt-in remapping" develops the author/consumer split, why `remaps` names URLs rather than keys, and the unchecked-ABI cost the whole design is built to contain.
 
 ### 15.1 Roles: author declares, consumer decides
 
-- **Author (`version-pattern`).** A package author publishes a `version-pattern` in the package's own `zane.coda`. It grants no permission by itself: it declares the range of the package's own versions that are interchangeable at the ABI level. It never forces remapping on or off.
-- **Consumer (`remaps`).** The top-level project decides which packages to remap via a `remaps` block listing canonical package URLs. This is the **only** place the remap decision is made. A listed URL may name a direct dependency or a package that appears only transitively — the URL is the canonical identity, so any package in the resolved graph can be named unambiguously even when it has no local key — and listing it needs no version pin, so opting in a transitive package adds no version-management burden. `remaps` blocks in transitively-fetched libraries' manifests are ignored; an intermediate library cannot force a package it depends on to be remapped or kept separate. There is no wildcard or global opt-in: each remapped package is named explicitly in the top-level manifest.
+- **Author (`version-pattern`).** A library's author publishes a `version-pattern` in the project's own `zane.coda`. It grants no permission by itself: it declares the range of the project's own versions that are interchangeable at the ABI level. It never forces remapping on or off.
+- **Consumer (`remaps`).** The top-level project decides which dependencies to remap via a `remaps` block listing their canonical URLs. This is the **only** place the remap decision is made. A listed URL may name a direct dependency or one that appears only transitively — the URL is the canonical identity, so any project in the resolved graph can be named unambiguously even when it has no local key — and listing it needs no version pin, so opting in a transitive dependency adds no version-management burden. `remaps` blocks in transitively-fetched libraries' manifests are ignored; an intermediate library cannot force a dependency of its own to be remapped or kept separate. There is no wildcard or global opt-in: each remapped dependency is named explicitly in the top-level manifest.
 
-Remapping of a package occurs only when the consumer enables it **and** the published patterns make it ABI-safe. Otherwise the versions coexist unchanged.
+Remapping of a library occurs only when the consumer enables it **and** the published patterns make it ABI-safe. Otherwise the versions coexist unchanged.
 
 ### 15.2 Pattern syntax
 
-A `version-pattern` mirrors the shape of the package's version tags, replacing each **numeric** component with a marker:
+A `version-pattern` mirrors the shape of the project's version tags, replacing each **numeric** component with a marker:
 
 - `*` — **fixed boundary.** This component must match exactly for two versions to be interchangeable. It carries no priority and does not participate in selection. (Typically the major component.)
 - `+` / `-` — **directional and priority-bearing.** `+` means the component is upward-substitutable (a higher value is a valid replacement); `-` means downward-substitutable. The marker is repeated to encode priority.
@@ -486,7 +486,7 @@ Example: `v*.+.++` reads as "same major; among interchangeable versions prefer t
 
 ### 15.3 Selection ("best of both")
 
-With remapping enabled for a package, the toolchain considers the set of versions required across the graph and groups them by their declared `version-pattern` string:
+With remapping enabled for a library, the toolchain considers the set of versions required across the graph and groups them by their declared `version-pattern` string:
 
 1. Within a group sharing an identical pattern, a candidate **replacement** version may **substitute** for a **required** version (the replacement standing in for the required version's references) when every `*` component is equal and the directional components pass a **hierarchical** comparison: the `+`/`-` components are examined in priority order (highest priority — fewest repeats — first), and at the first component where the two versions differ, the **replacement's** value must satisfy that component's declared direction relative to the **required's** — strictly greater for `+`, strictly smaller for `-`. Once a higher-priority component satisfies its direction, lower-priority components are unconstrained — so a minor bump that resets the patch to `0` still substitutes. Versions equal in every component substitute trivially.
 2. The **chosen** version is the optimum under this priority order — for `+` the greatest value at the highest-priority component, for `-` the least, with lower-priority components breaking ties — provided it may substitute for every other version in the same interchangeable window (those sharing equal `*` components). The strict total order guarantees a single deterministic winner, so the link is reproducible.
@@ -495,13 +495,13 @@ With remapping enabled for a package, the toolchain considers the set of version
 ### 15.4 When versions are not interchangeable
 
 - **Same pattern, out of window** (for example, a `*` major component differs): the versions are kept side by side, as in the default model. This is expected and produces **no warning**.
-- **Different patterns**: versions of the same package that declare *different* `version-pattern` strings are never remapped onto each other. They are kept side by side and the toolchain emits a **one-time informational warning during dependency resolution** (not on every build, and not a security error) noting that divergent patterns prevented full deduplication. Other versions that do share a pattern still collapse normally.
-- **Tag shape mismatch**: a version tag whose structure does not match the package's `version-pattern` — a different number of numeric components, or extra parts such as pre-release identifiers that the pattern's literals do not match — is treated as non-interchangeable. It is never remapped and is kept side by side. This is an expected consequence of heterogeneous tags and produces **no warning**.
+- **Different patterns**: versions of the same library that declare *different* `version-pattern` strings are never remapped onto each other. They are kept side by side and the toolchain emits a **one-time informational warning during dependency resolution** (not on every build, and not a security error) noting that divergent patterns prevented full deduplication. Other versions that do share a pattern still collapse normally.
+- **Tag shape mismatch**: a version tag whose structure does not match the project's `version-pattern` — a different number of numeric components, or extra parts such as pre-release identifiers that the pattern's literals do not match — is treated as non-interchangeable. It is never remapped and is kept side by side. This is an expected consequence of heterogeneous tags and produces **no warning**.
 
 ### 15.5 Safety: this is an ABI assertion on prebuilt objects
 
-Because libraries ship prebuilt object files (§3, §6), remapping rewrites a caller's symbol references to point at a different version's compiled objects. The author's `version-pattern` therefore asserts **ABI** compatibility across the window — identical signatures, type layouts, and calling conventions — which is a stronger promise than source/API compatibility. A wrong assertion produces silent undefined behavior at link time, with no recompilation to catch it. For this reason remapping is opt-in per consumer — a package is remapped only when listed in `remaps`, and the default is safe coexistence — and it always degrades to safe coexistence when a single common version cannot be shown interchangeable.
+Because libraries ship prebuilt object files (§3, §6), remapping rewrites a caller's symbol references to point at a different version's compiled objects. The author's `version-pattern` therefore asserts **ABI** compatibility across the window — identical signatures, type layouts, and calling conventions — which is a stronger promise than source/API compatibility. A wrong assertion produces silent undefined behavior at link time, with no recompilation to catch it. For this reason remapping is opt-in per consumer — a library is remapped only when listed in `remaps`, and the default is safe coexistence — and it always degrades to safe coexistence when a single common version cannot be shown interchangeable.
 
 ### 15.6 Mechanism reuses pull-time rewriting
 
-Remapping is a link-time pass layered on the symbol rewriting of §6.1. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the package that depends on it (§2.2) and is fetched. The pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2.9%3f9a1c02b7e4d6a8%math$vec → v6.3.4%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one package shares its identity hash, so the rewrite never moves a reference from one package to another.
+Remapping is a link-time pass layered on the symbol rewriting of §6.1. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the project that depends on it (§2.2) and is fetched. The pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2.9%3f9a1c02b7e4d6a8%math$vec → v6.3.4%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one library shares its identity hash, so the rewrite never moves a reference from one library to another.
