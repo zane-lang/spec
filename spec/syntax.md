@@ -119,7 +119,7 @@ import packageName$ hide [memberA, memberB]
 import libraryKey.packageName[Argument, ...]$ hide [memberA, memberB]
 ```
 
-An import of a parameterized package writes its argument list in every form; each `Argument` is a type or a compile-time integer ([`packages.md`](packages.md) §3.10). The trailing `$` form carries no member list and no `*`. An `as` clause is legal on the whole-package form and on a single-member form, never on the bracket list, the trailing-`$` form, or a `hide` list.
+An import of a parameterized package writes its argument list in every form, and an import of any other package writes none; each `Argument` is a type or a compile-time integer ([`packages.md`](packages.md) §3.10). The trailing `$` form carries no member list and no `*`. An `as` clause is legal on the whole-package form and on a single-member form, never on the bracket list, the trailing-`$` form, or a `hide` list.
 
 ```zane
 import std.math$[sqrt, pow] as m;  // ILLEGAL: a list has no single name to rename

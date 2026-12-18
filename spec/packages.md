@@ -296,7 +296,7 @@ The parser treats the left operand of `$` as a package namespace and the right o
 
 ### 3.10 An import of a parameterized package names an instance
 
-A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full after the package name of its import path: `import clap[synth$Synth];`, or `import audio.clap[synth$Synth];` for a dependency's shelf. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, a parameter of the importing package, or an associated alias reached through such a parameter ([`types.md`](types.md) §3.4), and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
+A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full after the package name of its import path: `import clap[synth$Synth];`, or `import audio.clap[synth$Synth];` for a dependency's shelf. An import without arguments, such as `import clap$;`, is a compile-time error. So is an argument list on a package that declares no parameters, such as `import std.math[Int];`, and one with more or fewer arguments than the package has parameters. An argument may name a concrete type, a compile-time integer, a parameter of the importing package, or an associated alias reached through such a parameter ([`types.md`](types.md) §3.4), and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
 
 ```zane
 package clap[App AppKind];
@@ -592,7 +592,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Subpackage | A directory with `.zn` files inside a shelf or a subpackage; imported only by its parent, never by another project |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
 | Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
-| Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them; every import form works on the instance's full name |
+| Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them, and an import of any other package writes none; every import form works on the instance's full name |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
 | Import scope | One source file only |
