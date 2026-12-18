@@ -128,7 +128,7 @@ zane-commit 9f1c0aa
 
 resolutions [
     key  url                               commit
-    core https://github.com/zane-lang/std  4b7e91c
+    std  https://github.com/zane-lang/std  4b7e91c
     math https://github.com/zane-lang/math a3f8c2d
 ]
 ```
