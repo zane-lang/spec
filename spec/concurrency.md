@@ -403,7 +403,7 @@ Unit main(console @runtime$Console) {
     chat WorkerPool(Session, Hub(Room(), console), Unit(this Hub, event Said) mut {
         return this!post(event);
     });
-    console!print("listening\n");    // legal: ordered against the funnel's prints only per call
+    console!print(String("listening\n"));    // legal: ordered against the funnel's prints only per call
     return Unit();
 }
 ```
