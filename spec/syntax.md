@@ -24,7 +24,6 @@ name ^VarType = expr
 name &VarType = expr
 name ReturnType(param ParamType, ...) { body }
 name ReturnType(param ParamType, ...) => expr
-name VarType foreign "cGlobal"
 ```
 
 `VarType{fieldA; fieldB;}` is shorthand for `VarType{fieldA = fieldA; fieldB = fieldB;}`.
@@ -42,8 +41,6 @@ car ^Car{id; seats;}                     // car ^Car = Car{id = id; seats = seat
 ```
 
 The two lambda forms declare a lambda-valued symbol. They mirror the constructor-call instantiation form `name VarType(args, ...)`: just as `text String("hello")` instantiates a value of type `String`, `callback Float(x Int) { body }` instantiates a function value. The full set of lambda-variable forms — including `this`, `mut`, and abort types — lives in §3.8.
-
-The last form declares a **foreign variable**, whose value is a handle to a C global: it writes `foreign` and one string literal without interpolation, the global's symbol, in place of an initializer. Only the root package and the body of an exported lambda declare one ([`ffi.md`](ffi.md) §5.1, [`packages.md`](packages.md) §8.4).
 
 Every symbol declaration is directly initialized. Bare forms such as `name VarType` and `name &VarType` are not declaration forms.
 
@@ -130,6 +127,7 @@ type Name = variant { member FieldType; ... }
 type Name = #variant { member FieldType; ... }
 type Name = enum [ memberA, memberB, ... ]
 type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
+type Name = #extern{ cType = "cType"; global = "cGlobal"; init = "startUpFunction"; }
 ```
 
 `type` declares a new distinct named type; `alias` declares an interchangeable name, which `alias TypeName.Name` makes an associated member of a type declared in the same package ([`types.md`](types.md) §3.4). The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
@@ -293,7 +291,6 @@ A **verb** — a function, method, or constructor — has no `[ ]` header. It in
 @controlflow$name
 @runtime$name
 @filesystem$name
-@program$name
 ```
 
 An **intrinsic** is anything reached through `@`: a type, operation, or instance the compiler supplies rather than a package declares. The `@` namespaces are the **intrinsic namespaces**, and each holds one kind of intrinsic:
@@ -305,7 +302,6 @@ An **intrinsic** is anything reached through `@`: a type, operation, or instance
 - `@controlflow$` holds the **control-flow intrinsics**, the operations that branch, repeat, and exit (§5.1).
 - `@runtime$` holds the **runtime types** `@runtime$Console` and `@runtime$Runtime` and their methods ([`effects.md`](effects.md) §6.6).
 - `@filesystem$` holds the **filesystem type** `@filesystem$Filesystem` and its methods ([`effects.md`](effects.md) §6.7).
-- `@program$` holds the running program's own instances of those types, `@program$console`, `@program$runtime`, and `@program$filesystem`.
 
 An intrinsic operation has one signature, with five exceptions, each an overload set told apart by its argument types like any other ([`functions.md`](functions.md) §4.1):
 
@@ -319,7 +315,7 @@ An intrinsic is never an operator, and no package declares an operator over stor
 
 A namespace is named for the kind of member it holds or for the purpose those members serve. Every member of every intrinsic namespace is an intrinsic, so no namespace takes that word as its name.
 
-Every intrinsic namespace except `@program$` is reachable from every package without an import. `@program$` is reachable only from the root package ([`packages.md`](packages.md) §6.1), which passes its instances to any other package that needs one.
+Every intrinsic namespace is reachable from every package without an import.
 
 > **Story:** [`stories/syntax.md`](../stories/syntax.md#intrinsic-names-the-whole--space) — "`intrinsic` names the whole `@` space".
 
@@ -463,7 +459,7 @@ When the function type is a value parameter's own type, a slot may also introduc
 
 ### 2.14 The `#` reference modifier
 
-A leading `#` marks a **reference type**, and `#Type`, a kind, is satisfied by every reference type ([`generics.md`](generics.md) §3.3). Otherwise it attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle — `#handle{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle has no unmarked form.
+A leading `#` marks a **reference type**, and `#Type`, a kind, is satisfied by every reference type ([`generics.md`](generics.md) §3.3). Otherwise it attaches only to a **mould** — `#struct { ... }`, `#variant { ... }`, or `#enum [ ... ]` — and only as the right-hand side of a `type`/`alias` declaration (§1.6), or to a foreign handle or a foreign capability — `#handle{ ... }` or `#extern{ ... }` (§2.16) — and only as the right-hand side of a `type` declaration. The unmarked moulds declare value types; a foreign handle and a foreign capability have no unmarked form.
 
 ```zane
 type Cell = #struct { value Int; }               // reference product type, declared and named
@@ -472,7 +468,7 @@ type Tree = #variant { leaf Int; node Tree; }    // reference sum type; `node` r
 
 `node` is written as an ordinary owning member. The compiler boxes such a member because no finite inline layout exists for it — nothing is written for that, and it is not an `&` (see [`adt.md`](adt.md) §4). A value type may recurse the same way; its boxed member is owned by the value and deep-copied with it (see [`memory.md`](memory.md) §2.3).
 
-`&` combines with a reference type and never with a bare value type: an `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle declared with `#handle` ([`ffi.md`](ffi.md) §4.1), or a type parameter filled with one ([`generics.md`](generics.md) §3.6) — so a stored **reference** is written `&Cell` or `&Tree` (see [`memory.md`](memory.md) §2.4). See [`types.md`](types.md) §2.1 for the semantics.
+`&` combines with a reference type and never with a bare value type: an `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle declared with `#handle` ([`ffi.md`](ffi.md) §4.1), a foreign capability declared with `#extern` ([`ffi.md`](ffi.md) §5.1), a capability type of the `@runtime$` or `@filesystem$` namespace, or a type parameter filled with one ([`generics.md`](generics.md) §3.6) — so a stored **reference** is written `&Cell` or `&Tree` (see [`memory.md`](memory.md) §2.4). See [`types.md`](types.md) §2.1 for the semantics.
 
 ### 2.15 String literal forms
 
@@ -493,23 +489,29 @@ A string is delimited by double quotes. `\"`, `\\`, and `\%name` are the languag
 
 > **See also:** [`lexical.md`](lexical.md) §7.1 for tokenization and structural escapes. [`types.md`](types.md) §2.8 for concept typing and interpolation coercion.
 
-### 2.16 Foreign handles
+### 2.16 Foreign handles and foreign capabilities
 
 ```zane
-type Name = #handle{ cType = "cType"; }
 type Name = #handle{ cType = "cType"; free = "freeFunction"; }
 type Name = #handle{ cType = "cType"; set = "setter"; free = "freeFunction"; }
+type Name = #extern{ cType = "cType"; global = "cGlobal"; }
+type Name = #extern{ cType = "cType"; global = "cGlobal"; init = "startUpFunction"; }
 ```
 
-A foreign handle is declared only as the right-hand side of a `type` declaration (§1.6). Its `{ }` is written like a field-constructor call (§1.1): named entries, each `name = literal;`, whose literals are strings without interpolation. `cType` names a C type and is required; `set` names the setter and `free` the free function, and either may be left out, except that a handle with `set` has `free`. Each entry appears at most once, and no other entry is allowed. The leading `#` is required.
+A foreign handle and a foreign capability are each declared only as the right-hand side of a `type` declaration (§1.6). The `{ }` is written like a field-constructor call (§1.1): named entries, each `name = literal;`, whose literals are strings without interpolation. Each entry appears at most once, and no other entry is allowed. The leading `#` is required.
+
+- `#handle` takes `cType`, a C type, and `free`, the free function, both required, and `set`, the setter, which may be left out.
+- `#extern` takes `cType`, a C type, and `global`, the C global's symbol, both required, and `init`, the start-up function, which may be left out.
 
 ```zane
 type Stream = handle{ cType = "z_stream"; free = "zane_stream_free"; }     // ILLEGAL: a foreign handle carries `#`
 alias Stream = #handle{ cType = "z_stream"; free = "zane_stream_free"; }   // ILLEGAL: declared only by `type`
 type Stream = #handle{ cType = "z_stream"; set = "zane_stream_set"; }      // ILLEGAL: `set` without `free`
+type Fs = #handle{ cType = "zane_fs_t"; }                                  // ILLEGAL: a handle names `free`
+type Fs = #extern{ cType = "zane_fs_t"; }                                  // ILLEGAL: `#extern` names `global`
 ```
 
-> **See also:** [`ffi.md`](ffi.md) §4 for foreign handle semantics.
+> **See also:** [`ffi.md`](ffi.md) §4 for foreign handle semantics and §5.1 for foreign capabilities.
 
 ---
 

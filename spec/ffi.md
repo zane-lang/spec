@@ -17,8 +17,8 @@ A package may hold C code beside its Zane source. The toolchain compiles that C 
 - **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. No build script runs.
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
-- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the root package declares as a **foreign variable** and passes on. A foreign verb that is a method on such a capability reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
-- **`A callback's state is the subject`.** A foreign method's subject of a reference type that is not a handle reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
+- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
+- **`A callback's state is the subject`.** A foreign method's subject of a reference type that is neither a handle nor a foreign capability reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
 - **`C may call back in through exports`.** A dynamic library's host calls exported lambdas, and holds the objects they return as opaque pointers ([`packages.md`](packages.md) §8).
 - **`The declaration is trusted`.** The compiler cannot see what C code touches. A foreign verb declared without a capability that in fact reads outside state is evaluated at compile time, and the value the build machine produced is built into the program (§5.5).
 
@@ -208,8 +208,9 @@ A foreign verb's parameter and result types are drawn from the table below. Each
 | `@primitives$List[T]` or `@primitives$ListRef[T]`, `T` a C-compatible element type | `zane_span`, its elements of the C type of `T` | a view of its elements (§3.4) |
 | a C-compatible value type (below) | a `struct` of corresponding fields (below) | a copy of its value, laid out as the `struct` |
 | a foreign handle `H` (§4) | `C *`, `C` the handle's C type; as a parameter, `const C *` where §4.4 says so | the C object it refers to (§4.2, §4.4) |
+| a foreign capability (§5.1), as the subject of a foreign method only | `C *`, `C` the capability's C type; `const C *` where §5.1 says so | the global's address |
 | a function type (§3.6) | a pointer to a function of corresponding types | a callable C function (§3.6) |
-| the subject of a foreign method whose type is a reference type and not a handle, a **context** (§3.8) | `void *` | an opaque pointer to the subject, valid for the call |
+| the subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability, a **context** (§3.8) | `void *` | an opaque pointer to the subject, valid for the call |
 
 A C type of the first, third, and fourth rows corresponds to its primitive only on a target where it has the primitive's size, 32, 64, or 8 bits, and no padding bits, so that every bit of the primitive is a value bit of the C type: `int` on a target whose `int` is 32 bits, `long long` on one whose `long long` is 64. A C type of the second row corresponds to `@primitives$I32` only on a target where it is at most 32 bits and has no padding bits. On any other target such a type corresponds to no Zane type and is reached through a shim (below). Likewise `float` and `double` correspond to `@primitives$F32` and `@primitives$F64` only on a target where they are IEEE 754 binary32 and binary64. A signed C type corresponds only on a target where it is two's complement, as Zane's integers are. An unsigned C type reads and writes the same bits as the signed primitive. So a `uint32_t` of `4294967295` is the `@primitives$I32` `-1`. A signed 8-bit C type likewise reads and writes the same bits as `@primitives$U8`, which is unsigned, so a `signed char` of `-1` is the `@primitives$U8` `255`. A scalar primitive's or `@primitives$U8`'s **full-width C types** are those of its own size: the four 32-bit types of the first row for `@primitives$I32`, the 64-bit types for `@primitives$I64`, `float`, `double`, and the five 8-bit types for `@primitives$U8`. Only they lay out as the primitive does, so only they appear inside an array, a list, or a `struct`.
 
@@ -293,13 +294,14 @@ The compiler checks each foreign verb against the declaration of its symbol in t
 - a parameter's or the result's C type is not one §3.3 gives for the Zane type;
 - a handle's pointer is `const` where §4.2 or §4.4 requires it writable, or writable where §4.4 requires it `const`;
 - a handle stands where §4.4 does not allow it;
+- a foreign capability stands anywhere but the subject, or its pointer's `const` differs from what §5.1 requires;
 - the C layout of a C-compatible value type's fields in declaration order differs from its C `struct` in a corresponding field's offset or type, or in size or alignment.
 
 The check sees each target's C types, so a declaration that is correct for one target and wrong for another fails in the build for that other target.
 
 ### 3.8 A foreign method's subject is the context of its callbacks
 
-A Zane lambda captures nothing ([`concurrency.md`](concurrency.md) §5.2), so a function value that C calls back reaches program state only through what C passes it. C libraries pass that state as a pointer the caller supplies and the callback receives back, often named `userdata`. In Zane that pointer is the subject of a foreign method whose subject's type is a reference type and not a handle: the **context**. C receives it as a `void *`, and a function value the call is passed may declare the same subject, which C passes back as the callback's first argument.
+A Zane lambda captures nothing ([`concurrency.md`](concurrency.md) §5.2), so a function value that C calls back reaches program state only through what C passes it. C libraries pass that state as a pointer the caller supplies and the callback receives back, often named `userdata`. In Zane that pointer is the subject of a foreign method whose subject's type is a reference type and neither a handle nor a foreign capability: the **context**. C receives it as a `void *`, and a function value the call is passed may declare the same subject, which C passes back as the callback's first argument.
 
 The subject's type determines how the subject crosses. A subject of a C-compatible value type crosses as a copy of its `struct` (§3.3), which C reads. A `mut` foreign method on such a subject is a compile-time error, because C never writes Zane memory and a change to the copy would never reach the caller's value. A subject of a reference type crosses as a context, which C only passes back. A context is an object with identity and a place, which is what a callback needs to change in place. A foreign method whose subject is of any other value type is a compile-time error. State of such a type, such as an app whose widgets hold strings and lists, travels in a reference type that holds it:
 
@@ -336,16 +338,15 @@ A function value's subject **MUST** have the context's type. It may be `this T m
 A **foreign handle** is a reference type whose value refers to one C object. Its declaration names the C type of those objects and, where Zane owns them, the C functions that replace and release one:
 
 ```zane
-type Fs       = #handle{ cType = "zane_fs_t"; }
 type File     = #handle{ cType = "zane_file_t"; free = "zane_fclose"; }
 type Deflater = #handle{ cType = "zane_deflater_t"; set = "zane_deflater_set"; free = "zane_deflater_free"; }
 ```
 
 - **`cType`** is a `struct` type, or a `typedef` name of one, that an interface header declares, completely or not, itself or through a header it includes, such as a C library's own header.
-- **`free`** is the **free function**: a C function of the package's interface headers that takes one non-`const` pointer to the C type and returns `void` or an integer type, such as the status SQLite's `sqlite3_close` returns, which Zane ignores. It releases an object when its handle is destroyed (§4.2).
+- **`free`** is the **free function**, which every handle type names: a C function of the package's interface headers that takes one non-`const` pointer to the C type and returns `void` or an integer type, such as the status SQLite's `sqlite3_close` returns, which Zane ignores. It releases an object when its handle is destroyed (§4.2).
 - **`set`** is the **setter**: a C function of the package's interface headers that takes two non-`const` pointers to the C type and returns `void` or an integer type, which Zane ignores. It replaces an object in place when a settled handle is overwritten (§4.3). A handle type with a setter has a free function.
 
-A handle type without a free function is a **foreign capability**. Its values refer to C globals, are made only by foreign variables (§5.1), and stand for state outside the program. A handle type with a free function owns its C object, and is one of two kinds according to how it is made (§4.2):
+A handle owns its C object. A C global is reached through a foreign capability instead, which is not a handle (§5.1). A handle type is one of two kinds according to how its handles are made (§4.2):
 
 - an **outside handle**, made by a method on a foreign capability, whose C object is part of the state outside the program that the capability reaches, such as an open file or a database connection;
 - a **data handle**, made by any other foreign verb or by C passing its object to a function value (§3.6), whose C object holds state of the program's own, such as a compression stream or a parsed document. A handle type no foreign verb returns is a data handle.
@@ -358,11 +359,11 @@ Every handle type is a reference type ([`types.md`](types.md) §2.1). A handle i
 
 ### 4.2 A handle is made by a foreign verb and released when it is destroyed
 
-A handle with a free function is made only from a pointer C gives up: one a foreign verb returns (§3.5), as a writable `C *`, since it is later passed to its free function, or one C passes to a function value's roaming owner parameter `^H` (§3.6), which takes only a data handle. It owns a non-null pointer to its C object from then on, and is released as below however it was made. A foreign verb never returns a foreign capability.
+A handle is made only from a pointer C gives up: one a foreign verb returns (§3.5), as a writable `C *`, since it is later passed to its free function, or one C passes to a function value's roaming owner parameter `^H` (§3.6), which takes only a data handle. It owns a non-null pointer to its C object from then on, and is released as below however it was made.
 
 The foreign verbs that return one handle type are all methods on a foreign capability or none of them are. A type that one makes and another does not is a compile-time error, reported at the type's declaration, because it would be outside state and program state at once.
 
-When a handle is destroyed ([`lifetimes.md`](lifetimes.md) §2), its free function is called with that pointer, exactly once, before the handle's storage is reused. A handle whose owner moves on keeps its object, and only the handle that is finally destroyed releases it. A foreign capability has no free function, and destroying one releases nothing.
+When a handle is destroyed ([`lifetimes.md`](lifetimes.md) §2), its free function is called with that pointer, exactly once, before the handle's storage is reused. A handle whose owner moves on keeps its object, and only the handle that is finally destroyed releases it.
 
 Free functions are C code that runs while a scope drains, so their order is observable where the scope's other destruction is not. When one drain destroys several handles, their free functions run in the reverse of the order the handles were made. A handle made from another, such as a statement prepared on a connection, is made after it, so it is released before it (§4.5).
 
@@ -384,7 +385,7 @@ One overwrite can reach several handles, such as a struct that holds a connectio
 
 A replacement is a roaming value, and a roaming owner is never referenced ([`memory.md`](memory.md) §2.1), so no handle that holds an `&` to its dependency (§4.5) depends on a replacement, in the same overwrite or anywhere else. Only a binding that hands C a dependency without such a reference can make an object depend on one, and it never passes that dependency to a setter as the replacement, since the setter frees the replacement's storage (§6).
 
-An assignment that would overwrite a handle in a settled place is a compile-time error when the handle's type has no setter. A foreign capability has none, so a settled place holding one is never overwritten. A roaming owner, a `ListRef` element, and a variant payload are overwritten as any reference-type owner is: the old handle is destroyed (§4.2) and the new handle takes its place.
+An assignment that would overwrite a handle in a settled place is a compile-time error when the handle's type has no setter. A roaming owner, a `ListRef` element, and a variant payload are overwritten as any reference-type owner is: the old handle is destroyed (§4.2) and the new handle takes its place.
 
 ```zane
 d Deflater = _deflater(@primitives$I32(6));
@@ -400,7 +401,6 @@ log = files!fs$open("b.log");             // ERROR: File has no setter
 
 A handle crosses into C as the pointer it holds. The position of the handle in the foreign verb's signature determines how C may use the object:
 
-- **A foreign capability** stands, in a foreign verb, only as the subject of a foreign method (§5.1). C receives `C *` when the method is `mut`, and `const C *` otherwise.
 - **An outside handle** stands, in a foreign verb, only as a parameter other than the subject of a method on a foreign capability, or as its result. C receives `C *` when the method is `mut`, and `const C *` otherwise: the object is part of the outside state the capability reaches, so a write through the capability may change it.
 - **A data handle** stands anywhere. C receives `C *` when it is the subject of a `mut` foreign method, and `const C *` in every other position, where it only reads the object.
 
@@ -425,7 +425,7 @@ void zane_fwrite(zane_fs_t *fs, zane_file_t *file, zane_bytes data);
 A C object that refers to another, such as a prepared statement and the connection it belongs to, needs that other object to outlive it. A handle expresses this through an `&` to the other held beside it, so that the store rule keeps the referenced handle alive at least as long ([`lifetimes.md`](lifetimes.md) §1.1):
 
 ```zane
-type Sqlite        = #handle{ cType = "zane_sqlite_t"; }
+type Sqlite        = #extern{ cType = "zane_sqlite_t"; global = "zane_sqlite"; }
 type Database      = #handle{ cType = "sqlite3"; free = "zane_sqlite_close"; }
 type _RawStatement = #handle{ cType = "sqlite3_stmt"; free = "zane_sqlite_finalize"; }
 
@@ -445,7 +445,7 @@ The store rule allows the two to share a scope, and then both die in one drain; 
 
 ### 5.1 Foreign capabilities come from C globals
 
-A package whose C code reaches state outside the program offers that reach as a C global, of a C type its interface header declares and a foreign capability names:
+A package whose C code reaches state outside the program offers that reach as a C global, of a C type its interface header declares. A **foreign capability** type names the global:
 
 ```c
 // fs.h
@@ -462,26 +462,30 @@ void zane_fclose(zane_file_t *file);
 ```zane
 package fs;
 
-type Fs   = #handle{ cType = "zane_fs_t"; }
+type Fs   = #extern{ cType = "zane_fs_t"; global = "zane_fs"; }
 type File = #handle{ cType = "zane_file_t"; free = "zane_fclose"; }
 
 ^File open(this Fs, path @primitives$String) mut foreign "zane_fopen";
 @primitives$Unit write(this Fs, file File, data @primitives$String) mut foreign "zane_fwrite";
 ```
 
-A **foreign variable** declares a symbol whose value is a handle to such a global. It is written like a symbol declaration, with `foreign` and the global's symbol in place of an initializer:
+- **`cType`** is a C type, as for a handle (§4.1).
+- **`global`** is the global's symbol. The package's C code defines the global with external linkage, and one of its interface headers declares it with the type's C type. It is a compile-time error, reported at the declaration, when no such global exists, its C type is another, or it is thread-local (`_Thread_local`), since a thread-local global is a separate object on each thread and a call that reaches it may run on any thread. Two foreign capability types that name one global are a compile-time error.
+- **`init`**, which may be left out, is the **start-up function**: a C function of the package's interface headers that takes one non-`const` pointer to the C type and returns `void`. It sets the global up at run time, where a static initializer cannot.
+
+A foreign capability is a capability ([`effects.md`](effects.md) §2.2): a reference type whose one instance is the global, as the console is the one instance of `@runtime$Console`. No expression constructs one, and no foreign verb returns one. A program receives it as a capability parameter of an entry point ([`effects.md`](effects.md) §6.1), and every other package reaches it only through one passed to it, so a package that touches outside state shows it in what it receives. A foreign capability has no free function or setter, so destroying one releases nothing, and a settled place holding one is never overwritten.
 
 ```zane
-Unit main() {
-    files fs$Fs foreign "zane_fs";
+Unit main(files fs$Fs) {
     log fs$File = files!fs$open("app.log");
     files!fs$write(log, "started\n");
+    return Unit();
 }
 ```
 
-The symbol is a settled owner of a foreign capability. The global is looked up in the package that declares the capability's type: its C code defines it with external linkage, and one of its interface headers declares it with the type's C type. It is a compile-time error, reported at the declaration, when no such global exists, its C type is another, or it is thread-local (`_Thread_local`), since a thread-local global is a separate object on each thread and a call that reaches it may run on any thread.
+A foreign capability stands, in a foreign verb, only as the subject of a foreign method. C receives the global's address, as `C *` when the method is `mut` and as `const C *` otherwise.
 
-Only the root package and exported lambdas declare foreign variables ([`packages.md`](packages.md) §6.1, §8.4). A foreign variable anywhere else is a compile-time error. Every other package reaches a foreign capability only through one passed to it, as it reaches the program's console ([`effects.md`](effects.md) §6.6), so a package that touches outside state shows it in what it receives. Two foreign variables that name one global are two handles to one C object, and since a foreign capability has no free function or setter, neither releases or replaces it.
+The program's start-up code calls the start-up function of each foreign capability that an entry point of the build has a capability parameter resolving to, once, with the global's address, before the first entry point runs. A dynamic library calls them once for each loaded file ([`packages.md`](packages.md) §8.1). The calls run in no specified order (§6). A foreign capability no entry point receives is never set up, and nothing in the program reaches it.
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#capabilities-come-from-c) — "Capabilities come from C".
 
@@ -499,12 +503,12 @@ The state an outside handle refers to is capability-backed state, and a foreign 
 
 A call also reads and writes whatever the function values it passes read and write (§3.6), as the compiler derives it for any call through a function value ([`effects.md`](effects.md) §5.2, §5.5). So a call that passes no capability, but passes a function value that writes the console, writes the console.
 
-Calls then follow the ordinary rules ([`effects.md`](effects.md) §3, §4). A read needs a verb that reaches the capability. A write needs the capability writable: in the root package or an exported lambda, a foreign variable it declares; elsewhere, a capability reached through `this` of a `mut` method, stored from a writable source ([`effects.md`](effects.md) §6.2).
+Calls then follow the ordinary rules ([`effects.md`](effects.md) §3, §4). A read needs a verb that reaches the capability. A write needs the capability writable: in an entry point's body, a capability parameter; elsewhere, a capability reached through `this` of a `mut` method, stored from a writable source ([`effects.md`](effects.md) §6.2).
 
 ```zane
 package time;
 
-type Clock = #handle{ cType = "zane_clock_t"; }
+type Clock = #extern{ cType = "zane_clock_t"; global = "zane_clock"; }
 
 @primitives$I64 _nowNanoseconds(this Clock) foreign "zane_clock_now_ns";
 
@@ -592,15 +596,15 @@ int64_t zane_counter_next(zane_counter_t *counter) { return ++counter->count; }
 ```zane
 package counter;
 
-type Counter = #handle{ cType = "zane_counter_t"; }
+type Counter = #extern{ cType = "zane_counter_t"; global = "zane_counter"; }
 
 @primitives$I64 next(this Counter) mut foreign "zane_counter_next";
 ```
 
 ```zane
-Unit main() {
-    counter counter$Counter foreign "zane_counter";
+Unit main(console Console, counter counter$Counter) {
     console!print(Int(counter!counter$next()));
+    return Unit();
 }
 ```
 
@@ -620,7 +624,7 @@ A foreign handle is a reference type, so a spawned call never mutates one ([`con
 
 ## 6. What Foreign Code Upholds
 
-The compiler takes a foreign verb's signature as a description of its C function, and builds the rest of its guarantees on it. A C function reached through a foreign verb upholds each of the following. One that breaks any of them gives the program no meaning the spec defines.
+The compiler takes a foreign verb's signature as a description of its C function, and builds the rest of its guarantees on it. A C function reached through a foreign verb, or called as a start-up function, upholds each of the following. One that breaks any of them gives the program no meaning the spec defines.
 
 - **It touches outside state only as declared** (§5.5).
 - **It writes only what it is given writable**: the C object of its `mut` subject, the outside handles a `mut` method on a foreign capability is passed, C memory that C owns, and the bytes `zane_bytes_alloc` gives it during the call (§3.5). It writes no view (§3.4), and no handle passed as `const`.
@@ -629,6 +633,7 @@ The compiler takes a foreign verb's signature as a description of its C function
 - **It is safe to call from several threads at once** when it touches no capability (§5.6), and when it only reads a handle, alongside other reads of that handle.
 - **It returns.** It leaves by returning to its caller, not by a long jump, an exception, or exiting the process. A C function that stops the program, such as by calling `abort`, stops it as a fault does.
 - **It keeps its C objects consistent with their handles.** A free function is called once per object, as §4.2 states. A C object stays at the address its handle holds until its free function releases it (§4.2), and stays alive while a C object that refers to it does (§4.5). A setter leaves the object at the address it was given, holding the replacement (§4.3), and no C object holds the address of a replacement passed to a setter.
+- **A start-up function depends on no other.** It reads and writes nothing that another package's start-up function sets up, a C library they both reference included, since the start-up functions run in no specified order (§5.1). A library that two packages may each set up accepts being set up twice.
 - **It treats a function value as a call.** A function value's C function is called with the types §3.6 gives, on any thread, while the foreign verb runs, and one call at a time among the function values the call is passed that touch a capability or declare the context of a `mut` foreign method (§3.8).
 
 ---
@@ -691,16 +696,16 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
 | Function values | Take scalar primitives, `U8`, `Bool`, C-compatible value types, strings, and lists and arrays of C-compatible elements, copied before the function runs, and data handles, borrowed or as a roaming owner `^H`, which takes the C object; give a scalar, `U8`, `Bool`, a C-compatible value type that holds no list, or `Unit` |
-| Context | The subject of a foreign method whose type is a reference type and not a handle; a C-compatible value subject crosses as a copy and is never `mut`, and any other value subject is an error; C receives it as `void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
+| Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a C-compatible value subject crosses as a copy and is never `mut`, and any other value subject is an error; C receives it as `void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
 | C-compatible element type | A scalar primitive, `U8`, or a C-compatible value type; an array or a list of one crosses, whatever the element |
 | C-compatible value type | A value `struct` of C-compatible elements and arrays and lists of them; it crosses as a copy laid out as its C `struct`, its fields in declaration order, a list as a `zane_span`; one holding a list crosses only where a list does |
 | Views | Valid for the call only; C never writes or keeps them; a returned `zane_bytes` is copied, unless it starts at the bytes the call's last `zane_bytes_alloc` gave and its `size` is at most the size passed to that call; a string parameter C declares `const char *` arrives NUL-terminated |
-| Foreign handle | A `#handle{ cType; set; free; }` reference type referring to one C object; its free function releases the object when the handle is destroyed, and one drain releases its handles in the reverse of the order they were made |
+| Foreign handle | A `#handle{ cType; set; free; }` reference type referring to one C object it owns; its free function releases the object when the handle is destroyed, and one drain releases its handles in the reverse of the order they were made |
 | Overwriting a handle | A settled handle is overwritten only through its setter, which keeps the C object's address and the handle's place in the release order; one overwrite runs its setters in the reverse of the order the handles were made; a type without one is never overwritten in a settled place |
 | Writing a handle | A data handle only as the subject of a `mut` foreign method; an outside handle in a `mut` method on a foreign capability; everywhere else C receives a `const` pointer |
 | Null handle results | Abort with `Unit` when the verb declares it, and stop the program otherwise |
-| Foreign capability | A handle type without a free function, referring to a C global; made only by a foreign variable |
-| Foreign variable | `name T foreign "cGlobal"`, declared only in the root package or in the body of an exported lambda, giving a handle to a global of `T`'s package that is not thread-local |
+| Foreign capability | A `#extern{ cType; global; init; }` reference type whose one instance is a global of its package that is not thread-local; received only as an entry point's capability parameter; C receives the global's address |
+| Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other |
 | Outside and data handles | A handle made by a method on a foreign capability is an outside handle, part of capability-backed state; any other is a data handle, program state |
 | Effects | A method on a foreign capability without `mut`: a read; with `mut`: a write; any other foreign verb: nothing outside the program |
 | Making an outside handle | Only a `mut` method on a foreign capability returns one |

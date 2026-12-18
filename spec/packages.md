@@ -19,7 +19,7 @@ Zane packages are directory-defined namespaces and compilation units that contai
 - **`No implicit packages`.** A file's own package is established by its `package` declaration and its members remain unqualified. Every other package, `core` included, requires an import.
 - **`No hidden ambient state`.** Packages expose immutable constants and verbs; time-varying state lives in values.
 - **`Programs, plugins and tests start a build`.** A program, plugin, or test package is the root of its build. A program or test package declares `main`; a plugin package declares none and builds a dynamic library that a host loads (§8).
-- **`Exports are entry points`.** A package-scope lambda marked `export "cName"` is a C function a host may call. It has the rights `main` has, and only a root package's code calls it (§8.2, §8.4).
+- **`Exports are entry points`.** A package-scope lambda marked `export "cName"` is a C function a host may call. Like `main`, it receives capabilities as capability parameters, which its C function leaves out, and only a root package's entry points call it (§8.2, §8.4).
 
 ---
 
@@ -348,13 +348,13 @@ State that changes over time must live in a value, such as a `struct` or referen
 
 Every build that produces a program or a dynamic library has one **root package**, from which every other package of the build is reached: the program package it builds, the plugin package of a dynamic-library build (§8.1), or the test package of a test build (§7.2). A build that compiles only library packages, such as checking or releasing them, has no root package.
 
-Only the root package reaches the `@program$` intrinsic namespace ([`syntax.md`](syntax.md) §2.7), which holds the program's console, runtime, and filesystem ([`effects.md`](effects.md) §6.6, §6.7), and only it declares foreign variables, which give the program's foreign capabilities ([`ffi.md`](ffi.md) §5.1). A library package is never a root, so it reaches them only through an instance passed to it. An exported lambda is the one exception: wherever it is declared, it has the rights of root-package code (§8.4).
+The root package holds the build's `main` (§6.2), its `export` lines (§8.3), or both. The program's console, runtime, filesystem, and foreign capabilities enter the program only as capability parameters of its entry points ([`effects.md`](effects.md) §6.1): `main`, and the exported lambdas the build exports. A library package is never a root, so it reaches a capability only through an instance passed to it, or as a capability parameter of an exported lambda it declares (§8.4).
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#where-the-first-capability-comes-from) — "Where the first capability comes from".
 
 ### 6.2 `main` is the entry point
 
-A program starts at `main()`, which the root package declares in any of its source files. `main` takes no parameters, because the root package reaches the program's console, runtime, and filesystem through `@program$` directly. Its return type may be any type, and the value it returns is discarded.
+A program starts at `main`, which the root package declares in any of its source files. Every parameter of `main` is a capability parameter ([`effects.md`](effects.md) §6.1), and `main` declares one for each capability the program uses. Any other parameter is a compile-time error. Its return type may be any type, and the value it returns is discarded.
 
 The program itself calls `main`, so it is the caller that handles an abort of `main` (§6.3). The one abort type `main` may declare is `@primitives$String`, the message the program reports. Any other abort type on `main` is a compile-time error.
 
@@ -365,8 +365,7 @@ package viewer;
 
 import core$;
 
-Unit main() {
-    console Console(@program$console);
+Unit main(console Console) {
     console!print("hello world");
     return Unit();
 }
@@ -385,8 +384,7 @@ A program ends with an **exit status**, a number it hands to whatever started it
 A dynamic library runs inside its host's process, so for a dynamic library the program is that process (§8.1). A stop inside a dynamic library ends the host's whole process, as a stop ends a program. An abort never reaches the host, because an exported lambda declares no abort type (§8.2).
 
 ```zane
-Unit?@primitives$String main() {
-    console Console(@program$console);
+Unit?@primitives$String main(console Console) {
     settings String = readSettings() ? reason {
         abort @primitives$String("cannot read the settings: " + reason);
     }
@@ -420,7 +418,7 @@ Every source file of a test package **MUST** begin with the declaration `package
 
 ### 7.2 Each test package is the root of its own test build
 
-A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, and apart from exported lambdas (§8.4) it alone reaches `@program$`. A test package may carry `export` lines (§8.3); the test build then gives the exports they name C symbols, so the test package's own C code can play a host and call them. The library packages are compiled from the project's `lib/` in every test build, and reach the program's console, runtime, and filesystem only through an instance the test package passes to them.
+A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, which receives the program's capabilities. A test package may carry `export` lines (§8.3); the test build then gives the exports they name C symbols, so the test package's own C code can play a host and call them. The library packages are compiled from the project's `lib/` in every test build, and reach the program's console, runtime, and filesystem only through an instance the test package passes to them.
 
 A library package under test is a package of its own, distinct from every release of the same project that the build's dependency graph also reaches. When a dependency of the test package itself depends on the project, the two copies coexist in one program as two versions do ([`dependencies.md`](dependencies.md) §11), and a type of one is not a type of the other.
 
@@ -436,8 +434,7 @@ package test;
 import core$;
 import math;
 
-Unit main() {
-    console Console(@program$console);
+Unit main(console Console) {
     v math$Vector(3.0, 4.0);
     len Float = v:math$length();
     console!print("length: \%len");
@@ -465,7 +462,7 @@ export clap[synth$Synth];
 
 The dynamic library's C symbols are the plugin package's own exported lambdas, the exports of every library its `export` lines name, and the symbols of the C code in the packages it reaches ([`ffi.md`](ffi.md) §2.5). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
 
-When a host loads the dynamic library, the toolchain's start-up code creates `@program$console`, `@program$runtime`, and `@program$filesystem` ([`effects.md`](effects.md) §6.6, §6.7), once for each loaded file, so two Zane dynamic libraries in one host have two runtimes. `@program$runtime:arguments()` gives an empty list, because a host passes no command line.
+When a host loads the dynamic library, the toolchain's start-up code creates the console, the runtime, and the filesystem ([`effects.md`](effects.md) §6.6, §6.7) and calls the start-up functions of foreign capabilities ([`ffi.md`](ffi.md) §5.1), once for each loaded file, so two Zane dynamic libraries in one host have two runtimes. The runtime's `arguments` gives an empty list, because a host passes no command line.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-dynamic-library-is-a-package-without-main) — "A dynamic library is a package without `main`".
 
@@ -484,9 +481,21 @@ setVolume Unit(this Synth, volume @primitives$F64) mut {
 } export "synth_set_volume"
 ```
 
-A build exports only lambdas, never verbs, because a lambda is the one callable that is a value ([`functions.md`](functions.md) §7.1): an exported lambda hands a Zane function value to C as a foreign variable hands a C global to Zane ([`ffi.md`](ffi.md) §5.1). Visibility does not determine exports, and a leading `_` does not stop a build from exporting a lambda. An exported lambda introduces no type or number parameter, since C passes no type; in a parameterized package it may use the package's parameters, which are concrete in each instance (§2.6), and declares no abort type, since no Zane caller handles its abort.
+A build exports only lambdas, never verbs, because a lambda is the one callable that is a value ([`functions.md`](functions.md) §7.1): an exported lambda hands a Zane function value to C as a foreign capability hands a C global to Zane ([`ffi.md`](ffi.md) §5.1). Visibility does not determine exports, and a leading `_` does not stop a build from exporting a lambda. An exported lambda introduces no type or number parameter, since C passes no type; in a parameterized package it may use the package's parameters, which are concrete in each instance (§2.6), and declares no abort type, since no Zane caller handles its abort.
 
-Each parameter of an exported lambda has a type that a parameter of a function value passed to C may have, and its result a type that such a function value's result may have ([`ffi.md`](ffi.md) §3.6); either may also be a **C-held object** (§8.5):
+An exported lambda's capability parameters ([`effects.md`](effects.md) §6.1) are not parameters of its C function: the start-up code fills them, and C passes the others, in their order. A parameter whose type makes it a capability parameter is one, never a C-held object.
+
+```zane
+report Unit(this Synth, console Console) {
+    level Float = this.volume;
+    console!print("volume: \%level\n");
+    return Unit();
+} export "synth_report"
+```
+
+C calls `synth_report` with the synth alone.
+
+Each other parameter of an exported lambda has a type that a parameter of a function value passed to C may have, and its result a type that such a function value's result may have ([`ffi.md`](ffi.md) §3.6); either may also be a **C-held object** (§8.5):
 
 - a result `^T`, `T` a reference type, hands C an owner of a new C-held object;
 - a parameter `T`, or a subject `this T`, borrows a C-held object, and a subject `this T mut` borrows it mutably;
@@ -511,9 +520,9 @@ In any other build an exported lambda stays an ordinary lambda constant. The `ex
 
 ### 8.4 Exports have entry-point rights
 
-An exported lambda is an entry point, as `main` is: the operating system calls `main`, and a host calls exported lambdas. In every build, an exported lambda therefore has the rights of root-package code (§6.1): its body may reach `@program$` and declare foreign variables ([`ffi.md`](ffi.md) §5.1), and it may write the program's console, runtime, filesystem, and foreign capabilities ([`effects.md`](effects.md) §3). Two rules keep the capability model intact:
+An exported lambda is an entry point, as `main` is: the operating system calls `main`, and a host calls exported lambdas. In every build, an exported lambda therefore receives capabilities as `main` does, as capability parameters ([`effects.md`](effects.md) §6.1), and its body may write the capabilities they hold ([`effects.md`](effects.md) §3). Two rules keep the capability model intact:
 
-- Only a root package's code may call an exported lambda. A root already holds every capability, so calling an entry point gives it nothing it lacked.
+- Only the body of an entry point of the root package, `main` or an exported lambda, may call an exported lambda. The call passes only the parameters that are not capability parameters, and each capability parameter receives its capability type's one instance, as it does when C calls. The calling entry point **MUST** itself have a capability parameter that resolves to the same capability type, so the call gives it nothing it lacked.
 - A library package's code calls no exported lambda, its own included, so a library gains no outside access that no caller handed it.
 
 An object that keeps a capability past the call that made it stores it at construction, as any object does ([`effects.md`](effects.md) §6.2).
@@ -562,14 +571,14 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Import reach | Plain-name resolution only; never operator candidates, method lookup beyond a method declared for a subject of any type, which its plain name reaches, or implicit-constructor applicability |
 | Alias casing | An `as` alias keeps the initial case of the name it renames |
 | Bare-name collision | Legal only as an overload set of verbs differing in parameter types; otherwise a compile-time error at the import, never shadowing |
-| Root package | The program package being built, the plugin package of a dynamic-library build, or the test package of a test build; the only package that reaches `@program$`, apart from exported lambdas |
-| Entry point | `main()`, declared in any source file of the root package, with no parameters, and either no abort type or `@primitives$String`; any return type, whose value is discarded; required in every program and test package; a `bin/` package without it is a plugin package |
+| Root package | The program package being built, the plugin package of a dynamic-library build, or the test package of a test build; holds `main`, the build's `export` lines, or both |
+| `main` | Declared in any source file of the root package, with only capability parameters, and either no abort type or `@primitives$String`; any return type, whose value is discarded; required in every program and test package; a `bin/` package without it is a plugin package |
 | Exit status | `0` when `main` returns and its output was written; `1` when `main` aborts, after an attempt to write its message and a line feed to standard error, whether or not the write succeeds; not `0` when the program stops |
 | Test result | Passed when the program ends with status `0` |
-| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; its console and runtime are created once per loaded file |
-| Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; C names unique per build |
+| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; its console, runtime, and filesystem are created, and its foreign capabilities' start-up functions called, once per loaded file |
+| Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; its capability parameters are left out of the C function; C names unique per build |
 | `export` line | `export lib;` or `export lib[Args];` in a plugin or test package; gives that library's exported lambdas C symbols in this build |
-| Entry-point rights | An exported lambda has root-package rights in every build; only a root package's code calls one |
+| Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |
 | C-held object | An owner returned to C, settled in a top-level scope of its own; borrowed by `T` or `this T mut`, ended by a `^T` parameter, which never moves it; no `&` between two of them |
 | Stop in a dynamic library | Ends the host's process |
 | Test package | Each directory of `test/` with `.zn` files; a nested one mirrors a subpackage and imports it, and each is the root of its own test build |

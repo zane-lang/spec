@@ -58,7 +58,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.7 capability wiring
 
-- **Meaning:** Capability objects must be passed or stored explicitly so access to external state remains visible in the object graph and call graph. They originate in the root package and in exported lambdas, from `@program$` and the foreign variables they declare.
+- **Meaning:** Capability objects must be passed or stored explicitly so access to external state remains visible in the object graph and call graph. They enter a program as the capability parameters of its entry points.
 - **Why this name:** The design treats capabilities like explicit wiring between components rather than ambient globals.
 - **Canonical home:** [`effects.md`](effects.md) §6
 
@@ -94,7 +94,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.13 capability / capability-backed state
 
-- **Meaning:** A **capability** is an instance of `@runtime$Console`, of `@runtime$Runtime`, or of a foreign capability, and of no other type. It is a reference type that stands for a single external resource and holds no state of the program; what its methods read and write is **capability-backed state**. An object that stores one is not a capability.
+- **Meaning:** A **capability** is an instance of `@runtime$Console`, `@runtime$Runtime`, `@filesystem$Filesystem`, or a foreign capability, and of no other type. Each of these capability types has one instance. A capability is a reference type that stands for a single external resource and holds no state of the program; what its methods read and write is **capability-backed state**. An object that stores one is not a capability.
 - **Why this name:** The object is the program's capability to reach that external resource: code without it cannot touch the resource's state, except by destroying or overwriting an outside handle it owns, which may change that state.
 - **Canonical home:** [`effects.md`](effects.md) §2.2
 
@@ -492,7 +492,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.12 root package
 
-- **Meaning:** The package a build starts from — the program package being built, the plugin package of a dynamic-library build, or the test package of a test build. Apart from exported lambdas, only it reaches `@program$` and declares foreign variables; a program or test package holds `main`; a library package is never one.
+- **Meaning:** The package a build starts from — the program package being built, the plugin package of a dynamic-library build, or the test package of a test build. A program or test package holds `main`, and a plugin or test package holds `export` lines; a library package is never one.
 - **Why this name:** Every other package in the build is reached from it through the dependency graph, whose root it is; whether a package is the root depends on the build, not on the package.
 - **Canonical home:** [`packages.md`](packages.md) §6.1
 
@@ -540,8 +540,8 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.20 foreign handle / data handle / outside handle / foreign capability
 
-- **Meaning:** A **foreign handle** (`#handle`) is a reference type referring to one C object. One without a free function is a **foreign capability**, referring to a C global; one with a free function owns its object, and is an **outside handle**, part of capability-backed state, when a method on a foreign capability makes it, and a **data handle**, state of the program's own, otherwise.
-- **Why this name:** C APIs already call an opaque pointer to their object a handle; "capability" is the effect model's term for an object that reaches outside state.
+- **Meaning:** A **foreign handle** (`#handle`) is a reference type referring to one C object, which it owns and releases through its free function. It is an **outside handle**, part of capability-backed state, when a method on a foreign capability makes it, and a **data handle**, state of the program's own, otherwise.
+- **Why this name:** C APIs already call an opaque pointer to their object a handle.
 - **Canonical home:** [`ffi.md`](ffi.md) §4.1
 
 ### 4.21 interface header
@@ -550,10 +550,10 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Why this name:** It is the header that states the interface between the package's C and its Zane, as opposed to the C library's own headers.
 - **Canonical home:** [`ffi.md`](ffi.md) §2.1
 
-### 4.22 foreign variable
+### 4.22 foreign capability / start-up function
 
-- **Meaning:** A symbol declared with `foreign` and a C global's symbol in place of an initializer, whose value is a foreign capability referring to that global. Only the root package and exported lambdas declare one, and pass it on.
-- **Why this name:** It is the variable counterpart of a foreign verb: declared like any symbol, with its value supplied by C.
+- **Meaning:** A **foreign capability** (`#extern`) is a capability type whose one instance is a C global of its package; C receives the global's address. Its optional **start-up function** sets the global up before the first entry point runs, when some entry point receives the capability.
+- **Why this name:** "Capability" is the effect model's term for an object that reaches outside state, and "foreign" marks what C supplies; `#extern` is C's own word for a global another file defines.
 - **Canonical home:** [`ffi.md`](ffi.md) §5.1
 
 ### 4.23 package rename / dropped package
@@ -576,7 +576,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.26 exported lambda / export line
 
-- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, with the rights of root-package code. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
+- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, and it is an entry point, as `main` is. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
 - **Why this name:** "Export" is the word C toolchains already use for a symbol a dynamic library offers, and it is the mirror of `foreign`, which brings a C symbol in.
 - **Canonical home:** [`packages.md`](packages.md) §8.2, §8.3
 
@@ -588,7 +588,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.28 context
 
-- **Meaning:** The subject of a foreign method whose type is a reference type and not a handle. C receives the context as an opaque `void *` and passes it back, during the call, as the first argument of the call's function values that declare the same subject; they may write it only when the foreign method is `mut`. A subject of a C-compatible value type crosses as a copy instead, and a subject of any other value type is an error.
+- **Meaning:** The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability. C receives the context as an opaque `void *` and passes it back, during the call, as the first argument of the call's function values that declare the same subject; they may write it only when the foreign method is `mut`. A subject of a C-compatible value type crosses as a copy instead, and a subject of any other value type is an error.
 - **Why this name:** C APIs call the pointer a callback receives back its context or user data; the Zane term keeps the first word.
 - **Canonical home:** [`ffi.md`](ffi.md) §3.8
 
@@ -615,3 +615,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** The identifier a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run. Like every declaration, a binder never reuses the identifier of a visible declaration ([`lexical.md`](lexical.md) §4.5).
 - **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block[T]`.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2.5; [`adt.md`](adt.md) §5.1; [`error-handling.md`](error-handling.md) §3.1
+
+### 4.33 entry point / capability parameter
+
+- **Meaning:** An **entry point** is `main` or an exported lambda, the verbs the system or a host calls. Its **capability parameters**, each typed with a capability type or a type with one implicit constructor from one, are filled by the program's start-up code rather than by a caller, and are left out of an exported lambda's C function. Its body may write what they hold.
+- **Why this name:** "Entry point" is the common name for where a program starts; a capability parameter is an ordinary parameter whose type makes it a capability.
+- **Canonical home:** [`effects.md`](effects.md) §6.1
