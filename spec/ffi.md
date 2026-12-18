@@ -525,6 +525,8 @@ Int nanoseconds(this Timer) => Int(this._clock:_nowNanoseconds());
 
 Destroying an outside handle calls its free function (§4.2), which may change outside state, such as by closing a file, and overwriting one calls its setter (§4.3). Both count as writes to capability-backed state: they happen at run time, where the destruction or the assignment falls, ordered as §5.6 orders every capability write. Destruction is not a write in the sense of [`effects.md`](effects.md) §4.1 ([`effects.md`](effects.md) §7.2), so the owner of an outside handle may let it be destroyed whether or not the verb may write the handle.
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#an-outside-handle-is-the-subject-of-its-own-methods) — "An outside handle is the subject of its own methods".
+
 ### 5.3 Making an outside handle is a write
 
 A foreign verb that returns an outside handle **MUST** be a `mut` method on the foreign capability the handle belongs to, or on an outside handle that belongs to it. Opening a file, preparing a statement on a connection, or accepting a connection on a listening socket is a write to outside state, and it gives its owner a handle to that state, so only a verb that may write the capability or the handle it starts from may make one.

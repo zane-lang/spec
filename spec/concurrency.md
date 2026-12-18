@@ -371,6 +371,8 @@ An element is stored by the pool, as a `ListRef` element is stored by its list (
 
 > **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-worker-pools-element-may-reference-constants) — "A worker pool's element may reference constants".
 
+> **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-step-writes-its-own-handles-and-the-funnel-writes-capabilities) — "A step writes its own handles, and the funnel writes capabilities".
+
 ### 6.5 The funnel is the one writer of the shared state
 
 A step publishes an event by calling the function value it receives with the event, which copies the event into the funnel's queue. The function value is the same for every pool whose event type is `E`, and it captures nothing (§5.2), so it publishes to the pool whose work is running the call: a step or funnel call of that pool, or a call spawned from one. A program may store the function value like any other value, and a call to it publishes to the pool running that call, whichever pool the value came from. A call made where no pool of event type `E` is running it stops the program ([`packages.md`](packages.md) §6.3). The funnel applies each published event by being called with the shared state as `this` and the event, one call at a time. The funnel is the only writer of the shared state, and it never touches an element.
@@ -406,6 +408,8 @@ Unit main(console Console) {
 
 > **Story:** [`stories/concurrency.md`](../stories/concurrency.md#workers-send-events-to-one-owner-workerpool) — "Workers send events to one owner: `WorkerPool`".
 > **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-publish-goes-to-the-running-pool-and-missed-ticks-merge) — "A publish goes to the running pool, and missed ticks merge".
+
+> **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-step-writes-its-own-handles-and-the-funnel-writes-capabilities) — "A step writes its own handles, and the funnel writes capabilities".
 
 ### 6.6 Reading a pool
 

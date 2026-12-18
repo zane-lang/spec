@@ -71,6 +71,8 @@ Any verb may read capability-backed state through a `:` call on a capability it 
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-mutating-call-is-a-write) — "A mutating call is a write".
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#an-outside-handle-is-the-subject-of-its-own-methods) — "An outside handle is the subject of its own methods".
+
 ---
 
 ## 4. Effect Enforcement
