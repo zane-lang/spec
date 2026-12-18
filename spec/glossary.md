@@ -510,7 +510,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.15 library / shelf / program package
 
-- **Meaning:** A project's **library** is its `lib/`, which other projects name by the key their manifests give it. Each directory directly in `lib/` is a **shelf**, the unit an import takes members from; a `_` shelf is a **private shelf**. A shelf or a subpackage is a **library package**. A **program package** is a `bin/` directory holding `main`; one without `main` is a **plugin package** (§4.25).
+- **Meaning:** A project's **library** is its `lib/`, which other projects name by the key their manifests give it. Each directory directly in `lib/` is a **shelf**, the unit an import takes members from; a `_` shelf is a **private shelf**. A shelf or a subpackage is a **library package**. A **program package** is a `bin/` directory holding `main`; one without `main` is a **plugin package** (§4.24).
 - **Why this name:** A library holds shelves, and a shelf holds the books a reader takes from it, as an import takes members from a shelf; a shelf is a place to take from, not an item taken. `bin/` holds the packages that become programs.
 - **Canonical home:** [`packages.md`](packages.md) §2.1, §3.1
 
@@ -556,73 +556,67 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Why this name:** "Capability" is the effect model's term for an object that reaches outside state, and "foreign" marks what C supplies; `#extern` is C's own word for a global another file defines.
 - **Canonical home:** [`ffi.md`](ffi.md) §5.1
 
-### 4.23 package rename / dropped package
-
-- **Meaning:** A `renames` row of a project's manifest gives a dependency's public shelf another name in that project, the only name its files import it by after the dependency's key. A **dropped package**, renamed to `_`, is importable by none of them and claims no name. Neither changes a compiled symbol.
-- **Why this name:** It renames the package for a whole project, where an `as` alias respells it in one file; the spelling `_` already marks hidden declarations elsewhere in the language.
-- **Canonical home:** [`dependencies.md`](dependencies.md) §2.1 and §8
-
-### 4.24 `comptime` call
+### 4.23 `comptime` call
 
 - **Meaning:** A function or `:` method call marked `comptime`, evaluated at compile time or the build fails. Unlike ordinary compile-time evaluation it may read capability-backed state, through capabilities that stand for the build machine's own; nothing in the marked call, its arguments or its handler, or in what its arguments depend on, can write capability-backed state, and its result is a value type built into the program.
 - **Why this name:** The keyword marks the stage in which the call runs. It is Zig's word for compile-time evaluation, so a reader who knows Zig understands it correctly, and it names a stage rather than a property of the verb.
 - **Canonical home:** [`effects.md`](effects.md) §5.6
 
-### 4.25 plugin package / dynamic library
+### 4.24 plugin package / dynamic library
 
 - **Meaning:** A **plugin package** is a directory of `bin/` that declares no `main` and carries `export` lines or exported lambdas. The toolchain builds it as a **dynamic library** (`.so`, `.dylib`, `.dll`) that another program loads into its own process and calls through the exported lambdas.
 - **Why this name:** "Plugin" is the common word for code that a program loads to extend itself, whatever the program is: an audio workstation, a Python interpreter, a game engine. "Dynamic library" is the platforms' own name for the file it builds.
 - **Canonical home:** [`packages.md`](packages.md) §8.1
 
-### 4.26 exported lambda / export line
+### 4.25 exported lambda / export line
 
 - **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, and it is an entry point, as `main` is. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
 - **Why this name:** "Export" is the word C toolchains already use for a symbol a dynamic library offers, and it is the mirror of `foreign`, which brings a C symbol in.
 - **Canonical home:** [`packages.md`](packages.md) §8.2, §8.3
 
-### 4.27 C-held object
+### 4.26 C-held object
 
 - **Meaning:** An object an exported lambda returned to C as `^T`. It is settled in a top-level scope of its own, C keeps it only as an opaque pointer, exported lambdas borrow it, and an exported lambda that takes it as `^T` ends it. No `&` connects two C-held objects.
 - **Why this name:** It names who holds the owner. The object is an ordinary Zane object; only the holder differs.
 - **Canonical home:** [`packages.md`](packages.md) §8.5
 
-### 4.28 context
+### 4.27 context
 
 - **Meaning:** The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability. C receives the context as an opaque `void *` and passes it back, during the call, as the first argument of the call's function values that declare the same subject; they may write it only when the foreign method is `mut`. A subject of a C-compatible value type crosses as a copy instead, and a subject of any other value type is an error.
 - **Why this name:** C APIs call the pointer a callback receives back its context or user data; the Zane term keeps the first word.
 - **Canonical home:** [`ffi.md`](ffi.md) §3.8
 
-### 4.29 C-compatible element type
+### 4.28 C-compatible element type
 
 - **Meaning:** A scalar primitive, `@primitives$U8`, or a C-compatible value type. An array or a list of one crosses into C as a view, so only the element type determines whether a container crosses.
 - **Why this name:** It names the element, because the element, not the container, determines whether C can read the memory.
 - **Canonical home:** [`ffi.md`](ffi.md) §3.3
 
-### 4.30 host / host rule
+### 4.29 host / host rule
 
 - **Meaning:** A **host** is the program that loads a dynamic library into its own process and calls its exported lambdas, such as an audio workstation loading a CLAP plugin. The **host rule** is what every host obeys: it never runs two calls that borrow one C-held object mutably at once, and never runs a call that takes a C-held object's owner beside any other call on it.
 - **Why this name:** "Host" is the word every plugin format already uses for the loading program. The spec once used it for an owner in the memory model; that meaning is retired, and the word now has only this one.
 - **Canonical home:** [`packages.md`](packages.md) §8.1; host rule [`concurrency.md`](concurrency.md) §4.7
 
-### 4.31 parameterized package / package instance
+### 4.30 parameterized package / package instance
 
 - **Meaning:** A **parameterized package** is a library package whose declaration carries a `[ ]` header of type and number parameters, `package clap[App AppKind];`. A **package instance** is the package with one argument list applied, `clap[synth$Synth]`: a package of its own, imported by that full name, with types distinct from every other instance's.
 - **Why this name:** The terms follow the terms a parameterized type already has. A package is parameterized as a type is, and *instance* is the word the compiler already uses for one concrete copy of a generic.
 - **Canonical home:** [`packages.md`](packages.md) §2.6, §3.10
 
-### 4.32 binder
+### 4.31 binder
 
 - **Meaning:** The identifier a construct gives a value that arrives from elsewhere, written without a type: a `match` arm's payload, a `?` handler's abort value, and a block argument's `(name);`, which names the value its callee passes to each run. Like every declaration, a binder never reuses the identifier of a visible declaration ([`lexical.md`](lexical.md) §4.5).
 - **Why this name:** It binds an identifier to a value and declares nothing else, which is the sense the word has in the ML family; the value's type comes from the scrutinee, the abort type, or the callee's `@concepts$Block[T]`.
 - **Canonical home:** [`control-flow.md`](control-flow.md) §2.5; [`adt.md`](adt.md) §5.1; [`error-handling.md`](error-handling.md) §3.1
 
-### 4.33 entry point / capability parameter
+### 4.32 entry point / capability parameter
 
 - **Meaning:** An **entry point** is `main` or an exported lambda, the verbs the system or a host calls. Its **capability parameters**, each typed with a capability type, which names its one instance and outlives every scope, or a **wrapper**, a type with one constructor from an `&` to one, are filled by the program's start-up code rather than by a caller, and are left out of an exported lambda's C function. Its body may write what they hold.
 - **Why this name:** "Entry point" is the common name for where a program starts; a capability parameter is an ordinary parameter whose type makes it a capability.
 - **Canonical home:** [`effects.md`](effects.md) §6.1
 
-### 4.34 import path
+### 4.33 import path
 
 - **Meaning:** What an import names its package by: a package of the importing project by its name alone, `mesh`, and a dependency's shelf by the dependency's key, `.`, and the shelf's name, `std.core`. The key never appears at a use site.
 - **Why this name:** It locates the package as a file path locates a file, library first; a path locates a package rather than naming it.

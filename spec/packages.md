@@ -160,7 +160,7 @@ An `import` declaration makes members of another package available in the source
 The package must be one the importing package may import (§4.3). An import names it by its **import path**:
 
 - a package of the importing project, a shelf or a subpackage, is named by its package name alone: `import mesh`;
-- a dependency's shelf is named by the dependency's key, then `.`, then the name the project reaches the shelf under: `import std.core`.
+- a dependency's shelf is named by the dependency's key, then `.`, then the shelf's own name: `import std.core`.
 
 ```zane
 import mesh;          // this project's shelf `lib/mesh/`
@@ -212,7 +212,7 @@ import std.math$ hide [max];
 Int max(values List[Int]) { ... }   // legal: `max` is not imported from `math`
 ```
 
-For a dependency's shelf, `pkg` is the name the project's manifest reaches it under: its own name, or the name a `renames` row gives it ([`dependencies.md`](dependencies.md) §8).
+For a dependency's shelf, `pkg` is its import path, `key.shelf` (§3.1), and a qualified member is written after the shelf's own name: `import std.math` makes `math$sqrt` legal.
 
 An import is a **spelling**, not a linkage. Every imported name resolves to its fully qualified declaration before any later stage, and the package name a compiled symbol carries is always the defining package's own name, followed for an instance by its argument list (see [`dependencies.md`](dependencies.md) §6.1), whatever spelling the importing file chose.
 
@@ -232,7 +232,7 @@ result Float = m$sqrt(value);     // legal
 result Float = math$sqrt(value);  // ILLEGAL: the file spells this package `m`
 ```
 
-Two imports that would give one entity two spellings in the same file are a compile-time error, so `import std.math` and `import std.math$sqrt` cannot both appear.
+Two imports that would give one entity two spellings in the same file are a compile-time error, so `import std.math` and `import std.math$sqrt` cannot both appear. So are two imports that would give two packages one spelling: `import std.math` and `import impostor.math` cannot both appear, and an `as` alias on one of them is the remedy.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 
@@ -344,7 +344,7 @@ A package's **own subpackages** are those whose parent it is; a subpackage of on
 
 The **public shelves** of a project are its shelves whose names do not begin with `_`. They are the only packages another project reaches.
 
-A project reaches each public shelf of its dependencies, through the dependency's key (§3.1), under the name its manifest gives it, which is the shelf's own name unless a `renames` row renames or drops it ([`dependencies.md`](dependencies.md) §2.1 and §8). A shelf the manifest drops is in none of the sets of the table above, for any of the project's packages.
+A project reaches each public shelf of its dependencies through the dependency's key and the shelf's own name (§3.1, [`dependencies.md`](dependencies.md) §8).
 
 An import of a package outside these sets is a compile-time error.
 
@@ -589,7 +589,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Library and shelf | A project's library is its `lib/`; each directory directly in it is a shelf; a shelf or a subpackage is a library package |
 | Package identity | A library, program, or plugin package is named by its directory; every test package is named `test` |
 | Package source | The `.zn` files directly in the package's directory, beside any C code ([`ffi.md`](ffi.md) §2.1) |
-| Subpackage | A directory with `.zn` files inside a shelf or a subpackage; imported only by its parent, never by another project; its name differs from every name its project reaches a dependency's shelf under |
+| Subpackage | A directory with `.zn` files inside a shelf or a subpackage; imported only by its parent, never by another project |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
 | Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them; every import form works on the instance's full name |
