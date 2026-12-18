@@ -53,6 +53,7 @@ A project whose `lib/` holds no shelf has no library. Another project reaches a 
 A package's source files are the `.zn` files directly in its directory. A package may also hold C code, which [`ffi.md`](ffi.md) §2.1 specifies. A `.zn` file directly in `lib/`, `bin/`, or `test/` is a compile-time error, as is a `.zn` file in a subdirectory of a program package. A project holds at least one library or program package.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-projects-packages-move-into-lib-bin-and-test) — "A project's packages move into `lib/`, `bin/` and `test/`".
+> **Story:** [`stories/packages.md`](../stories/packages.md#an-import-names-its-dependencys-library-and-a-library-holds-shelves) — "An import names its dependency's library, and a library holds shelves".
 
 ### 2.2 A package is named by its directory
 
@@ -170,6 +171,8 @@ import std/math$[sqrt, pow];
 The import path ends at the package. A key names a library, never a package, so `import std` and `import std$` are compile-time errors, and an import path names a dependency's shelf only, never one of its subpackages. An import path whose key no `deps` or `test-deps` row of the project's manifest holds, or whose library offers no shelf under that name, is a compile-time error. So is an import path that names a package of the importing project by a key, or a dependency's shelf without one. The dependency rules of [`dependencies.md`](dependencies.md) §8 settle which shelves a key reaches.
 
 No other package is available without an import. A file's own package is established by its `package` declaration, and its members remain available unqualified (§3.2). There is no ambient or automatically-imported package. `core` is not an exception: a file that writes `Int` imports `core` as it imports any other dependency's shelf (see [`types.md`](types.md) §2.6), most often with the whole-package form `import std/core$` (§3.3), where `std` is the key the project's manifest gives the library that offers `core`.
+
+> **Story:** [`stories/packages.md`](../stories/packages.md#an-import-names-its-dependencys-library-and-a-library-holds-shelves) — "An import names its dependency's library, and a library holds shelves".
 
 ### 3.2 Current-package members are unqualified
 

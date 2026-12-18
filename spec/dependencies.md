@@ -363,6 +363,7 @@ A rename is a spelling, like an import. It leaves the shelf's compiled symbols, 
 Within one project, the project's own shelves and program packages and the public shelves of its direct dependencies **MUST** have distinct names, and so **MUST** the public shelves of its `test-deps`. A renamed shelf counts under its row's name, and a dropped shelf under none. Each of the project's subpackages ([`packages.md`](packages.md) §2.3) **MUST** also have a package name apart from those of its direct dependencies' public shelves, since the package that holds a subpackage imports both ([`packages.md`](packages.md) §4.3). In a test build, a subpackage that a nested test package tests **MUST** also have a package name apart from those of the `test-deps`' public shelves, since that test package imports both ([`packages.md`](packages.md) §7.3); a library package never imports a package of `test-deps`. Two subpackages may still share a package name, since no package imports both. Dependency resolution aborts with an error naming both packages and the dependencies that provide them otherwise, and a `renames` row for the dependency's shelf resolves it.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#the-manifest-renames-or-drops-a-dependencys-package) — "The manifest renames or drops a dependency's package".
+> **Story:** [`stories/packages.md`](../stories/packages.md#an-import-names-its-dependencys-library-and-a-library-holds-shelves) — "An import names its dependency's library, and a library holds shelves".
 
 ---
 
