@@ -82,7 +82,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.11 funnel
 
-- **Meaning:** A worker pool's one writer of its shared state and of the capabilities that state reaches, which building the pool lends to it until the pool's scope drains, so the scope that built it neither reads, writes, nor lends them meanwhile. It applies the value-typed events the pool's steps publish, each copied into its queue, one at a time, in order per worker, and never touches an element. A step publishes through a function value that publishes to the pool of its event type whose work is running the call; called where none is, it stops the program.
+- **Meaning:** A worker pool's one writer of its shared state, and the only part of the pool that writes the capabilities that state reaches; code outside the pool may still write them, each access serialized. It applies the value-typed events the pool's steps publish, each copied into its queue, one at a time, in order per worker, and never touches an element. A step publishes through a function value that publishes to the pool of its event type whose work is running the call; called where none is, it stops the program.
 - **Why this name:** Many workers pour events in and one outlet applies them, the shape of a funnel; "handler" already names the `?` abort handler.
 - **Canonical home:** [`concurrency.md`](concurrency.md) §6.5
 

@@ -381,7 +381,9 @@ Events from one worker are applied in the order that worker published them. Even
 
 A publish is a write of the pool's state, made when the funnel applies the event. The compiler never reorders a publish against the step's other writes or leaves it out, and never evaluates one at compile time under [`effects.md`](effects.md) §5.3. A pool created inside a `comptime` call runs at compile time with that call, like every other call it makes ([`effects.md`](effects.md) §5.6).
 
-The funnel is also the one writer of the capabilities the shared state reaches. A capability that the state got from a writable source may be written by the funnel, as [`effects.md`](effects.md) §6.2 permits, and building the pool **lends** it to the pool. The loan lasts until the scope that owns the pool drains (§6.7). While it lasts, that scope and the blocks inside it **MUST NOT** read, write, or lend the capability: not as the subject of a call, not as an argument, and not through another reference. So one capability is lent to at most one pool at a time, and while a pool runs, its funnel's calls are the only writes to that capability made from the call of the entry point that built the pool, one at a time in the order the funnel applies events. A host may run another call of an exported lambda that receives the same capability at the same time (§4.7); its accesses are serialized against the funnel's by §4.5 and may fall between two events. Steps write no capability (§6.4), so output that steps produce reaches the console or a file as events the funnel applies.
+The funnel also writes the capabilities the shared state reaches. A capability that the state got from a writable source may be written by the funnel, as [`effects.md`](effects.md) §6.2 permits. Steps write no capability (§6.4), so within the pool the funnel is the one writer, and output that steps produce reaches the console or a file as events the funnel applies, one at a time, in order for each worker.
+
+The pool does not hold a capability exclusively. While it runs, the scope that built it, another pool's funnel, and a concurrent call of an exported lambda (§4.7) may read and write the same capability. Each access is serialized against the funnel's by §4.5, so every write arrives whole, but writes from different writers fall between the funnel's in an order that depends on scheduling (§3.7). A program that needs one order for all its writes to a capability makes them through one funnel.
 
 ```zane
 type Hub = #struct {
@@ -401,7 +403,7 @@ Unit main(console @runtime$Console) {
     chat WorkerPool(Session, Hub(Room(), console), Unit(this Hub, event Said) mut {
         return this!post(event);
     });
-    console!print("listening\n");    // ILLEGAL: `console` is lent to `chat`
+    console!print("listening\n");    // legal: ordered against the funnel's prints only per call
     return Unit();
 }
 ```
@@ -439,6 +441,6 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 | Worker pool | `@primitives$WorkerPool[T, S, E]` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
 | Pool element | A value type, or a reference type whose every `&` names a package constant; a value is copied in and a reference-typed element moved in; a step writes only its element, outside handles it owns included; a step call uses a fixed-size region from its start until it returns |
 | Pool state | A value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities; taken by the pool and read by steps as a snapshot |
-| Funnel | The one writer of a pool's shared state and of the capabilities it reaches, which building the pool lends it until the pool's scope drains, so the lending scope neither reads, writes, nor lends them meanwhile; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
+| Funnel | The one writer of a pool's shared state, and within the pool the one writer of the capabilities it reaches, which other code may still write, each access serialized; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
 | Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the runtime, the filesystem, a foreign capability's own state, or one outside handle's |
