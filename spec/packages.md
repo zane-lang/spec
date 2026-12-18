@@ -333,7 +333,7 @@ A package's **own subpackages** are those whose parent it is; a subpackage of on
 
 The **public shelves** of a project are its shelves whose names do not begin with `_`. They are the only packages another project reaches.
 
-A project reaches each public shelf of its dependencies, through the dependency's key (§3.1), under the name its manifest gives it, which is the package's own name unless a `renames` row renames or drops it ([`dependencies.md`](dependencies.md) §2.1 and §8). A shelf the manifest drops is in none of the sets of the table above, for any of the project's packages.
+A project reaches each public shelf of its dependencies, through the dependency's key (§3.1), under the name its manifest gives it, which is the shelf's own name unless a `renames` row renames or drops it ([`dependencies.md`](dependencies.md) §2.1 and §8). A shelf the manifest drops is in none of the sets of the table above, for any of the project's packages.
 
 An import of a package outside these sets is a compile-time error.
 
