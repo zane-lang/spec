@@ -322,7 +322,7 @@ math$vec(...)
 
 The key names the dependency's library in the import and nowhere else; no use site writes it. `import std.math` is one of several import forms; the form a file writes fixes how that shelf's members are spelled at the use site ([`packages.md`](packages.md) §3.3). A project's packages reach the **public shelves** ([`packages.md`](packages.md) §4.3) of its direct dependencies and no others. A shelf that a dependency reaches only through its own dependencies is imported by adding its library to `deps`. Source code never writes version-prefixed names.
 
-Two dependencies may each ship a shelf called `math`, and a dependency's shelf may share its package name with a package of the importing project, since their import paths differ: one file may import `std.math` and another `impostor.math`. One file that imports both gives one of them an `as` alias ([`packages.md`](packages.md) §3.4):
+Two dependencies may each ship a shelf called `math`, and a dependency's shelf may share its package name with a package of the importing project, since their import paths differ: one file may import `std.math` and another `impostor.math`. A file whose imports would give both the spelling `math` gives one of them an `as` alias ([`packages.md`](packages.md) §3.4):
 
 ```zane
 import std.math;                   // std's math, as `math`

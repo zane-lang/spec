@@ -59,7 +59,7 @@ A package's source files are the `.zn` files directly in its directory. A packag
 
 A library or program package's name is the name of its directory, in camelCase under [`lexical.md`](lexical.md) §3. A shelf's name may begin with `_`, which makes the shelf private to its project (§4.4). Every test package's name is `test` (§7.1).
 
-A project may reach a dependency's shelf under another name, which its manifest gives it ([`dependencies.md`](dependencies.md) §2.1). The shelf keeps its own name in its own project.
+A project reaches a dependency's shelf under the shelf's own name, after the key its manifest gives the dependency's library (§3.1, [`dependencies.md`](dependencies.md) §8).
 
 The names within one project are kept apart:
 
@@ -67,7 +67,7 @@ The names within one project are kept apart:
 - A program package's name differs from every shelf's name, and does not begin with `_`.
 - A subpackage's name differs from every shelf's name of its project, and does not begin with `_`.
 
-A violation is a compile-time error. A subpackage's name also differs from every name under which its project reaches a dependency's shelf, which dependency resolution checks ([`dependencies.md`](dependencies.md) §8).
+A violation is a compile-time error. A subpackage's name may equal a dependency's shelf's name, since their import paths differ (§3.1).
 
 ### 2.3 A shelf may hold subpackages
 

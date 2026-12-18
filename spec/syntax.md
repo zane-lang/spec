@@ -1188,7 +1188,7 @@ A plugin or test package may carry `export` lines beside its imports, each namin
 
 ```zane
 export packageName
-export packageName[TypeArgument, ...]
+export packageName[Argument, ...]
 export libraryKey.packageName
-export libraryKey.packageName[TypeArgument, ...]
+export libraryKey.packageName[Argument, ...]
 ```
