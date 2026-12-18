@@ -254,6 +254,8 @@ A capability parameter is a settled owner, local to the entry point's body, and 
 
 An entry point declares the capability parameters it uses, in any order. Two capability parameters of one entry point that resolve to the same capability type are a compile-time error. So is a parameter whose type has implicit constructors from two capability types, since it resolves to neither.
 
+> **Story:** [`stories/effects.md`](../stories/effects.md#entry-points-receive-capabilities-as-parameters) — "Entry points receive capabilities as parameters".
+
 ### 6.2 Constructor injection is ordinary capability wiring
 
 Capabilities may be stored into objects at construction time. This does not create ambient authority; it only records an explicit owning path by which later methods can reach the capability. A capability stored from a writable source can be written by the object's `mut` methods; a capability stored from a read-only source stays read-only (§4.4).

@@ -373,6 +373,8 @@ Unit main(console Console) {
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#main-may-abort-with-a-primitivesstring-and-the-program-ends-with-a-status) — "`main` may abort with a `@primitives$String`, and the program ends with a status".
 
+> **Story:** [`stories/effects.md`](../stories/effects.md#entry-points-receive-capabilities-as-parameters) — "Entry points receive capabilities as parameters".
+
 ### 6.3 A program ends with an exit status
 
 A program ends with an **exit status**, a number it hands to whatever started it. How the program ends determines the status:
@@ -526,6 +528,8 @@ An exported lambda is an entry point, as `main` is: the operating system calls `
 - A library package's code calls no exported lambda, its own included, so a library gains no outside access that no caller handed it.
 
 An object that keeps a capability past the call that made it stores it at construction, as any object does ([`effects.md`](effects.md) §6.2).
+
+> **Story:** [`stories/effects.md`](../stories/effects.md#entry-points-receive-capabilities-as-parameters) — "Entry points receive capabilities as parameters".
 
 ### 8.5 C holds an object in a scope of its own
 

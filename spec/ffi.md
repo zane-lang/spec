@@ -489,6 +489,8 @@ The program's start-up code calls the start-up function of each foreign capabili
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#capabilities-come-from-c) — "Capabilities come from C".
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#foreign-capabilities-are-declared-with-extern) — "Foreign capabilities are declared with `#extern`".
+
 ### 5.2 What a foreign verb touches follows from its signature
 
 What a foreign verb reads and writes outside the program is determined by its signature, and the compiler derives the effects of each call from that signature ([`effects.md`](effects.md) §5.2):
