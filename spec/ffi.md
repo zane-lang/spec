@@ -487,9 +487,13 @@ A foreign capability stands, in a foreign verb, only as the subject of a foreign
 
 The program's start-up code calls the start-up function of each foreign capability that an entry point of the build has a capability parameter resolving to, once, with the global's address, before the first entry point runs. A dynamic library calls them once for each loaded file ([`packages.md`](packages.md) §8.1). The calls run in no specified order (§6). The compiler also calls one while it builds, before a `comptime` call reads through its capability (§5.4). A foreign capability no entry point receives is never set up, and nothing in the program reaches it.
 
+A start-up function returns nothing, so it cannot report that setup failed. A start-up function whose setup can fail records the failure in the global, and the capability's foreign methods return it in their results, which the package's Zane code turns into an abort (§3.5). Nothing releases the global, either. The toolchain calls no C function for it when the program ends or a host unloads the dynamic library. A binding whose start-up function acquires a resource it must give back, such as a device it holds exclusively, gives the capability a `mut` method that gives it back, for `main` to call before it returns, or for an exported lambda a host calls before it unloads the library ([`packages.md`](packages.md) §8.2).
+
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#capabilities-come-from-c) — "Capabilities come from C".
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#foreign-capabilities-are-declared-with-extern) — "Foreign capabilities are declared with `#extern`".
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-start-up-function-reports-no-failure-and-nothing-releases-a-global) — "A start-up function reports no failure, and nothing releases a global".
 
 ### 5.2 What a foreign verb touches follows from its signature
 
@@ -715,7 +719,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Writing a handle | A data handle only as the subject of a `mut` foreign method; an outside handle as that subject, or passed to a `mut` method on the capability it belongs to; everywhere else C receives a `const` pointer |
 | Null handle results | Abort with `Unit` when the verb declares it, and stop the program otherwise |
 | Foreign capability | A `#extern{ cType; global; init; }` reference type whose one instance is a global of its package that is not thread-local; received only as an entry point's capability parameter; C receives the global's address |
-| Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other; the compiler also calls it once per build before a `comptime` call reads through the capability, and a read whose start-up function it cannot evaluate is a compile-time error |
+| Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other; the compiler also calls it once per build before a `comptime` call reads through the capability, and a read whose start-up function it cannot evaluate is a compile-time error; it reports no failure, which the global records and the capability's methods return, and nothing releases the global |
 | Outside and data handles | A handle made by a method on a foreign capability or on an outside handle is an outside handle, part of capability-backed state, and belongs to one capability; any other is a data handle, program state |
 | Effects | A method on an outside handle reaches the handle's state; a method on a foreign capability reaches its own state and the outside handles it is passed; without `mut` a read, with `mut` a write; any other foreign verb: nothing outside the program |
 | Making an outside handle | Only a `mut` method on the capability it belongs to, or on an outside handle that belongs to it, returns one |
