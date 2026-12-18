@@ -17,7 +17,7 @@ A package may hold C code beside its Zane source. The toolchain compiles that C 
 - **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. No build script runs.
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
-- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
+- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, or on an **outside handle** one makes, such as an open file or a socket, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
 - **`A callback's state is the subject`.** A foreign method's subject of a reference type that is neither a handle nor a foreign capability reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
 - **`C may call back in through exports`.** A dynamic library's host calls exported lambdas, and holds the objects they return as opaque pointers ([`packages.md`](packages.md) §8).
 - **`The declaration is trusted`.** The compiler cannot see what C code touches. A foreign verb declared without a capability that in fact reads outside state is evaluated at compile time, and the value the build machine produced is built into the program (§5.5).
@@ -348,7 +348,7 @@ type Deflater = #handle{ cType = "zane_deflater_t"; set = "zane_deflater_set"; f
 
 A handle owns its C object. A C global is reached through a foreign capability instead, which is not a handle (§5.1). A handle type is one of two kinds according to how its handles are made (§4.2):
 
-- an **outside handle**, made by a method on a foreign capability, whose C object is part of the state outside the program that the capability reaches, such as an open file or a database connection;
+- an **outside handle**, made by a `mut` method on a foreign capability or on another outside handle, whose C object is part of the state outside the program that the capability reaches, such as an open file, a database connection, or a network socket. It **belongs to** that capability, or to the capability the other handle belongs to;
 - a **data handle**, made by any other foreign verb or by C passing its object to a function value (§3.6), whose C object holds state of the program's own, such as a compression stream or a parsed document. A handle type no foreign verb returns is a data handle.
 
 Every handle type is a reference type ([`types.md`](types.md) §2.1). A handle is moved rather than copied, is settled or roaming, and may be referenced through `&` like any reference type ([`memory.md`](memory.md) §2). It has no fields: C reaches the object it refers to, and Zane reaches it only through foreign verbs.
@@ -361,7 +361,7 @@ Every handle type is a reference type ([`types.md`](types.md) §2.1). A handle i
 
 A handle is made only from a pointer C gives up: one a foreign verb returns (§3.5), as a writable `C *`, since it is later passed to its free function, or one C passes to a function value's roaming owner parameter `^H` (§3.6), which takes only a data handle. It owns a non-null pointer to its C object from then on, and is released as below however it was made.
 
-The foreign verbs that return one handle type are all methods on a foreign capability or none of them are. A type that one makes and another does not is a compile-time error, reported at the type's declaration, because it would be outside state and program state at once.
+The foreign verbs that return one handle type are all methods on a foreign capability or on an outside handle, or none of them are. A type that one makes and another does not is a compile-time error, reported at the type's declaration, because it would be outside state and program state at once. So is an outside handle type that would belong to two foreign capabilities, since its state would be part of both.
 
 When a handle is destroyed ([`lifetimes.md`](lifetimes.md) §2), its free function is called with that pointer, exactly once, before the handle's storage is reused. A handle whose owner moves on keeps its object, and only the handle that is finally destroyed releases it.
 
@@ -401,23 +401,23 @@ log = files!fs$open("b.log");             // ERROR: File has no setter
 
 A handle crosses into C as the pointer it holds. The position of the handle in the foreign verb's signature determines how C may use the object:
 
-- **An outside handle** stands, in a foreign verb, only as a parameter other than the subject of a method on a foreign capability, or as its result. C receives `C *` when the method is `mut`, and `const C *` otherwise: the object is part of the outside state the capability reaches, so a write through the capability may change it.
+- **An outside handle** stands, in a foreign verb, only as the subject of a foreign method, as a parameter of a method on the foreign capability it belongs to, or as the result of a verb that makes one (§5.3). As the subject or such a parameter, C receives `C *` when the method is `mut`, and `const C *` otherwise: the object is part of the outside state the capability reaches, so a write through the handle or through the capability may change it.
 - **A data handle** stands anywhere. C receives `C *` when it is the subject of a `mut` foreign method, and `const C *` in every other position, where it only reads the object.
 
-A data handle is written only as the subject of a `mut` method, because a `mut` method writes `this` and no other state of the program ([`effects.md`](effects.md) §4.2). A C function that changes two data handles is reached through C functions of the package that each change one of them.
+A data handle is written only as the subject of a `mut` method, because a `mut` method writes `this` and no other state of the program ([`effects.md`](effects.md) §4.2). A C function that changes two data handles is reached through C functions of the package that each change one of them. An outside handle is written as the subject of a `mut` method too, and also as a parameter of a `mut` method on its capability, which writes outside state rather than the program's (§5.6).
 
 ```zane
 @primitives$String _deflate(this Deflater, input @primitives$String) mut foreign "zane_deflate";
 @primitives$I64 _totalIn(this Deflater) foreign "zane_deflater_total_in";
 
-@primitives$Unit _write(this Fs, file File, data @primitives$String) mut foreign "zane_fwrite";
+@primitives$Unit _write(this File, data @primitives$String) mut foreign "zane_fwrite";
 ```
 
 ```c
 zane_bytes zane_deflate(zane_deflater_t *deflater, zane_bytes input);
 int64_t zane_deflater_total_in(const zane_deflater_t *deflater);
 
-void zane_fwrite(zane_fs_t *fs, zane_file_t *file, zane_bytes data);
+void zane_fwrite(zane_file_t *file, zane_bytes data);
 ```
 
 ### 4.5 A C object that depends on another
@@ -455,7 +455,7 @@ typedef struct zane_file_t zane_file_t;
 extern zane_fs_t zane_fs;
 
 zane_file_t *zane_fopen(zane_fs_t *fs, zane_bytes path);
-void zane_fwrite(zane_fs_t *fs, zane_file_t *file, zane_bytes data);
+void zane_fwrite(zane_file_t *file, zane_bytes data);
 void zane_fclose(zane_file_t *file);
 ```
 
@@ -466,7 +466,7 @@ type Fs   = #extern{ cType = "zane_fs_t"; global = "zane_fs"; }
 type File = #handle{ cType = "zane_file_t"; free = "zane_fclose"; }
 
 ^File open(this Fs, path @primitives$String) mut foreign "zane_fopen";
-@primitives$Unit write(this Fs, file File, data @primitives$String) mut foreign "zane_fwrite";
+@primitives$Unit write(this File, data @primitives$String) mut foreign "zane_fwrite";
 ```
 
 - **`cType`** is a C type, as for a handle (§4.1).
@@ -478,7 +478,7 @@ A foreign capability is a capability ([`effects.md`](effects.md) §2.2): a refer
 ```zane
 Unit main(files fs$Fs) {
     log fs$File = files!fs$open("app.log");
-    files!fs$write(log, "started\n");
+    log!fs$write("started\n");
     return Unit();
 }
 ```
@@ -498,14 +498,16 @@ What a foreign verb reads and writes outside the program is determined by its si
 | Foreign verb | Outside the program, it |
 |---|---|
 | A function, or a method on a data handle | reads and writes nothing itself |
-| A method without `mut` on a foreign capability | reads capability-backed state |
-| A `mut` method on a foreign capability | reads and writes capability-backed state |
+| A method without `mut` on a foreign capability | reads the capability's own state and that of each outside handle it is passed |
+| A `mut` method on a foreign capability | reads and writes the capability's own state and that of each outside handle it is passed |
+| A method without `mut` on an outside handle | reads the handle's state |
+| A `mut` method on an outside handle | reads and writes the handle's state |
 
-The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on a foreign capability (§4.4). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
+The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on the handle or on the capability it belongs to (§4.4). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
 
 A call also reads and writes whatever the function values it passes read and write (§3.6), as the compiler derives it for any call through a function value ([`effects.md`](effects.md) §5.2, §5.5). So a call that passes no capability, but passes a function value that writes the console, writes the console.
 
-Calls then follow the ordinary rules ([`effects.md`](effects.md) §3, §4). A read needs a verb that reaches the capability. A write needs the capability writable: in an entry point's body, a capability parameter; elsewhere, a capability reached through `this` of a `mut` method, stored from a writable source ([`effects.md`](effects.md) §6.2).
+Calls then follow the ordinary rules ([`effects.md`](effects.md) §3, §4). A read needs a verb that reaches the capability or the handle. A write needs the capability writable: in an entry point's body, a capability parameter; elsewhere, a capability reached through `this` of a `mut` method, stored from a writable source ([`effects.md`](effects.md) §6.2). A write through an outside handle needs the handle writable: reached through `this` of a `mut` method, or held by the verb itself where it may write the capability the handle belongs to ([`effects.md`](effects.md) §3).
 
 ```zane
 package time;
@@ -521,18 +523,18 @@ Timer(clock &Clock) => init{_clock = clock;}
 Int nanoseconds(this Timer) => Int(this._clock:_nowNanoseconds());
 ```
 
-Destroying an outside handle calls its free function (§4.2), which may change outside state, such as by closing a file, and overwriting one calls its setter (§4.3). Both count as writes to capability-backed state: they happen at run time, where the destruction or the assignment falls, ordered as §5.6 orders every capability write. Destruction is not a write in the sense of [`effects.md`](effects.md) §4.1 ([`effects.md`](effects.md) §7.2), so the owner of an outside handle may let it be destroyed whether or not the verb may write the capability that made it.
+Destroying an outside handle calls its free function (§4.2), which may change outside state, such as by closing a file, and overwriting one calls its setter (§4.3). Both count as writes to capability-backed state: they happen at run time, where the destruction or the assignment falls, ordered as §5.6 orders every capability write. Destruction is not a write in the sense of [`effects.md`](effects.md) §4.1 ([`effects.md`](effects.md) §7.2), so the owner of an outside handle may let it be destroyed whether or not the verb may write the handle.
 
 ### 5.3 Making an outside handle is a write
 
-A foreign verb that returns an outside handle **MUST** be a `mut` method on a foreign capability. Opening a file or a connection is a write to outside state, and it gives its owner a handle to that state, so only a verb that may write the capability may make one.
+A foreign verb that returns an outside handle **MUST** be a `mut` method on the foreign capability the handle belongs to, or on an outside handle that belongs to it. Opening a file, preparing a statement on a connection, or accepting a connection on a listening socket is a write to outside state, and it gives its owner a handle to that state, so only a verb that may write the capability or the handle it starts from may make one.
 
 ```zane
 ^Database?@primitives$Unit _open(this Sqlite, path @primitives$String) mut foreign "zane_sqlite_open";
-^_RawStatement?@primitives$Unit _prepare(this Sqlite, database Database, sql @primitives$String) mut foreign "zane_sqlite_prepare";
+^_RawStatement?@primitives$Unit _prepare(this Database, sql @primitives$String) mut foreign "zane_sqlite_prepare";
 ```
 
-A foreign verb that returns a data handle is any foreign verb that is not a method on a foreign capability.
+A foreign verb that returns a data handle is any foreign verb that is a method neither on a foreign capability nor on an outside handle.
 
 ### 5.4 Compile-time evaluation of foreign calls
 
@@ -553,9 +555,9 @@ A call to a foreign verb that reads capability-backed state is not evaluated at 
 
 ### 5.5 A foreign verb that touches outside state MUST be marked
 
-The compiler cannot see what a C function reads or writes. It trusts each foreign verb's signature (§5.2): a foreign verb that is not a method on a foreign capability is taken to read and write nothing outside the program.
+The compiler cannot see what a C function reads or writes. It trusts each foreign verb's signature (§5.2): a foreign verb that is a method neither on a foreign capability nor on an outside handle is taken to read and write nothing outside the program.
 
-A foreign verb whose C function reads or writes state outside the program **MUST** be declared as a method on the foreign capability that reaches that state, `mut` if it writes. Outside state includes anything one run of the program can see differently from another: a file, the clock, the environment, a random source, a device, another process, and a C variable that another call changes.
+A foreign verb whose C function reads or writes state outside the program **MUST** be declared as a method on the foreign capability that reaches that state, or on the outside handle that refers to it, `mut` if it writes. Outside state includes anything one run of the program can see differently from another: a file, the clock, the environment, a random source, a device, another process, and a C variable that another call changes.
 
 A data handle's free function and setter **MUST** read and write no outside state. They are named by the handle's type rather than declared as verbs, so no capability can mark them, and they run where the program destroys or overwrites the handle, which a computation evaluated at compile time may do (§5.4). An outside handle's free function and setter may touch outside state, since running them counts as a capability write (§5.3).
 
@@ -618,9 +620,11 @@ Only the author of a binding can keep this rule, and every user of the binding r
 
 A call to a foreign verb that touches no capability may run in parallel with other work, including other calls to the same C function, as any call that writes nothing its caller can see ([`concurrency.md`](concurrency.md) §2.1). Its C code is therefore called from more than one thread at a time.
 
-C state is independent per handle. A `mut` method on a foreign capability that takes an outside handle writes that handle's state and only reads the capability's own; one that takes no outside handle writes the capability's own state. A method without `mut` reads the same state. Two calls therefore conflict only when they reach the same capability's own state or the same outside handle's, and the destruction and overwriting of an outside handle (§5.2) count as writes to that handle's state and to the own state of the capability whose method made it (§4.4). Conflicting calls are ordered by [`concurrency.md`](concurrency.md) §4.5: reads may run together, and a write is serialized with every other read and write of the same state. The compiler cannot see what C code behind two handles shares, so a package whose C does share state between them routes every call that reaches it through methods of one capability that take no outside handle; the destruction of that capability's outside handles is ordered against those calls already.
+C state is independent per handle. A method on an outside handle reaches that handle's state alone, and a method on a foreign capability reaches the capability's own state and that of each outside handle it is passed, as §5.2 sets out. Two calls therefore conflict only when they reach the same capability's own state or the same outside handle's, and the destruction and overwriting of an outside handle (§5.2) count as writes to that handle's state and to the own state of the capability it belongs to (§4.1). Conflicting calls are ordered by [`concurrency.md`](concurrency.md) §4.5: reads may run together, and a write is serialized with every other read and write of the same state. Calls on two sockets therefore run in parallel, and two calls on one socket do not.
 
-A foreign handle is a reference type, so a spawned call never mutates one ([`concurrency.md`](concurrency.md) §4.2), though a worker pool's element may own one ([`concurrency.md`](concurrency.md) §6.4). Calls that only read a handle may run at the same time.
+The compiler cannot see what C code behind two handles shares, so a package whose C does share state between them declares every verb that reaches the shared state as a method on the capability, passed the handles it touches. Each such call reaches the capability's own state, so it is ordered against every other, and against the destruction of the capability's outside handles.
+
+A foreign handle is a reference type, so a spawned call never mutates one ([`concurrency.md`](concurrency.md) §4.2). A worker pool's step writes the outside handles its element owns ([`concurrency.md`](concurrency.md) §6.4), and steps of different elements write different handles. Calls that only read a handle may run at the same time.
 
 ---
 
@@ -704,13 +708,13 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Views | Valid for the call only; C never writes or keeps them; a returned `zane_bytes` is copied, unless it starts at the bytes the call's last `zane_bytes_alloc` gave and its `size` is at most the size passed to that call; a string parameter C declares `const char *` arrives NUL-terminated |
 | Foreign handle | A `#handle{ cType; set; free; }` reference type referring to one C object it owns; its free function releases the object when the handle is destroyed, and one drain releases its handles in the reverse of the order they were made |
 | Overwriting a handle | A settled handle is overwritten only through its setter, which keeps the C object's address and the handle's place in the release order; one overwrite runs its setters in the reverse of the order the handles were made; a type without one is never overwritten in a settled place |
-| Writing a handle | A data handle only as the subject of a `mut` foreign method; an outside handle in a `mut` method on a foreign capability; everywhere else C receives a `const` pointer |
+| Writing a handle | A data handle only as the subject of a `mut` foreign method; an outside handle as that subject, or passed to a `mut` method on the capability it belongs to; everywhere else C receives a `const` pointer |
 | Null handle results | Abort with `Unit` when the verb declares it, and stop the program otherwise |
 | Foreign capability | A `#extern{ cType; global; init; }` reference type whose one instance is a global of its package that is not thread-local; received only as an entry point's capability parameter; C receives the global's address |
 | Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other |
-| Outside and data handles | A handle made by a method on a foreign capability is an outside handle, part of capability-backed state; any other is a data handle, program state |
-| Effects | A method on a foreign capability without `mut`: a read; with `mut`: a write; any other foreign verb: nothing outside the program |
-| Making an outside handle | Only a `mut` method on a foreign capability returns one |
+| Outside and data handles | A handle made by a method on a foreign capability or on an outside handle is an outside handle, part of capability-backed state, and belongs to one capability; any other is a data handle, program state |
+| Effects | A method on an outside handle reaches the handle's state; a method on a foreign capability reaches its own state and the outside handles it is passed; without `mut` a read, with `mut` a write; any other foreign verb: nothing outside the program |
+| Making an outside handle | Only a `mut` method on the capability it belongs to, or on an outside handle that belongs to it, returns one |
 | Compile-time evaluation | A foreign call that reads no capability-backed state may be evaluated at compile time, giving the target's result, unless the computation observes an address or leaves a data handle it made alive; inside a `comptime` call one that reads is evaluated too, when every C function it reaches has a body in the build |
 | Undeclared outside state | A foreign verb that touches outside state without its capability, or a data handle's free function or setter that touches it at all, may be folded with the build machine's value, dropped, merged, reordered, or parallelized |
-| Concurrency | Capability-free foreign calls may run in parallel; capability calls conflict only on the same capability's own state or the same outside handle's, since C state is independent per handle |
+| Concurrency | Capability-free foreign calls may run in parallel; calls that touch outside state conflict only on the same capability's own state or the same outside handle's, since C state is independent per handle; C that shares state between handles is reached only through methods on the capability |

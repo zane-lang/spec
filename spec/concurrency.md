@@ -13,7 +13,7 @@ Zane separates **parallelism** (compiler-managed, unobservable) from **concurren
 - **`Implicit parallelism`.** The compiler may run provably independent work in parallel when it cannot change program results.
 - **`Explicit concurrency`.** `spawn` starts a concurrent function or method call; ordering is the programmer’s responsibility. A worker pool runs bulk work: many workers that run the same step, each on an element of its own.
 - **`Water-tower lifetimes`.** Objects owned in a scope live until all spawned work in that scope completes.
-- **`Mutation needs a value subject`.** A spawned call may mutate only a value-typed subject; a value type's transitive alias-freedom lets the compiler rule out a data race from the subject's type, and at most one spawn may mutably borrow a given location. A worker pool's element may also be a reference type whose every `&` names a constant.
+- **`Mutation needs a value subject`.** A spawned call may mutate only a value-typed subject; a value type's transitive alias-freedom lets the compiler rule out a data race from the subject's type, and at most one spawn may mutably borrow a given location. A worker pool's element may also be a reference type whose every `&` names a constant, and its step writes the outside handles the element owns, such as a socket; only the pool's funnel writes the pool's shared state and the capabilities it reaches.
 - **`Plain calls return in order`.** A call without `spawn` returns before the statement after it runs; the caller chooses concurrency at the call site, and a verb's signature is the same either way.
 
 ---
@@ -162,7 +162,7 @@ A spawned call may **mutate** state only through a value-typed subject. A `mut` 
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-mutating-call-is-a-write) — "A mutating call is a write".
 
-A direct consequence is that spawned work never mutates a reference-typed object, so every concurrent **read** of the reference-typed object graph is safe by construction. A worker pool's element is the one exception: it may be a reference type, because no `&` reachable from it names an object the program writes (§6.4).
+A direct consequence is that spawned work never mutates a reference-typed object, so every concurrent **read** of the reference-typed object graph is safe by construction. A worker pool's element and its shared state are the exceptions: each may be a reference type, because the pool alone owns it and no `&` reachable from it names an object the program writes (§6.4, §6.5).
 
 ### 4.3 Single writer per storage location
 
@@ -296,11 +296,11 @@ Zane does not define a dedicated `Process` type, actor primitive, or channel pri
 `@primitives$WorkerPool[T, S, E]` is a reference-type primitive. `T` is the element type, `S` the shared state, and `E` the event a step publishes to the funnel. `core` declares `WorkerPool[T, S, E]` over it, and `EventSource` over `@primitives$EventSource` (§6.3). The primitive's two constructors take the element type as an explicit parameter ([`generics.md`](generics.md) §5.3):
 
 ```zane
-@primitives$WorkerPool[T, S, E](T Either, state S Type, funnel [@primitives$Unit|this S, E Type] mut)
+@primitives$WorkerPool[T, S, E](T Either, state ^S Either, funnel [@primitives$Unit|this S, E Type] mut)
 @primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T Either)
 ```
 
-The first builds a pool with shared state `state` and the funnel that writes it. The element may be of either kind ([`generics.md`](generics.md) §3.3). `S` is of kind `Type`, since workers read it by snapshot (§4.4). `E` is of kind `Type` too, since a published event waits in the funnel's queue after the step that published it has returned (§6.5). The second builds a pool whose workers share nothing.
+The first builds a pool with shared state `state` and the funnel that writes it. The element may be of either kind ([`generics.md`](generics.md) §3.3). So may the shared state, which the pool takes as `start` takes an element: a value type, or a reference type whose every field is of a value type or an `&` naming a package constant or a capability, so that workers can read it by snapshot (§4.4, §6.5). `E` is of kind `Type`, since a published event waits in the funnel's queue after the step that published it has returned (§6.5). The second builds a pool whose workers share nothing.
 
 ```zane
 chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
@@ -317,7 +317,7 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 @primitives$Unit start(this @primitives$WorkerPool[T, S, E], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
 ```
 
-`start` takes the element into the pool and returns at once. A reference-typed element moves in, and a value-typed one is copied in, as a `ListRef` takes its elements ([`memory.md`](memory.md) §2.9). The step then runs concurrently with the caller and with every other worker. Each call of the step receives the element as `this`, the pool's state as a read-only parameter, and a function value that publishes an event to the funnel. The state a step call receives is a coherent snapshot taken when the call begins (§4.4), so that state does not change during the call. When the step returns `false`, the element is destroyed and leaves the pool.
+`start` takes the element into the pool and returns at once. A reference-typed element moves in, and a value-typed one is copied in, as a `ListRef` takes its elements ([`memory.md`](memory.md) §2.9). The step then runs concurrently with the caller and with every other worker. Each call of the step receives the element as `this`, the pool's state as a read-only parameter, and a function value that publishes an event to the funnel. The state a step call receives is a coherent snapshot taken when the call begins (§4.4), so that state does not change during the call. A snapshot of a reference-typed state copies its value fields and its `&`s, so it names the same capabilities, which the step may only read. When the step returns `false`, the element is destroyed and leaves the pool.
 
 A pool built without state has `start` overloads whose step takes only its element:
 
@@ -349,13 +349,21 @@ A step is designed never to wait: it reads only values that already exist, and t
 
 ### 6.4 An element may reference constants
 
-An element is a value type, or a reference type every `&` of which, however deep, names a **constant**: a package constant ([`packages.md`](packages.md) §5.1) or a capability. This rule is an exception to §4.2 that keeps the guarantee §4.2 provides, for two reasons. The pool alone owns the element, so no other path reaches the element. And no `&` in the element reaches program state that anything writes: a package constant is immutable, and a capability holds no state of the program ([`effects.md`](effects.md) §2.2). A call through a capability changes only capability-backed state, which §4.5 orders. A capability that the element got from a writable source may be written through the element, as [`effects.md`](effects.md) §6.2 permits; a capability that the element got from a read-only source stays read-only.
+An element is a value type, or a reference type every `&` of which, however deep, names a **package constant** ([`packages.md`](packages.md) §5.1). This rule is an exception to §4.2 that keeps the guarantee §4.2 provides, for two reasons. The pool alone owns the element, so no other path reaches the element. And no `&` in the element reaches state that anything writes, since a package constant is immutable.
+
+A step therefore writes its element and nothing else. That includes the outside handles the element owns, such as a socket ([`ffi.md`](ffi.md) §4.1), which the step writes through `this` ([`effects.md`](effects.md) §3). Two elements never own one handle, since a handle is moved and never copied, so the steps of different elements write different outside state and run in parallel ([`ffi.md`](ffi.md) §5.6). A step reaches a capability only through the shared state, which it reads (§6.5).
 
 ```zane
 type Session = #struct {
-    net &Net;          // a capability: allowed
-    socket Socket;     // owned by the element
+    socket net$Socket;     // owned by the element
     seen Int;
+}
+
+Bool talk(this Session, shared Room, publish [Unit|Said]) mut {
+    line String = this.socket!net$receive();
+    publish(Said(line));
+    this.seen = this.seen + Int(1);
+    return Bool(true);
 }
 ```
 
@@ -371,6 +379,31 @@ Events from one worker are applied in the order that worker published them. Even
 
 A publish is a write of the pool's state, made when the funnel applies the event. The compiler never reorders a publish against the step's other writes or leaves it out, and never evaluates one at compile time under [`effects.md`](effects.md) §5.3. A pool created inside a `comptime` call runs at compile time with that call, like every other call it makes ([`effects.md`](effects.md) §5.6).
 
+The funnel is also the one writer of the capabilities the shared state reaches. A capability that the state got from a writable source may be written by the funnel, as [`effects.md`](effects.md) §6.2 permits, and building the pool **lends** it to the pool. The loan lasts until the scope that owns the pool drains (§6.7). While it lasts, that scope and the blocks inside it **MUST NOT** read, write, or lend the capability: not as the subject of a call, not as an argument, and not through another reference. So one capability is lent to at most one pool at a time, and while a pool runs, its funnel's calls are the only writes to that capability, made one at a time in the order the funnel applies events. Steps write no capability (§6.4), so output that steps produce reaches the console or a file as events the funnel applies.
+
+```zane
+type Hub = #struct {
+    room Room;
+    console &Console;
+}
+
+Hub(room Room, console &Console) => init{room; console;}
+
+Unit post(this Hub, event Said) mut {
+    this.console!print(event.text);
+    this.room!add(event);
+    return Unit();
+}
+
+Unit main(console Console) {
+    chat WorkerPool(Session, Hub(Room(), console), Unit(this Hub, event Said) mut {
+        return this!post(event);
+    });
+    console!print("listening\n");    // ILLEGAL: `console` is lent to `chat`
+    return Unit();
+}
+```
+
 > **Story:** [`stories/concurrency.md`](../stories/concurrency.md#workers-send-events-to-one-owner-workerpool) — "Workers send events to one owner: `WorkerPool`".
 > **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-publish-goes-to-the-running-pool-and-missed-ticks-merge) — "A publish goes to the running pool, and missed ticks merge".
 
@@ -381,7 +414,7 @@ S state(this @primitives$WorkerPool[T, S, E])
 @primitives$List[T] elements(this @primitives$WorkerPool[T, S, E])
 ```
 
-`state` returns a snapshot of the shared state. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it.
+`state` returns a snapshot of the shared state. It is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it.
 
 ### 6.7 A pool's scope waits for its workers
 
@@ -400,7 +433,8 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 | Mutation | A spawned mutating call requires a value-typed subject, which is the only path by which a call writes caller-visible state, except that an entry point's body may write the capabilities its capability parameters hold; at most one mutable borrow per storage location; the spawning scope writes no owner it lent a spawn until its block drains; a spawn in a loop body completes before the next pass; concurrent reads take a coherent snapshot |
 | Snapshot of a boxed value | A value owning boxed members is snapshotted by a walk bounded at the scope's live block count — a depth no correct walk can reach, so exhaustion always indicates recycled bytes and stays retryable — that validates structure-directing metadata before typed interpretation and validates each handle's complete payload span — address, size, and alignment, inside a live region; the copy allocates in its destination binding's scope, rejected attempts return all provisional blocks before retrying, and a retry costs O(structure) |
 | Worker pool | `@primitives$WorkerPool[T, S, E]` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
-| Pool element | A value type, or a reference type whose every `&` names a package constant or a capability; a value is copied in and a reference-typed element moved in; a step call uses a fixed-size region from its start until it returns |
-| Funnel | The one writer of a pool's value-typed shared state; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
+| Pool element | A value type, or a reference type whose every `&` names a package constant; a value is copied in and a reference-typed element moved in; a step writes only its element, outside handles it owns included; a step call uses a fixed-size region from its start until it returns |
+| Pool state | A value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities; taken by the pool and read by steps as a snapshot |
+| Funnel | The one writer of a pool's shared state and of the capabilities it reaches, which building the pool lends it until the pool's scope drains, so the lending scope neither reads, writes, nor lends them meanwhile; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
 | Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the runtime, the filesystem, a foreign capability's own state, or one outside handle's |

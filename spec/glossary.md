@@ -40,7 +40,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.4 value-typed mutation rule
 
-- **Meaning:** A spawned call may mutate only a value-typed subject, and at most one live spawn may mutably borrow a given storage location; a worker pool's element may also be a reference type whose every `&` names a constant. A value type is transitively alias-free, so the rule rules out an aliased data race from the subject's type alone; concurrent reads take a coherent snapshot instead of serializing.
+- **Meaning:** A spawned call may mutate only a value-typed subject, and at most one live spawn may mutably borrow a given storage location; a worker pool's element may also be a reference type whose every `&` names a package constant, and so may its shared state, whose `&`s may also name capabilities. A value type is transitively alias-free, so the rule rules out an aliased data race from the subject's type alone; concurrent reads take a coherent snapshot instead of serializing.
 - **Why this name:** Concurrent mutation is gated on the subject being a value type — the property that makes race-freedom checkable without whole-program alias analysis.
 - **Canonical home:** [`concurrency.md`](concurrency.md) §4.2, §4.3, and §6.4
 
@@ -76,13 +76,13 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 2.10 worker pool / element
 
-- **Meaning:** `@primitives$WorkerPool[T, S, E]`, which runs bulk work: each worker is an **element** that `start` copies in, or moves in when it is a reference type, and a step the runtime calls again right away, or when an event source is ready or the shared state changed. Workers share a value-typed state that only the funnel writes.
+- **Meaning:** `@primitives$WorkerPool[T, S, E]`, which runs bulk work: each worker is an **element** that `start` copies in, or moves in when it is a reference type, and a step the runtime calls again right away, or when an event source is ready or the shared state changed. Workers share a state that only the funnel writes, which the pool takes: a value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities. A step writes only its element, the outside handles it owns included.
 - **Why this name:** A pool holds many workers in the sense of [`control-flow.md`](control-flow.md) §3.7, each a subject and its step, and "pool" is the usual word for many interchangeable workers; "element" is the standard term for an item that a container holds.
 - **Canonical home:** [`concurrency.md`](concurrency.md) §6
 
 ### 2.11 funnel
 
-- **Meaning:** A worker pool's one writer of its shared state. It applies the value-typed events the pool's steps publish, each copied into its queue, one at a time, in order per worker, and never touches an element. A step publishes through a function value that publishes to the pool of its event type whose work is running the call; called where none is, it stops the program.
+- **Meaning:** A worker pool's one writer of its shared state and of the capabilities that state reaches, which building the pool lends to it until the pool's scope drains, so the scope that built it neither reads, writes, nor lends them meanwhile. It applies the value-typed events the pool's steps publish, each copied into its queue, one at a time, in order per worker, and never touches an element. A step publishes through a function value that publishes to the pool of its event type whose work is running the call; called where none is, it stops the program.
 - **Why this name:** Many workers pour events in and one outlet applies them, the shape of a funnel; "handler" already names the `?` abort handler.
 - **Canonical home:** [`concurrency.md`](concurrency.md) §6.5
 
@@ -95,7 +95,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 ### 2.13 capability / capability-backed state
 
 - **Meaning:** A **capability** is an instance of `@runtime$Console`, `@runtime$Runtime`, `@filesystem$Filesystem`, or a foreign capability, and of no other type. Each of these capability types has one instance. A capability is a reference type that stands for a single external resource and holds no state of the program; what its methods read and write is **capability-backed state**. An object that stores one is not a capability.
-- **Why this name:** The object is the program's capability to reach that external resource: code without it cannot touch the resource's state, except by destroying or overwriting an outside handle it owns, which may change that state.
+- **Why this name:** The object is the program's capability to reach that external resource: code without it cannot touch the resource's state, except through an outside handle that a holder of the capability made, which reaches the part of that state it refers to.
 - **Canonical home:** [`effects.md`](effects.md) §2.2
 
 ---
@@ -540,9 +540,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.20 foreign handle / data handle / outside handle / foreign capability
 
-- **Meaning:** A **foreign handle** (`#handle`) is a reference type referring to one C object, which it owns and releases through its free function. It is an **outside handle**, part of capability-backed state, when a method on a foreign capability makes it, and a **data handle**, state of the program's own, otherwise.
+- **Meaning:** A **foreign handle** (`#handle`) is a reference type referring to one C object, which it owns and releases through its free function. It is an **outside handle**, part of capability-backed state, when a method on a foreign capability or on another outside handle makes it, and a **data handle**, state of the program's own, otherwise. An outside handle belongs to one foreign capability, and the foreign methods whose subject it is read and write the outside state it refers to, so such calls on two different outside handles never conflict. A verb writes one it reaches through `this` of a `mut` method, and one held in its own storage only where it may write the capability the handle belongs to.
 - **Why this name:** C APIs already call an opaque pointer to their object a handle.
-- **Canonical home:** [`ffi.md`](ffi.md) §4.1
+- **Canonical home:** [`ffi.md`](ffi.md) §4.1; writing an outside handle in [`effects.md`](effects.md) §3
 
 ### 4.21 interface header
 

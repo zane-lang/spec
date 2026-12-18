@@ -65,6 +65,8 @@ Every verb may also write storage it owns itself, which its caller never sees. W
 
 An entry point is the one exception: its body may write the capabilities its capability parameters hold, which no caller lent it (§6.1).
 
+Storage a verb owns is not always unseen by its caller. An **outside handle** ([`ffi.md`](ffi.md) §4.1), such as an open file or a socket, refers to capability-backed state, so a write through it changes state outside the program whoever owns the handle. A `mut` method writes the outside handles it reaches through `this`, like everything else it reaches there. Any other outside handle a verb holds, in a local or in an object a local owns, it writes only where it may write the capability the handle belongs to: in an entry point's body holding that capability as a capability parameter, or in a `mut` method whose `this` reaches it writably. A function or a method without `mut` therefore writes no outside handle, though it may let one it owns be destroyed ([`ffi.md`](ffi.md) §5.2).
+
 Any verb may read capability-backed state through a `:` call on a capability it reaches. A read is not a write, so it does not change what the verb may write. It matters only for ordering against concurrent writes ([`concurrency.md`](concurrency.md) §4.5) and for what the compiler may evaluate ahead of time (§5.3).
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-mutating-call-is-a-write) — "A mutating call is a write".
@@ -391,6 +393,7 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Method without `mut`, function | Write nothing their caller can see |
 | Read-only binding | Every parameter other than a `mut` method's `this`; accepts neither an assignment nor a `!` call |
 | Derived reference | A reference derived from a read-only binding stays read-only wherever it goes; a `!` call whose subject reaches one is an error |
+| Outside handle | Written by a `mut` method that reaches it through `this`, or, held in a verb's own storage, only where the verb may write the capability it belongs to |
 | Entry point | `main` or an exported lambda; its capability parameters, each a capability type or a type with one implicit constructor from one, are filled by the program's start-up code, and its body may write what they hold |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
