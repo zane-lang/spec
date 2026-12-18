@@ -335,10 +335,10 @@ A fully expanded cache path for the `math` example therefore looks like:
 
 ## 8. Importing a Dependency's Shelves
 
-Source code imports a dependency's shelf by its import path ([`packages.md`](packages.md) §3.1): the key the project's manifest gives the dependency, then `/`, then the name the project reaches the shelf under, which is the shelf's own name unless a `renames` row gives it another (§2.1):
+Source code imports a dependency's shelf by its import path ([`packages.md`](packages.md) §3.1): the key the project's manifest gives the dependency, then `.`, then the name the project reaches the shelf under, which is the shelf's own name unless a `renames` row gives it another (§2.1):
 
 ```zane
-import std/math;
+import std.math;
 ```
 
 And uses its members through the shelf's name:
@@ -347,16 +347,16 @@ And uses its members through the shelf's name:
 math$vec(...)
 ```
 
-The key names the dependency's library in the import and nowhere else; no use site writes it. `import std/math` is one of several import forms; the form a file writes fixes how that shelf's members are spelled at the use site ([`packages.md`](packages.md) §3.3). A project's packages reach the **public shelves** ([`packages.md`](packages.md) §4.3) of its direct dependencies and no others. A shelf that a dependency reaches only through its own dependencies is imported by adding its library to `deps`. Source code never writes version-prefixed names.
+The key names the dependency's library in the import and nowhere else; no use site writes it. `import std.math` is one of several import forms; the form a file writes fixes how that shelf's members are spelled at the use site ([`packages.md`](packages.md) §3.3). A project's packages reach the **public shelves** ([`packages.md`](packages.md) §4.3) of its direct dependencies and no others. A shelf that a dependency reaches only through its own dependencies is imported by adding its library to `deps`. Source code never writes version-prefixed names.
 
 A shelf that a `renames` row renames is imported by the row's name, and only by that name:
 
 ```zane
-import std/math;               // std's math
-import impostor/impostorMath;  // impostor's math
+import std.math;               // std's math
+import impostor.impostorMath;  // impostor's math
 ```
 
-An import that names a renamed shelf by its own name, as `import impostor/math` does, is a compile-time error. No package of the project imports a dropped shelf, one whose row names `_`. The name a project reaches a shelf under is the same in every one of its files: a file's `as` alias ([`packages.md`](packages.md) §3.3) is one more spelling of that shelf, never a route to another shelf.
+An import that names a renamed shelf by its own name, as `import impostor.math` does, is a compile-time error. No package of the project imports a dropped shelf, one whose row names `_`. The name a project reaches a shelf under is the same in every one of its files: a file's `as` alias ([`packages.md`](packages.md) §3.3) is one more spelling of that shelf, never a route to another shelf.
 
 A rename is a spelling, like an import. It leaves the shelf's compiled symbols, which carry its own name (§6.1), unchanged. It leaves the dependency's own packages unchanged too, since they import the shelf under the names their own manifest gives. The toolchain still compiles and links a renamed or dropped shelf wherever a package that imports it is.
 

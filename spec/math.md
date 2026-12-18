@@ -141,7 +141,7 @@ Float sqrt(value Float) => Float(@math$sqrt(value));
 Int shiftLeft(value Int, count Int) => Int(@math$shiftLeft(value, count));
 ```
 
-A program that depends on `core`'s library reaches `math` through the same key as `core`, and imports it by the name its manifest gives it, `math` unless it renames it ([`dependencies.md`](dependencies.md) §8): `import std/math$` where the manifest keys that library `std`. Examples in this document are written as though `import std/math$` were present beside `import std/core$` in each file.
+A program that depends on `core`'s library reaches `math` through the same key as `core`, and imports it by the name its manifest gives it, `math` unless it renames it ([`dependencies.md`](dependencies.md) §8): `import std.math$` where the manifest keys that library `std`. Examples in this document are written as though `import std.math$` were present beside `import std.core$` in each file.
 
 > **Story:** [`stories/math.md`](../stories/math.md#the-math-functions-move-out-of-core-into-a-math-package) — "The math functions move out of `core` into a `math` package".
 
@@ -150,8 +150,8 @@ A program that depends on `core`'s library reaches `math` through the same key a
 The math functions are functions rather than methods, because each computes its result from its inputs ([`functions.md`](functions.md) §3.6). A call is an ordinary function call:
 
 ```zane
-import std/core$;
-import std/math$;
+import std.core$;
+import std.math$;
 
 distance Float = sqrt(dx * dx + dy * dy);
 angle Float = atan2(y, x);

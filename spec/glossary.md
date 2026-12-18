@@ -624,6 +624,6 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.34 import path
 
-- **Meaning:** What an import names its package by: a package of the importing project by its name alone, `mesh`, and a dependency's shelf by the dependency's key, `/`, and the shelf's name, `std/core`. The key never appears at a use site.
-- **Why this name:** It locates the package as a file path locates a file, library first, with the same `/`; a path locates a package rather than naming it.
+- **Meaning:** What an import names its package by: a package of the importing project by its name alone, `mesh`, and a dependency's shelf by the dependency's key, `.`, and the shelf's name, `std.core`. The key never appears at a use site.
+- **Why this name:** It locates the package as a file path locates a file, library first; a path locates a package rather than naming it.
 - **Canonical home:** [`packages.md`](packages.md) §3.1

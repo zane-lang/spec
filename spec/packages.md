@@ -14,7 +14,7 @@ Zane packages are directory-defined namespaces and compilation units that contai
 - **`The directory names the package`.** Every source file of a library or program package declares the name of the directory that holds it, so that a file copied or moved into the wrong package is detected; every test package's files declare `package test` (§7.1).
 - **`One compilation unit`.** All source files in a package compile together without source-order dependencies.
 - **`A library is made of shelves`.** A project's library is the shelves in its `lib/`, the packages other projects use directly. A project's shelves import one another; a shelf may hold subpackages that only it imports.
-- **`An import names where a package comes from`.** An import of another project's shelf names that project's library first, as in `import std/core$`; a package of the file's own project is named alone.
+- **`An import names where a package comes from`.** An import of another project's shelf names that project's library first, as in `import std.core$`; a package of the file's own project is named alone.
 - **`The import form is the spelling`.** An import makes members of one package available to one source file, written in the form the import gives them — qualified, aliased, or bare.
 - **`One spelling per entity`.** The spelling an import gives an entity is the only way the file may write that entity.
 - **`No implicit packages`.** A file's own package is established by its `package` declaration and its members remain unqualified. Every other package, `core` included, requires an import.
@@ -100,7 +100,7 @@ A library package, a shelf or a subpackage, may declare type and number paramete
 ```zane
 package clap[App AppKind];
 
-import std/core$;
+import std.core$;
 
 kind AppKind = #Type;
 AppKind.id String;
@@ -122,7 +122,7 @@ The library reads everything else it needs through the associated members of `Ap
 ```zane
 package synth;
 
-import std/core$;
+import std.core$;
 
 type Synth = #struct { _voices Int; }
 type Dsp = #struct { _rate Float; }
@@ -160,17 +160,17 @@ An `import` declaration makes members of another package available in the source
 The package must be one the importing package may import (§4.3). An import names it by its **import path**:
 
 - a package of the importing project, a shelf or a subpackage, is named by its package name alone: `import mesh`;
-- a dependency's shelf is named by the dependency's key, then `/`, then the name the project reaches the shelf under: `import std/core`.
+- a dependency's shelf is named by the dependency's key, then `.`, then the name the project reaches the shelf under: `import std.core`.
 
 ```zane
 import mesh;          // this project's shelf `lib/mesh/`
-import std/core$;     // the shelf `core` of the library this project's manifest keys `std`
-import std/math$[sqrt, pow];
+import std.core$;     // the shelf `core` of the library this project's manifest keys `std`
+import std.math$[sqrt, pow];
 ```
 
-The import path ends at the package. A key names a library, never a package, so a key alone never imports from its dependency: `import std` names a package of the importing project called `std`, and is a compile-time error when the project has none. An import path names a dependency's shelf only, never one of its subpackages. An import path whose key no `deps` or `test-deps` row of the project's manifest holds, or whose library offers no shelf under that name, is a compile-time error. So is an import path that names a package of the importing project by a key, or a dependency's shelf without one. The dependency rules of [`dependencies.md`](dependencies.md) §8 settle which shelves a key reaches.
+A library key appears only in an import path, which holds no expression, so the `.` after it joins the key to a shelf's name and is never field access. The import path ends at the package. A key names a library, never a package, so a key alone never imports from its dependency: `import std` names a package of the importing project called `std`, and is a compile-time error when the project has none. An import path names a dependency's shelf only, never one of its subpackages. An import path whose key no `deps` or `test-deps` row of the project's manifest holds, or whose library offers no shelf under that name, is a compile-time error. So is an import path that names a package of the importing project by a key, or a dependency's shelf without one. The dependency rules of [`dependencies.md`](dependencies.md) §8 settle which shelves a key reaches.
 
-No other package is available without an import. A file's own package is established by its `package` declaration, and its members remain available unqualified (§3.2). There is no ambient or automatically-imported package. `core` is not an exception: a file that writes `Int` imports `core` as it imports any other dependency's shelf (see [`types.md`](types.md) §2.6), most often with the whole-package form `import std/core$` (§3.3), where `std` is the key the project's manifest gives the library that offers `core`.
+No other package is available without an import. A file's own package is established by its `package` declaration, and its members remain available unqualified (§3.2). There is no ambient or automatically-imported package. `core` is not an exception: a file that writes `Int` imports `core` as it imports any other dependency's shelf (see [`types.md`](types.md) §2.6), most often with the whole-package form `import std.core$` (§3.3), where `std` is the key the project's manifest gives the library that offers `core`.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#an-import-names-its-dependencys-library-and-a-library-holds-shelves) — "An import names its dependency's library, and a library holds shelves".
 
@@ -180,7 +180,7 @@ A source file may refer to any accessible declaration in its own package by its 
 
 ### 3.3 The import form fixes how its members are written
 
-The import form sets how the file writes the imported members at each use site. The forms follow the import path's package name, and the library key before it never appears at a use site: `import std/math` writes `math$sqrt`, as `import math` would for a shelf of the project's own.
+The import form sets how the file writes the imported members at each use site. The forms follow the import path's package name, and the library key before it never appears at a use site: `import std.math` writes `math$sqrt`, as `import math` would for a shelf of the project's own.
 
 | Form | Members are written as |
 |---|---|
@@ -190,17 +190,27 @@ The import form sets how the file writes the imported members at each use site. 
 | `import pkg$member as alias` | `alias` |
 | `import pkg$[memberA, memberB]` | `memberA`, `memberB` |
 | `import pkg$` | every accessible member, unqualified |
+| `import pkg$ hide [memberA, memberB]` | every accessible member except `memberA` and `memberB`, unqualified |
 
 ```zane
-import std/math;
-import std/math as m;
-import std/math$sqrt;
-import std/math$sqrt as root;
-import std/math$[sqrt, pow];
-import std/math$;
+import std.math;
+import std.math as m;
+import std.math$sqrt;
+import std.math$sqrt as root;
+import std.math$[sqrt, pow];
+import std.math$;
+import std.math$ hide [max, min];
 ```
 
 The bracket form is an ordinary flat list under [`lexical.md`](lexical.md) §6.2: `,` separates entries and never trails. The `pkg$` form ends the qualifier at the separator and takes everything past it; it brings only members the importing package may access, so a `_`-prefixed declaration (§4.1) is never included.
+
+A `hide` list follows only the `pkg$` form, and names members that form leaves out of the file. Each name it lists **MUST** name an accessible member of the package, so a list never names a member the package does not have, and each hides every declaration sharing that name, as an import brings them all (§3.5): a verb's whole overload set, or a type with its constructors and associated members. A hidden name is not imported, so the file may declare it or import it from another package as if the `pkg$` import were absent. `hide` is not a reserved word ([`lexical.md`](lexical.md) §4.4), and has its meaning only in this position.
+
+```zane
+import std.math$ hide [max];
+
+Int max(values List[Int]) { ... }   // legal: `max` is not imported from `math`
+```
 
 For a dependency's shelf, `pkg` is the name the project's manifest reaches it under: its own name, or the name a `renames` row gives it ([`dependencies.md`](dependencies.md) §8).
 
@@ -212,16 +222,16 @@ Every import form works unchanged on an instance's full name (§3.10): `import c
 
 ### 3.4 Each imported entity has exactly one spelling
 
-An import gives each imported entity one spelling, and the file may use only that spelling. `import std/math as m` makes `m$sqrt` legal and `math$sqrt` illegal; `import std/math$sqrt as root` makes `root` legal and `sqrt` illegal.
+An import gives each imported entity one spelling, and the file may use only that spelling. `import std.math as m` makes `m$sqrt` legal and `math$sqrt` illegal; `import std.math$sqrt as root` makes `root` legal and `sqrt` illegal.
 
 ```zane
-import std/math as m;
+import std.math as m;
 
 result Float = m$sqrt(value);     // legal
 result Float = math$sqrt(value);  // ILLEGAL: the file spells this package `m`
 ```
 
-Two imports that would give one entity two spellings in the same file are a compile-time error, so `import std/math` and `import std/math$sqrt` cannot both appear.
+Two imports that would give one entity two spellings in the same file are a compile-time error, so `import std.math` and `import std.math$sqrt` cannot both appear.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 
@@ -239,7 +249,7 @@ Methods and operators are therefore not importable members, because neither is r
 
 ```zane
 import shapes$area;  // ILLEGAL: a method is reached by subject:pkg$method()
-import std/math$+;   // ILLEGAL: operators resolve by operand home package
+import std.math$+;   // ILLEGAL: operators resolve by operand home package
 ```
 
 A cross-package method call is written with the qualifier at the call site instead ([`functions.md`](functions.md) §6.2).
@@ -247,7 +257,7 @@ A cross-package method call is written with the qualifier at the call site inste
 A method whose subject is a type parameter ([`generics.md`](generics.md) §3.7) is the exception, because no subject type's home reaches it: its plain name reaches it, so an import brings it as it brings a function, and the spelling the import gives is the one method lookup searches ([`functions.md`](functions.md) §6.1, step 3). A method name a package declares both for a subject of any type and for a subject type of its own is importable, and the import brings only the methods for a subject of any type; the others stay reached through their subject type's home.
 
 ```zane
-import std/core$work;  // legal: `work` is declared for a subject of any type
+import std.core$work;  // legal: `work` is declared for a subject of any type
 machine!work(step);
 ```
 
@@ -258,9 +268,9 @@ machine!work(step);
 An `as` alias **MUST** have the same initial case as the name it renames, because an initial capital is semantic ([`lexical.md`](lexical.md) §3). A value name cannot be aliased to a type-shaped name, or the reverse.
 
 ```zane
-import std/math$sqrt as root;     // legal: both lowercase
+import std.math$sqrt as root;     // legal: both lowercase
 import shapes$Vector as Vec;      // legal: both uppercase
-import std/math$sqrt as Root;     // ILLEGAL: a value renamed to a type-shaped name
+import std.math$sqrt as Root;     // ILLEGAL: a value renamed to a type-shaped name
 ```
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
@@ -271,7 +281,7 @@ Two imports may bring one bare name into a file only when the result is a legal 
 
 Any other collision is a compile-time error reported at the import declaration rather than at the use site, so the conflict shows in the file's own import list. A lambda-variable is a symbol rather than a verb and can never accumulate an overload set ([`functions.md`](functions.md) §7.3), so a collision involving one is always an error. A bare name that collides with a member of the file's own package (§3.2) is an error on the same terms; an import never shadows. A local declaration that reuses an imported or package-level identifier falls under [`lexical.md`](lexical.md) §4.5.
 
-The narrower forms of §3.3 are the remedy: where `import pkg$` would collide, `import pkg$member` or an `as` alias takes only what the file needs.
+The narrower forms of §3.3 are the remedy: where `import pkg$` would collide, a `hide` list leaves out the colliding names, and `import pkg$member` or an `as` alias takes only what the file needs.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 
@@ -285,7 +295,7 @@ The parser treats the left operand of `$` as a package namespace and the right o
 
 ### 3.10 An import of a parameterized package names an instance
 
-A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full after the package name of its import path: `import clap[synth$Synth];`, or `import audio/clap[synth$Synth];` for a dependency's shelf. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, a parameter of the importing package, or an associated alias reached through such a parameter ([`types.md`](types.md) §3.4), and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
+A file reaches an instance only through an import (§3.1), and every import of a parameterized package writes its argument list in full after the package name of its import path: `import clap[synth$Synth];`, or `import audio.clap[synth$Synth];` for a dependency's shelf. An import without arguments, such as `import clap$;`, is a compile-time error. An argument may name a concrete type, a compile-time integer, a parameter of the importing package, or an associated alias reached through such a parameter ([`types.md`](types.md) §3.4), and nothing else; a verb's own type parameter never names an instance, because a file's imports are fixed before any verb introduces a parameter.
 
 ```zane
 package clap[App AppKind];
@@ -380,7 +390,7 @@ Every program package and every test package **MUST** declare `main`. A test pac
 ```zane
 package viewer;
 
-import std/core$;
+import std.core$;
 
 Unit main(console Console) {
     console!print("hello world");
@@ -450,7 +460,7 @@ A top-level test package may import every shelf of its project, private shelves 
 ```zane
 package test;
 
-import std/core$;
+import std.core$;
 import math;
 
 Unit main(console Console) {
@@ -528,7 +538,7 @@ Every C name is unique in a dynamic library or test build. Two exports of one na
 
 ### 8.3 `export` lines select a build's exports
 
-An `export` line names a library package whose exported lambdas the build gives C symbols, by its import path (§3.1): `export somelib;`, `export audio/somelib;` for a dependency's shelf, or, for a parameterized library package, an instance of it (§2.6), `export clap[synth$Synth];`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
+An `export` line names a library package whose exported lambdas the build gives C symbols, by its import path (§3.1): `export somelib;`, `export audio.somelib;` for a dependency's shelf, or, for a parameterized library package, an instance of it (§2.6), `export clap[synth$Synth];`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
 
 An exported lambda becomes a C symbol only in two kinds of build:
 
@@ -586,9 +596,9 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Same-package access | Members are available unqualified across all files in the package |
 | Import scope | One source file only |
 | Importable packages | A library package imports the project's shelves, its own subpackages, and its dependencies' public shelves under the names its manifest gives them, without cycles; nothing imports a program or test package |
-| Import path | A package of the importing project by its name alone; a dependency's shelf by the dependency's key, `/`, and the shelf's name, as in `std/core`; the key never appears at a use site |
-| Implicit packages | None; the current package comes from the file's declaration, and every other package requires an explicit import, `core` included, as `import std/core$` |
-| Import forms | `import pkg`, `import pkg as alias`, `import pkg$member`, `import pkg$member as alias`, `import pkg$[a, b]`, `import pkg$` |
+| Import path | A package of the importing project by its name alone; a dependency's shelf by the dependency's key, `.`, and the shelf's name, as in `std.core`; the key never appears at a use site |
+| Implicit packages | None; the current package comes from the file's declaration, and every other package requires an explicit import, `core` included, as `import std.core$` |
+| Import forms | `import pkg`, `import pkg as alias`, `import pkg$member`, `import pkg$member as alias`, `import pkg$[a, b]`, `import pkg$`, `import pkg$ hide [a, b]`; `hide` follows only `pkg$`, names accessible members, and leaves each one out whole |
 | Imported member access | Written in the spelling the import gives it, and no other way |
 | Imported name contents | Every accessible declaration of that name: a verb's whole overload set, or a type with its constructors; of the methods, only those for a subject of any type (§3.6) |
 | Import reach | Plain-name resolution only; never operator candidates, method lookup beyond a method declared for a subject of any type, which its plain name reaches, or implicit-constructor applicability |
