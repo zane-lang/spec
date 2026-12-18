@@ -117,7 +117,6 @@ An import of a parameterized package writes its argument list in every form; eac
 ```zane
 import std/math$[sqrt, pow] as m;  // ILLEGAL: a list has no single name to rename
 import std/math$ as m;             // ILLEGAL: nothing is qualified to rename
-import std;                        // ILLEGAL: a key names a library, not a package
 import std/gui/opengl;             // ILLEGAL: a path names a shelf, never a subpackage
 ```
 
