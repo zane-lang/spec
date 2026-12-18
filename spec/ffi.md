@@ -493,6 +493,8 @@ A start-up function returns nothing, so it cannot report that setup failed. A st
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#foreign-capabilities-are-declared-with-extern) — "Foreign capabilities are declared with `#extern`".
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-start-up-function-reports-no-failure-and-nothing-releases-a-global) — "A start-up function reports no failure, and nothing releases a global".
+
 ### 5.2 What a foreign verb touches follows from its signature
 
 What a foreign verb reads and writes outside the program is determined by its signature, and the compiler derives the effects of each call from that signature ([`effects.md`](effects.md) §5.2):
