@@ -120,7 +120,7 @@ grep -RIn -i -E "\breference (field|element|parameter|member|slot)s?\b" spec/
 ```
 
 The first two hunt the retired memory sense of `host`; its current senses are
-legal (glossary §4.30). The first skips `> **Story:**` pointers (quoted old
+legal (glossary §4.29). The first skips `> **Story:**` pointers (quoted old
 headings).
 
 **Counter-advancing loops and the bare block type** (`spec/control-flow.md`

@@ -45,7 +45,7 @@ The first letter of an identifier selects its lexical class.
 | Lowercase | Value, binding, or parameter | `x`, `count`, `n`, `transform` |
 | Lowercase | Package name | `math`, `json`, `httpClient` |
 
-Package names share lowercase-initial casing with value names but are syntactically distinct: they appear only after the `package` keyword, after `import`, after the `as` of a **whole-package** import alias, or as the left operand of `$`. The surrounding syntax, not casing, disambiguates them from ordinary value names.
+Package names share lowercase-initial casing with value names but are syntactically distinct: they appear only after the `package` keyword, after `import` or `export`, after the `.` of an import path, after the `as` of a **whole-package** import alias, or as the left operand of `$`. A dependency's key, which names its library, is lowercase-initial too, and appears only before the `.` of an import path ([`packages.md`](packages.md) §3.1). The surrounding syntax, not casing, disambiguates them from ordinary value names.
 
 ### 3.1 Types must be uppercase
 
@@ -96,7 +96,7 @@ A leading `_` marks an identifier as private without changing the lexical class 
 
 - A field beginning with `_` is private to the package that declares its type. See [`types.md`](types.md) §2.3.
 - A named package-scope declaration beginning with `_` is private to its package. This applies to every named declaration, including types; operators are named by operator tokens and remain public. See [`packages.md`](packages.md) §4.
-- A top-level library package whose name begins with `_` is private to its project. See [`packages.md`](packages.md) §4.4.
+- A shelf whose name begins with `_` is private to its project. See [`packages.md`](packages.md) §4.4.
 
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#privacy-lives-in-the-name) — "Privacy lives in the name".
 > **Story:** [`stories/lexical.md`](../stories/lexical.md#field-privacy-moves-to-the-package) — "Field privacy moves to the package".
@@ -135,7 +135,7 @@ A declaration **MUST NOT** introduce an identifier that already names a declarat
 - an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
 
 ```zane
-import math$;   // brings `min`, `max`, `sqrt`, ...
+import std.math$;   // brings `min`, `max`, `sqrt`, ...
 
 Int clamp(value Int, low Int, high Int) {
     total Int = Int(0);
@@ -150,7 +150,7 @@ Int largest(values List[Int], max Int) { ... }   // ILLEGAL: the parameter `max`
 kind Either = Type;                              // ILLEGAL: `Either` names the provided kind
 ```
 
-The remedy is renaming the local declaration, or narrowing the import so the imported verb never enters the file ([`packages.md`](packages.md) §3.3).
+The remedy is renaming the local declaration, or narrowing the import so the imported verb never enters the file, as `import std.math$ hide [max]` does ([`packages.md`](packages.md) §3.3).
 
 The compiler compares visible regions, not declaration order, to find a collision. Two declarations whose visible regions do not overlap may share an identifier: two verbs may each name a parameter `value`, two `match` arms may each bind `x`, and a loop may bind `i` after an earlier loop's `i` has ended:
 
@@ -287,7 +287,7 @@ A **package-scope declaration** follows the statement rule: it ends with a `;`, 
 ```zane
 package geometry;
 
-import core$;
+import std.core$;
 
 type Meters = Int;
 type Point = struct { x Int; y Int; }
@@ -407,7 +407,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | Case sensitivity | Identifiers compare by exact bytes; case is never folded |
 | Type names | Uppercase-initial; a lowercase name in a type position is a compile-time error |
 | Value names | Lowercase-initial; bindings, parameters, and fields |
-| Package names | camelCase (lowercase-initial); appear only after `package`, after `import`, after the `as` of a whole-package import alias, or as the left operand of `$` |
+| Package names | camelCase (lowercase-initial); appear only after `package`, after `import` or `export`, after the `.` of an import path, after the `as` of a whole-package import alias, or as the left operand of `$`; a library key appears only before that `.` |
 | Number parameter | A lowercase name (`n`) declared `n @concepts$Int` (in a type's or a package's `[ ]` header, or inline in a verb); a compile-time integer, not a type |
 | Type parameter | An uppercase name (`T`) declared with a kind, as in `T Type` (in a type's or a package's `[ ]` header, or inline in a verb); referenced bare |
 | Digits | Legal in an identifier except as the first character; carry no special meaning |

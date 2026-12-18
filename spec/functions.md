@@ -364,9 +364,9 @@ For `subject:methodName(...)` or `subject!methodName(...)`, the compiler resolve
 
 1. the subject type's home package, which for a fundamental type is `core` — for a type supplied by the compiler, its home is the intrinsic namespace that holds it, so `runtime!setThreads(...)` on an `@runtime$Runtime` finds the methods `@runtime$` declares
 2. the current package, apart from its methods whose subject is a type parameter, which step 3 searches
-3. the methods whose subject is a type parameter ([`generics.md`](generics.md) §3.7) that the file writes unqualified: those of the current package, and those an import spells bare (`import core$`, `import core$work`)
+3. the methods whose subject is a type parameter ([`generics.md`](generics.md) §3.7) that the file writes unqualified: those of the current package, and those an import spells bare (`import std.core$`, `import std.core$work`)
 
-A method whose subject is a type parameter has no declaring subject type, so step 1 never reaches it. A file whose import qualifies its package names it with that qualifier, as a qualified method call (§6.2): `machine!core$work(...)` under `import core`. The compiler searches step 3 only when the first two leave no candidate, so a method declared for the subject's own type wins over a method declared for every type.
+A method whose subject is a type parameter has no declaring subject type, so step 1 never reaches it. A file whose import qualifies its package names it with that qualifier, as a qualified method call (§6.2): `machine!core$work(...)` under `import std.core`. The compiler searches step 3 only when the first two leave no candidate, so a method declared for the subject's own type wins over a method declared for every type.
 
 If no candidate matches, the call is a compile-time error. If multiple candidates remain after overload resolution, the call is a compile-time error and must be written with an explicit package qualifier. Because the subject type's defining declarations are searched first, an unqualified call resolved by step 1 or 2 resolves the same way in every file of the calling package, independent of which packages that file imports. Only a call that neither reaches depends on the file's imports, through step 3.
 

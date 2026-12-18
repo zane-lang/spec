@@ -175,7 +175,7 @@ A package's own Zane code wraps its foreign verbs in the verbs it offers. The fo
 ```zane
 package zlib;
 
-import core$;
+import std.core$;
 
 @primitives$I64 _crc32(crc @primitives$I64, data @primitives$String) foreign "zane_crc32";
 
