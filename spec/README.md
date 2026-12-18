@@ -42,7 +42,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | [`math.md`](math.md) | The `@math$` intrinsics — bit operations, square root, rounding, trigonometry — exact and approximate functions, and the `math` package that declares them over `core`'s `Int` and `Float` |
 | [`error-handling.md`](error-handling.md) | Bifurcated return paths, `?` handlers, and abort/resolve semantics |
 | [`packages.md`](packages.md) | The `lib/`, `bin/` and `test/` project layout, a project's library, its shelves and their subpackages, file-scoped imports and their import paths, explicit member access, package visibility, package-scope state, parameterized packages and their instances, the program and test packages that hold `main`, and the plugin packages and exported lambdas a host loads |
-| [`dependencies.md`](dependencies.md) | Package identity, manifests, test dependencies, importing a dependency's shelves, version pinning, fetching, and caching |
+| [`dependencies.md`](dependencies.md) | Dependency identity, manifests, test dependencies, importing a dependency's shelves, version pinning, fetching, and caching |
 | [`ffi.md`](ffi.md) | Calling C: a package's C code and the toolchain that builds it, foreign verbs and the types that cross into C, the context a callback gets back, foreign handles, foreign capabilities and the C globals they name, and what foreign code is taken to read and write |
 
 ## Reading order

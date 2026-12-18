@@ -439,7 +439,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 ### 4.3 URL identity
 
 - **Meaning:** A dependency's canonical identity is its project's full source URL, while manifest keys are only local labels.
-- **Why this name:** The rule makes the repository URL itself the package's identity, rather than any alias that a project chooses locally.
+- **Why this name:** The rule makes the repository URL itself the dependency's identity, rather than any alias that a project chooses locally.
 - **Canonical home:** [`dependencies.md`](dependencies.md) §1 and §2
 
 ### 4.4 import spelling rule
