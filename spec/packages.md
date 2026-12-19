@@ -376,7 +376,7 @@ State that changes over time must live in a value, such as a `struct` or referen
 
 Every build that produces a program or a dynamic library has one **root package**, from which every other package of the build is reached: the program package it builds, the plugin package of a dynamic-library build (§8.1), or the test package of a test build (§7.2). A build that compiles only library packages, such as checking or releasing them, has no root package.
 
-The root package holds the build's `main` (§6.2), its `export` lines (§8.3), or both. The program's console, runtime, filesystem, and foreign capabilities enter the program only as capability parameters of its entry points ([`effects.md`](effects.md) §6.1): `main`, and the exported lambdas the build exports. A library package is never a root, so it reaches a capability only through an instance passed to it, or as a capability parameter of an exported lambda it declares (§8.4).
+The root package holds the build's `main` (§6.2), its `export` lines (§8.3), or both. The compiler's capabilities ([`effects.md`](effects.md) §6.6) and the foreign capabilities enter the program only as capability parameters of its entry points ([`effects.md`](effects.md) §6.1): `main`, and the exported lambdas the build exports. A library package is never a root, so it reaches a capability only through an instance passed to it, or as a capability parameter of an exported lambda it declares (§8.4).
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#where-the-first-capability-comes-from) — "Where the first capability comes from".
 
@@ -448,7 +448,7 @@ Every source file of a test package **MUST** begin with the declaration `package
 
 ### 7.2 Each test package is the root of its own test build
 
-A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, which receives the program's capabilities. A test package may carry `export` lines (§8.3); the test build then gives the exports they name C symbols, so the test package's own C code can play a host and call them. The library packages are compiled from the project's `lib/` in every test build, and reach the program's console, runtime, and filesystem only through an instance the test package passes to them.
+A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, which receives the program's capabilities. A test package may carry `export` lines (§8.3); the test build then gives the exports they name C symbols, so the test package's own C code can play a host and call them. The library packages are compiled from the project's `lib/` in every test build, and reach the compiler's capabilities only through an instance the test package passes to them.
 
 A library package under test is a package of its own, distinct from every release of the same project that the build's dependency graph also reaches. When a dependency of the test package itself depends on the project, the two copies coexist in one program as two versions do ([`dependencies.md`](dependencies.md) §11), and a type of one is not a type of the other.
 
@@ -609,7 +609,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | `main` | Declared in any source file of the root package, with only capability parameters, and either no abort type or `@primitives$String`; any return type, whose value is discarded; required in every program and test package; a `bin/` package without it is a plugin package |
 | Exit status | `0` when `main` returns and its output was written; `1` when `main` aborts, after an attempt to write its message and a line feed to standard error, whether or not the write succeeds; not `0` when the program stops |
 | Test result | Passed when the program ends with status `0` |
-| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; its console, runtime, and filesystem are created, and its foreign capabilities' start-up functions called, once per loaded file |
+| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; the instances of the compiler's capabilities are created, and its foreign capabilities' start-up functions called, once per loaded file |
 | Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; its capability parameters are left out of the C function; C names unique per build |
 | `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build |
 | Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |

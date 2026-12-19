@@ -33,7 +33,7 @@ This parallelism is **unobservable**: it must not change output, only timing.
 
 ### 2.2 Thread configuration
 
-The runtime uses a work-stealing thread pool. It starts sized to hardware concurrency. The program's threads, the one instance of the capability type `@capabilities$Threads` ([`effects.md`](effects.md) §6.6), resize it:
+The runtime uses a work-stealing thread pool. It starts sized to hardware concurrency. The program's `@capabilities$Threads`, the one instance of that capability type ([`effects.md`](effects.md) §6.6), resizes it:
 
 ```zane
 @primitives$Unit?@primitives$Unit setThreads(this @capabilities$Threads, count @primitives$I64) mut
@@ -205,7 +205,7 @@ Two costs follow and are accepted. A snapshot of such a value allocates and is O
 
 ### 4.5 Effect conflicts on external resources
 
-The effect system classifies resource access as **read** or **write**. Two accesses to external, capability-backed state conflict only when they reach the same state: the program's console, its runtime, its filesystem, a foreign capability's own state, or one outside handle's ([`ffi.md`](ffi.md) §5.6). Concurrent accesses to the same state are permitted only when they do not conflict:
+The effect system classifies resource access as **read** or **write**. Two accesses to external, capability-backed state conflict only when they reach the same state: the program's console, its arguments, its clock, its thread pool, its filesystem, a foreign capability's own state, or one outside handle's ([`ffi.md`](ffi.md) §5.6). Concurrent accesses to the same state are permitted only when they do not conflict:
 
 - read/read: allowed
 - read/write: serialized
