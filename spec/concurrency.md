@@ -29,30 +29,30 @@ The compiler analyzes a program's work for independence. It may schedule indepen
 
 A call that writes nothing and touches no capability-backed state may run in parallel whether or not it terminates.
 
-This parallelism is **unobservable**: it must not change output, only timing.
+This parallelism is **unobservable**: it must not change output, only timing. It never runs work across a reading of the clock, which is made at its place in its verb ([`effects.md`](effects.md) §6.6).
 
 ### 2.2 Thread configuration
 
-The runtime uses a work-stealing thread pool. It starts sized to hardware concurrency, and the program's runtime ([`effects.md`](effects.md) §6.6) resizes it:
+The runtime uses a work-stealing thread pool. It starts sized to hardware concurrency. The program's `@capabilities$Threads`, the one instance of that capability type ([`effects.md`](effects.md) §6.6), resizes it:
 
 ```zane
-@primitives$Unit?@primitives$Unit setThreads(this @runtime$Runtime, count @primitives$I64) mut
-@primitives$Unit setThreadsAuto(this @runtime$Runtime) mut
+@primitives$Unit?@primitives$Unit setThreads(this @capabilities$Threads, count @primitives$I64) mut
+@primitives$Unit setThreadsAuto(this @capabilities$Threads) mut
 ```
 
 `setThreads` sizes the pool to `count` threads. A `count` below `1` aborts the call and leaves the pool as it was, so every call carries a handler ([`error-handling.md`](error-handling.md) §3.1). `setThreadsAuto` sizes the pool to hardware concurrency again, and cannot abort.
 
 ```zane
-Unit main(runtime @runtime$Runtime) {
-    runtime!setThreads(Int(8)) ? ignored {
+Unit main(threads @capabilities$Threads) {
+    threads!setThreads(Int(8)) ? ignored {
         resolve @primitives$Unit();
     }
-    runtime!setThreadsAuto();
+    threads!setThreadsAuto();
     return Unit();
 }
 ```
 
-Either may be called at any time and any number of times. Compiler-scheduled parallelism changes only timing (§2.1), and spawned work may depend on scheduling at any pool size (§3.7), so resizing the pool changes how fast a program runs without making any result possible that was not possible before. Each call writes to the runtime, so outside an entry point's body only a `mut` method whose `this` reaches the runtime can make one ([`effects.md`](effects.md) §3).
+Either may be called at any time and any number of times. Compiler-scheduled parallelism changes only timing (§2.1), and spawned work may depend on scheduling at any pool size (§3.7), so resizing the pool changes how fast a program runs without making any result possible that was not possible before. Each call writes the threads' capability-backed state, so outside an entry point's body only a `mut` method whose `this` reaches the threads can make one ([`effects.md`](effects.md) §3).
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#where-the-first-capability-comes-from) — "Where the first capability comes from".
 
@@ -205,7 +205,7 @@ Two costs follow and are accepted. A snapshot of such a value allocates and is O
 
 ### 4.5 Effect conflicts on external resources
 
-The effect system classifies resource access as **read** or **write**. Two accesses to external, capability-backed state conflict only when they reach the same state: the program's console, its runtime, its filesystem, a foreign capability's own state, or one outside handle's ([`ffi.md`](ffi.md) §5.6). Concurrent accesses to the same state are permitted only when they do not conflict:
+The effect system classifies resource access as **read** or **write**. Two accesses to external, capability-backed state conflict only when they reach the same state: the program's console, its arguments, its clock, its thread pool, its filesystem, a foreign capability's own state, or one outside handle's ([`ffi.md`](ffi.md) §5.6). Concurrent accesses to the same state are permitted only when they do not conflict:
 
 - read/read: allowed
 - read/write: serialized
@@ -388,10 +388,10 @@ The pool does not hold a capability exclusively. While it runs, the scope that b
 ```zane
 type Hub = #struct {
     room Room;
-    console &@runtime$Console;
+    console &@capabilities$Console;
 }
 
-Hub(room Room, console &@runtime$Console) => init{room; console;}
+Hub(room Room, console &@capabilities$Console) => init{room; console;}
 
 Unit post(this Hub, event Said) mut {
     this.console!print(event.text);
@@ -399,7 +399,7 @@ Unit post(this Hub, event Said) mut {
     return Unit();
 }
 
-Unit main(console @runtime$Console) {
+Unit main(console @capabilities$Console) {
     chat WorkerPool(Session, Hub(Room(), console), Unit(this Hub, event Said) mut {
         return this!post(event);
     });
@@ -443,4 +443,4 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 | Pool state | A value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities; taken by the pool and read by steps as a snapshot |
 | Funnel | The one writer of a pool's shared state, and within the pool the one writer of the capabilities it reaches, which other code may still write, each access serialized; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
-| Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the runtime, the filesystem, a foreign capability's own state, or one outside handle's |
+| Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the thread pool's size, the filesystem, a foreign capability's own state, or one outside handle's |

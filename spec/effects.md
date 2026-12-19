@@ -31,9 +31,9 @@ A side effect is any observable interaction beyond returning a value, including:
 
 ### 2.2 Capability
 
-A **capability** is an instance of `@runtime$Console`, of `@runtime$Runtime`, of `@filesystem$Filesystem`, or of a foreign capability ([`ffi.md`](ffi.md) §5.1). These are the **capability types**, and no other type is a capability. An object that stores one is not a capability itself, and neither is an outside handle a capability makes ([`ffi.md`](ffi.md) §5.3).
+A **capability** is an instance of a type the compiler supplies in `@capabilities$` (§6.6, §6.7) or of a foreign capability ([`ffi.md`](ffi.md) §5.1). These are the **capability types**, and no other type is a capability. An object that stores one is not a capability itself, and neither is an outside handle a capability makes ([`ffi.md`](ffi.md) §5.3).
 
-A capability stands for a single external resource: the terminal, the runtime's configuration, a C global. It holds no state of the program. The state its methods read and write is **capability-backed state**, and [`concurrency.md`](concurrency.md) §4.5 serializes conflicting accesses to that state. Each capability type has exactly one instance, which exists from the program's start (§6.6, §6.7, [`ffi.md`](ffi.md) §5.1). No expression constructs one, so a capability's type alone determines which resource it stands for, and a program receives one only through an entry point (§6.1).
+A capability stands for a single external resource: the terminal, the clock, a C global. It holds no state of the program. The state its methods read and write is **capability-backed state**, and [`concurrency.md`](concurrency.md) §4.5 serializes conflicting accesses to that state. Each capability type has exactly one instance, which exists from the program's start (§6.6, §6.7, [`ffi.md`](ffi.md) §5.1). No expression constructs one, so a capability's type alone determines which resource it stands for, and a program receives one only through an entry point (§6.1).
 
 Every capability type is a reference type, so a capability is shared by reference or borrow and never copied, and a reference derived from a read-only binding stays read-only wherever it goes (§4.4).
 
@@ -168,7 +168,7 @@ notes String = comptime readNotes(files, "notes.txt");
 
 `comptime` marks a function or method call, as `spawn` does, and may stand wherever an expression may, a package constant's value included. A call to a verb that declares a `@concepts$Block` parameter **MUST NOT** be marked. Every call the marked call makes is evaluated at compile time with it, and none needs a marker of its own. The evaluation runs to completion: the compiler may give up on a computation under §5.3, but not on a marked one, so a marked call that does not terminate is a build that does not terminate.
 
-A marked call may read capability-backed state. Inside the marked call, a capability stands for its counterpart on the machine that runs the build. A read through such a capability reads that machine's state, the runtime's `arguments` gives the arguments the build was started with (§6.6), and a read through the program's filesystem reads that machine's files (§6.7). Such a read is not a side effect of the program (§2.1). The call's result reflects what the reads return in the current build; the compiler never reuses a result from an earlier build. A marked call that reaches a foreign function the build has no body for, which the compiler cannot run ([`ffi.md`](ffi.md) §5.4), is a compile-time error.
+A marked call may read capability-backed state. Inside the marked call, a capability stands for its counterpart on the machine that runs the build. A read through such a capability reads that machine's state: `arguments` gives the arguments the build was started with, `monotonicNanoseconds` reads that machine's clock (§6.6), and the filesystem's methods read that machine's files (§6.7). Such a read is not a side effect of the program (§2.1). The call's result reflects what the reads return in the current build; the compiler never reuses a result from an earlier build. A marked call that reaches a foreign function the build has no body for, which the compiler cannot run ([`ffi.md`](ffi.md) §5.4), is a compile-time error.
 
 The result **MUST** be a value type, so no reference, capability, or handle crosses into the program ([`memory.md`](memory.md) §2.10). A marked `!` call is a compile-time error, since its subject is run-time storage. Inside the call, writes to its own locals and to the values it creates are unrestricted.
 
@@ -248,7 +248,7 @@ There is no ambient global I/O capability. Code can reach external state only th
 Capabilities enter a program through its **entry points**: `main` ([`packages.md`](packages.md) §6.2) and exported lambdas ([`packages.md`](packages.md) §8.2). A parameter of an entry point is a **capability parameter** when its type is a capability type (§2.2), or a **wrapper** of one: a type with exactly one constructor ([`types.md`](types.md) §3) whose only parameter is an `&` to a capability type and which declares no abort type. The parameter **resolves to** that capability type. No caller supplies it: the program's start-up code passes the capability type's one instance, and for a wrapper calls that constructor with it and passes the object it makes.
 
 ```zane
-Unit main(console Console, files Filesystem, runtime @runtime$Runtime) {
+Unit main(console Console, files Filesystem, clock @capabilities$Clock) {
     console!print("hello world");
     return Unit();
 }
@@ -278,13 +278,23 @@ Passing capabilities through constructors and methods is part of the design. It 
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#no-ambient-io-effects-you-can-see-in-the-structure) — "No ambient I/O: effects you can see in the structure".
 
-### 6.6 The program's console and runtime
+### 6.6 The compiler's capabilities
 
-The console and the runtime are capabilities the compiler supplies. Their types, `@runtime$Console` and `@runtime$Runtime`, are reference types: a program has one console and one runtime, and every part of it that uses either uses that single instance. Neither type can be constructed. Each instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1).
+The compiler supplies five capability types, all in the intrinsic namespace `@capabilities$` ([`syntax.md`](syntax.md) §2.7):
 
-An entry point passes the instances on like any other capability. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§4.4). Either way, a package that prints or configures the runtime shows it in what it receives (§6.1, §6.5). Every package can name the types, which is what lets a verb declare a parameter or field of either.
+| Type | Stands for |
+|---|---|
+| `@capabilities$Console` | The terminal the program prints to |
+| `@capabilities$Arguments` | The arguments the program was started with |
+| `@capabilities$Clock` | The system's monotonic clock |
+| `@capabilities$Threads` | The size of the runtime's thread pool ([`concurrency.md`](concurrency.md) §2.2) |
+| `@capabilities$Filesystem` | The program's files (§6.7) |
 
-Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@runtime$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` is a wrapper of `@runtime$Console`, with one constructor, from an `&@runtime$Console`, so an entry point receives it directly:
+Each is a reference type that cannot be constructed. A program has one instance of each, created when the program starts, and every part of it that uses one uses that single instance. An entry point receives it as a capability parameter (§6.1). Each stands for its own resource, so code given one reaches none of the others: code given the clock cannot print, and code given the arguments cannot resize the thread pool.
+
+An entry point passes the instances on like any other capability. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§4.4). Either way, a package that uses one shows it in what it receives (§6.1, §6.5). Every package can name the types, which is what lets a verb declare a parameter or field of one.
+
+Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@capabilities$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` is a wrapper of `@capabilities$Console`, with one constructor, from an `&@capabilities$Console`, so an entry point receives it directly:
 
 ```zane
 Unit main(console Console) {
@@ -296,26 +306,35 @@ Unit main(console Console) {
 The console's own method borrows a string primitive ([`types.md`](types.md) §2.7). It writes exactly its length in bytes and does not interpret escapes, so the bytes need no terminator:
 
 ```zane
-@primitives$Unit print(this @runtime$Console, text @primitives$String) mut
+@primitives$Unit print(this @capabilities$Console, text @primitives$String) mut
 ```
 
-The runtime's `arguments` method gives the arguments the program was started with:
+The arguments' one method gives the arguments the program was started with:
 
 ```zane
-@primitives$List[@primitives$String] arguments(this @runtime$Runtime)
+@primitives$List[@primitives$String] arguments(this @capabilities$Arguments)
 ```
 
 It returns a new list holding one string per argument, in the order they were given, without the program's own name. Where the system passes arguments as bytes, each string holds those bytes unchanged. Where it passes them as UTF-16, each string holds their UTF-8 encoding. A program started with no arguments gets an empty list.
 
-Writing to the console and changing the runtime's configuration are writes to capability-backed state. An entry point's body may make them through its capability parameters (§3). Every other verb makes them only as a `mut` method whose `this` reaches the console or runtime. Calling `arguments` is a read of capability-backed state, so any verb that reaches the runtime may make it, and no computation that depends on what it returns is evaluated at compile time under §5.3. Inside a call marked `comptime`, it gives the arguments the build was started with (§5.6).
+The clock's one method gives the time on the system's monotonic clock, in nanoseconds:
+
+```zane
+@primitives$I64 monotonicNanoseconds(this @capabilities$Clock)
+```
+
+A reading is made at its place in its verb: the work of the statements before it is finished, and the work of the statements after it has not begun. The compiler moves no work across a reading, so parallelism it adds ([`concurrency.md`](concurrency.md) §2.1) never runs across one, and a program that reads the clock around some work measures that work. A call marked `spawn` is the one exception: what it started may still be running ([`concurrency.md`](concurrency.md) §3). A reading is never less than one made before it in the same run, and two readings in one verb are made in the order they are written. The clock's starting point is unspecified, so a program uses only the difference of two readings.
+
+Writing to the console and resizing the thread pool are writes to capability-backed state. An entry point's body may make them through its capability parameters (§3). Every other verb makes them only as a `mut` method whose `this` reaches the console or the `@capabilities$Threads`. Calling `arguments` or `monotonicNanoseconds` is a read of capability-backed state, so any verb that reaches the arguments or the clock may make it, and no computation that depends on what they return is evaluated at compile time under §5.3. Inside a call marked `comptime`, `arguments` gives the arguments the build was started with, and `monotonicNanoseconds` reads the clock of the machine that runs the build (§5.6).
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#where-the-first-capability-comes-from) — "Where the first capability comes from".
 > **Story:** [`stories/effects.md`](../stories/effects.md#the-console-moves-into-core) — "The console moves into `core`".
 > **Story:** [`stories/effects.md`](../stories/effects.md#arguments-becomes-the-first-read-of-capability-backed-state) — "`arguments` becomes the first read of capability-backed state".
+> **Story:** [`stories/effects.md`](../stories/effects.md#the-capability-types-move-into-capabilities-and-the-runtime-splits-into-three) — "The capability types move into `@capabilities$`, and the runtime splits into three".
 
 ### 6.7 The program's filesystem
 
-The program's filesystem is a capability of its own, separate from the console and the runtime (§6.6): code given the runtime cannot reach a file through it, and code given the filesystem cannot print. Its type, `@filesystem$Filesystem`, is a reference type that cannot be constructed, and it lives in its own intrinsic namespace, `@filesystem$`, beside its methods ([`syntax.md`](syntax.md) §2.7). Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and which is a wrapper of it, with one constructor, from an `&@filesystem$Filesystem`:
+The program's filesystem is one of the capabilities of §6.6: code given the clock cannot reach a file through it, and code given the filesystem cannot print. Its type, `@capabilities$Filesystem`, is a reference type that cannot be constructed. Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and which is a wrapper of it, with one constructor, from an `&@capabilities$Filesystem`:
 
 ```zane
 Unit main(fs Filesystem) {
@@ -328,15 +347,15 @@ Unit main(fs Filesystem) {
 Its own methods borrow string primitives. A path is relative to the directory the program was started in unless it is absolute, and `/` separates its parts on every system:
 
 ```zane
-@primitives$String?@primitives$I64 readFile(this @filesystem$Filesystem, path @primitives$String)
-@primitives$Unit?@primitives$I64 writeFile(this @filesystem$Filesystem, path @primitives$String, bytes @primitives$String) mut
-@primitives$Unit?@primitives$I64 appendFile(this @filesystem$Filesystem, path @primitives$String, bytes @primitives$String) mut
-@primitives$Unit?@primitives$I64 removeFile(this @filesystem$Filesystem, path @primitives$String) mut
-@primitives$Unit?@primitives$I64 makeDirectory(this @filesystem$Filesystem, path @primitives$String) mut
-@primitives$Unit?@primitives$I64 removeDirectory(this @filesystem$Filesystem, path @primitives$String) mut
-@primitives$List[@primitives$String]?@primitives$I64 listDirectory(this @filesystem$Filesystem, path @primitives$String)
-@primitives$Unit?@primitives$I64 rename(this @filesystem$Filesystem, from @primitives$String, to @primitives$String) mut
-@primitives$I64 fileKind(this @filesystem$Filesystem, path @primitives$String)
+@primitives$String?@primitives$I64 readFile(this @capabilities$Filesystem, path @primitives$String)
+@primitives$Unit?@primitives$I64 writeFile(this @capabilities$Filesystem, path @primitives$String, bytes @primitives$String) mut
+@primitives$Unit?@primitives$I64 appendFile(this @capabilities$Filesystem, path @primitives$String, bytes @primitives$String) mut
+@primitives$Unit?@primitives$I64 removeFile(this @capabilities$Filesystem, path @primitives$String) mut
+@primitives$Unit?@primitives$I64 makeDirectory(this @capabilities$Filesystem, path @primitives$String) mut
+@primitives$Unit?@primitives$I64 removeDirectory(this @capabilities$Filesystem, path @primitives$String) mut
+@primitives$List[@primitives$String]?@primitives$I64 listDirectory(this @capabilities$Filesystem, path @primitives$String)
+@primitives$Unit?@primitives$I64 rename(this @capabilities$Filesystem, from @primitives$String, to @primitives$String) mut
+@primitives$I64 fileKind(this @capabilities$Filesystem, path @primitives$String)
 ```
 
 - **`readFile`** gives the file's bytes unchanged.
@@ -400,6 +419,8 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
 | `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
-| Capabilities | The console, the runtime, the filesystem, and foreign capabilities, which hold no state of the program; one instance per type; reference types, reachable only as objects passed or stored; they enter the program as the capability parameters of its entry points |
-| Program arguments | Read through the runtime's `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
-| Program filesystem | The one instance of `@filesystem$Filesystem`, a capability separate from the console and runtime; `readFile`, `fileKind`, and `listDirectory` are reads of capability-backed state and the `mut` methods are writes; every operation but `fileKind` aborts with a code when it fails, and `fileKind` gives `3` for a path it cannot inspect; inside a `comptime` call a read reaches the build machine's files and a write is a compile-time error |
+| Capabilities | The instances of the types of `@capabilities$` and foreign capabilities, which hold no state of the program; one instance per type; reference types, reachable only as objects passed or stored; they enter the program as the capability parameters of its entry points |
+| Compiler's capabilities | `@capabilities$Console`, `@capabilities$Arguments`, `@capabilities$Clock`, `@capabilities$Threads`, and `@capabilities$Filesystem`, each its own resource; code given one reaches none of the others |
+| Program arguments | Read through `@capabilities$Arguments`'s `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
+| Program clock | Read through `@capabilities$Clock`'s `monotonicNanoseconds`, a reading made at its place in its verb, which no work is moved across, and never less than an earlier one; nothing that depends on it is evaluated at compile time under §5.3; inside a `comptime` call it reads the build machine's clock |
+| Program filesystem | The one instance of `@capabilities$Filesystem`, a capability separate from the others; `readFile`, `fileKind`, and `listDirectory` are reads of capability-backed state and the `mut` methods are writes; every operation but `fileKind` aborts with a code when it fails, and `fileKind` gives `3` for a path it cannot inspect; inside a `comptime` call a read reaches the build machine's files and a write is a compile-time error |

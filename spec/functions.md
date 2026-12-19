@@ -362,7 +362,7 @@ These phases describe **static** overload resolution. Matching a `variant` on it
 
 For `subject:methodName(...)` or `subject!methodName(...)`, the compiler resolves candidates in this order:
 
-1. the subject type's home package, which for a fundamental type is `core` — for a type supplied by the compiler, its home is the intrinsic namespace that holds it, so `runtime!setThreads(...)` on an `@runtime$Runtime` finds the methods `@runtime$` declares
+1. the subject type's home package, which for a fundamental type is `core` — for a type supplied by the compiler, its home is the intrinsic namespace that holds it, so `threads!setThreads(...)` on an `@capabilities$Threads` finds the methods `@capabilities$` declares
 2. the current package, apart from its methods whose subject is a type parameter, which step 3 searches
 3. the methods whose subject is a type parameter ([`generics.md`](generics.md) §3.7) that the file writes unqualified: those of the current package, and those an import spells bare (`import std.core$`, `import std.core$work`)
 

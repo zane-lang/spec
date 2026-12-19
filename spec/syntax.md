@@ -307,8 +307,7 @@ A **verb** — a function, method, or constructor — has no `[ ]` header. It in
 @operators$name
 @math$name
 @controlflow$name
-@runtime$name
-@filesystem$name
+@capabilities$name
 ```
 
 An **intrinsic** is anything reached through `@`: a type, operation, or instance the compiler supplies rather than a package declares. The `@` namespaces are the **intrinsic namespaces**, and each holds one kind of intrinsic:
@@ -318,8 +317,7 @@ An **intrinsic** is anything reached through `@`: a type, operation, or instance
 - `@operators$` holds the **machine operations**: the arithmetic, comparisons, Boolean connectives, and string join on storage primitives that a package writes its operators over ([`operators.md`](operators.md) §2.6).
 - `@math$` holds the **math functions** on scalar primitives: bit operations, square root, rounding, trigonometry, and the rest ([`math.md`](math.md) §2).
 - `@controlflow$` holds the **control-flow intrinsics**, the operations that branch, repeat, and exit (§5.1).
-- `@runtime$` holds the **runtime types** `@runtime$Console` and `@runtime$Runtime` and their methods ([`effects.md`](effects.md) §6.6).
-- `@filesystem$` holds the **filesystem type** `@filesystem$Filesystem` and its methods ([`effects.md`](effects.md) §6.7).
+- `@capabilities$` holds the **capability types** the compiler supplies, `@capabilities$Console`, `@capabilities$Arguments`, `@capabilities$Clock`, `@capabilities$Threads`, and `@capabilities$Filesystem`, and their methods ([`effects.md`](effects.md) §6.6, §6.7, [`concurrency.md`](concurrency.md) §2.2).
 
 An intrinsic operation has one signature, with five exceptions, each an overload set told apart by its argument types like any other ([`functions.md`](functions.md) §4.1):
 
@@ -486,7 +484,7 @@ type Tree = #variant { leaf Int; node Tree; }    // reference sum type; `node` r
 
 `node` is written as an ordinary owning member. The compiler boxes such a member because no finite inline layout exists for it — nothing is written for that, and it is not an `&` (see [`adt.md`](adt.md) §4). A value type may recurse the same way; its boxed member is owned by the value and deep-copied with it (see [`memory.md`](memory.md) §2.3).
 
-`&` combines with a reference type and never with a bare value type: an `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle declared with `#handle` ([`ffi.md`](ffi.md) §4.1), a foreign capability declared with `#extern` ([`ffi.md`](ffi.md) §5.1), a capability type of the `@runtime$` or `@filesystem$` namespace, or a type parameter filled with one ([`generics.md`](generics.md) §3.6) — so a stored **reference** is written `&Cell` or `&Tree` (see [`memory.md`](memory.md) §2.4). See [`types.md`](types.md) §2.1 for the semantics.
+`&` combines with a reference type and never with a bare value type: an `&T` requires `T` to be a reference type — a declared `#struct`/`#variant`/`#enum`, a foreign handle declared with `#handle` ([`ffi.md`](ffi.md) §4.1), a foreign capability declared with `#extern` ([`ffi.md`](ffi.md) §5.1), a capability type of the `@capabilities$` namespace, or a type parameter filled with one ([`generics.md`](generics.md) §3.6) — so a stored **reference** is written `&Cell` or `&Tree` (see [`memory.md`](memory.md) §2.4). See [`types.md`](types.md) §2.1 for the semantics.
 
 ### 2.15 String literal forms
 
