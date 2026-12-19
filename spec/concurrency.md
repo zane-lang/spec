@@ -29,7 +29,7 @@ The compiler analyzes a program's work for independence. It may schedule indepen
 
 A call that writes nothing and touches no capability-backed state may run in parallel whether or not it terminates.
 
-This parallelism is **unobservable**: it must not change output, only timing.
+This parallelism is **unobservable**: it must not change output, only timing. It never runs work across a reading of the clock, which is made at its place in its verb ([`effects.md`](effects.md) §6.6).
 
 ### 2.2 Thread configuration
 
