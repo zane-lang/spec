@@ -150,7 +150,7 @@ type Name = #extern{ cType = "cType"; global = "cGlobal"; init = "startUpFunctio
 
 `type` declares a new distinct named type; `alias` declares an interchangeable name, which `alias TypeName.Name` makes an associated member of a type declared in the same package ([`types.md`](types.md) §3.4). The right-hand side is any type expression (§2.4), including an inline `struct`, `#struct`, `variant`, `#variant`, or `enum` body; a leading `#` marks a reference type (§2.14). A `[ ]` header on the left declares the type's parameters. See [`types.md`](types.md) §5.
 
-`kind` names a kind expression: `Type`, `#Type`, `Either`, `Equal`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind expression is written only here; every other position that takes a kind names one. A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
+`kind` names a kind expression: `Type`, `#Type`, `@kinds$Either`, `@kinds$Equal`, a declared kind, or two kind expressions joined by `and` or `or`, grouped by parentheses and by the precedence of the two words ([`operators.md`](operators.md) §3). A kind expression is written only here; every other position that takes a kind names one. A kind's name is uppercase-initial, as a type's is. See [`generics.md`](generics.md) §3.3.
 
 A declared kind's **requirements** are package-scope declarations in the forms below, each a type's own declaration form with `KindName` in place of the type and `;` in place of a body or a value ([`generics.md`](generics.md) §3.11):
 
@@ -308,9 +308,10 @@ A **verb** — a function, method, or constructor — has no `[ ]` header. It in
 @math$name
 @controlflow$name
 @capabilities$name
+@kinds$name
 ```
 
-An **intrinsic** is anything reached through `@`: a type, operation, or instance the compiler supplies rather than a package declares. The `@` namespaces are the **intrinsic namespaces**, and each holds one kind of intrinsic:
+An **intrinsic** is anything reached through `@`: a type, kind, operation, or instance the compiler supplies rather than a package declares. The `@` namespaces are the **intrinsic namespaces**, and each holds one kind of intrinsic:
 
 - `@primitives$` holds **storage primitives**: the **scalar primitives** `@primitives$I32`, `@primitives$I64`, `@primitives$F32`, and `@primitives$F64` — 32- and 64-bit signed integers and IEEE 754 floats — the **byte primitive** `@primitives$U8`, an unsigned 8-bit integer, the machine-word `@primitives$Bool`, the value-type string primitive `@primitives$String`, the container primitives of §2.6, the byte set `@primitives$ByteSet` ([`types.md`](types.md) §2.12), the worker pool primitive `@primitives$WorkerPool` and its `@primitives$EventSource` ([`concurrency.md`](concurrency.md) §6), opaque runtime primitives used by fundamental types, and the unit type `@primitives$Unit`, whose one value is written `@primitives$Unit()`. An intrinsic that returns nothing, or aborts with nothing, uses `@primitives$Unit`.
 - `@concepts$` holds **compiler concept types**, used for source literals and for source constructs that are not storage (§2.8).
@@ -318,6 +319,7 @@ An **intrinsic** is anything reached through `@`: a type, operation, or instance
 - `@math$` holds the **math functions** on scalar primitives: bit operations, square root, rounding, trigonometry, and the rest ([`math.md`](math.md) §2).
 - `@controlflow$` holds the **control-flow intrinsics**, the operations that branch, repeat, and exit (§5.1).
 - `@capabilities$` holds the **capability types** the compiler supplies, `@capabilities$Console`, `@capabilities$Arguments`, `@capabilities$Clock`, `@capabilities$Threads`, and `@capabilities$Filesystem`, and their methods ([`effects.md`](effects.md) §6.6, §6.7, [`concurrency.md`](concurrency.md) §2.2).
+- `@kinds$` holds `@kinds$Either` and `@kinds$Equal`, which the compiler provides beside `Type` and `#Type`, two kinds written without a namespace ([`generics.md`](generics.md) §3.3). `core` declares `Either` and `Equal` for the two intrinsics.
 
 An intrinsic operation has one signature, with five exceptions, each an overload set told apart by its argument types like any other ([`functions.md`](functions.md) §4.1):
 
@@ -412,7 +414,7 @@ The examples above show the literal alone, with no consumer, because this sectio
 
 ### 2.11 Parameter concept types
 
-A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; or a combination of them (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
+A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; an intrinsic kind of `@kinds$` (§2.7); or a declared kind (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
 
 ### 2.12 The block-argument type
 
@@ -1075,11 +1077,11 @@ Zane has no control-flow grammar. Branching, repetition, and exiting are all cal
 ```zane
 @controlflow$branch(condition @primitives$Bool, body @concepts$Block[@primitives$Unit])
 @controlflow$repeat(count @primitives$I64, body @concepts$Block[@primitives$I64])
-@controlflow$run(value T Either, body @concepts$Block[T])
+@controlflow$run(value T @kinds$Either, body @concepts$Block[T])
 @controlflow$run(value &T #Type, body @concepts$Block[&T])
 @controlflow$exitFromCall()
-@controlflow$work(this S Either, step [R Type|this S] mut) mut
-@controlflow$register(this S Either, source @primitives$EventSource, step [R Type|this S] mut) mut
+@controlflow$work(this S @kinds$Either, step [R Type|this S] mut) mut
+@controlflow$register(this S @kinds$Either, source @primitives$EventSource, step [R Type|this S] mut) mut
 ```
 
 `branch` and `repeat` take storage primitives rather than fundamental types, `run` takes a value of any type with a block over that type, or a reference with a block over the reference, and `exitFromCall` takes nothing. The worker pair are `mut` methods of a subject of any type, which a program calls as `subject!@controlflow$work(step)`; they take a function value over the subject and, for `register`, a primitive event source. None of the six depends on any package ([`control-flow.md`](control-flow.md) §4.1), and any package may call them.

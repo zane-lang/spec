@@ -296,8 +296,8 @@ Zane does not define a dedicated `Process` type, actor primitive, or channel pri
 `@primitives$WorkerPool[T, S, E]` is a reference-type primitive. `T` is the element type, `S` the shared state, and `E` the event a step publishes to the funnel. `core` declares `WorkerPool[T, S, E]` over it, and `EventSource` over `@primitives$EventSource` (§6.3). The primitive's two constructors take the element type as an explicit parameter ([`generics.md`](generics.md) §5.3):
 
 ```zane
-@primitives$WorkerPool[T, S, E](T Either, state ^S Either, funnel [@primitives$Unit|this S, E Type] mut)
-@primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T Either)
+@primitives$WorkerPool[T, S, E](T @kinds$Either, state ^S @kinds$Either, funnel [@primitives$Unit|this S, E Type] mut)
+@primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit](T @kinds$Either)
 ```
 
 The first builds a pool with shared state `state` and the funnel that writes it. The element may be of either kind ([`generics.md`](generics.md) §3.3). So may the shared state, which the pool takes as `start` takes an element: a value type, or a reference type whose every field is of a value type or an `&` naming a package constant or a capability, so that workers can read it by snapshot (§4.4, §6.5). `E` is of kind `Type`, since a published event waits in the funnel's queue after the step that published it has returned (§6.5). The second builds a pool whose workers share nothing.
@@ -313,8 +313,8 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 ### 6.2 `start` adds a worker
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool[T Either, S Either, E Type], element ^T, step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool[T Either, S Either, E Type], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T @kinds$Either, S @kinds$Either, E Type], element ^T, step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T @kinds$Either, S @kinds$Either, E Type], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
 ```
 
 `start` takes the element into the pool and returns at once. A reference-typed element moves in, and a value-typed one is copied in, as a `ListRef` takes its elements ([`memory.md`](memory.md) §2.9). The step then runs concurrently with the caller and with every other worker. Each call of the step receives the element as `this`, the pool's state as a read-only parameter, and a function value that publishes an event to the funnel. The state a step call receives is a coherent snapshot taken when the call begins (§4.4), so that state does not change during the call. A snapshot of a reference-typed state copies its value fields and its `&`s, so it names the same capabilities, which the step may only read. When the step returns `false`, the element is destroyed and leaves the pool.
@@ -322,8 +322,8 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 A pool built without state has `start` overloads whose step takes only its element:
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool[T Either, @primitives$Unit, @primitives$Unit], element ^T, step [@primitives$Bool|this T] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool[T Either, @primitives$Unit, @primitives$Unit], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T @kinds$Either, @primitives$Unit, @primitives$Unit], element ^T, step [@primitives$Bool|this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T @kinds$Either, @primitives$Unit, @primitives$Unit], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T] mut) mut
 ```
 
 ```zane
@@ -416,8 +416,8 @@ Unit main(console @capabilities$Console) {
 ### 6.6 Reading a pool
 
 ```zane
-S state(this @primitives$WorkerPool[T Either, S Type, E Type])
-@primitives$List[T] elements(this @primitives$WorkerPool[T Type, S Either, E Type])
+S state(this @primitives$WorkerPool[T @kinds$Either, S Type, E Type])
+@primitives$List[T] elements(this @primitives$WorkerPool[T Type, S @kinds$Either, E Type])
 ```
 
 `state` returns a snapshot of the shared state. Its `S` is of kind `Type` ([`generics.md`](generics.md) §3.3), so it is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. Its `T` is of kind `Type`, so `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it. A program that needs the state once the workers are done, of either kind, finishes the pool (§6.8).
@@ -429,7 +429,7 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 ### 6.8 `finish` ends a pool and returns its state
 
 ```zane
-^S finish(pool ^@primitives$WorkerPool[T Either, S Either, E Type])
+^S finish(pool ^@primitives$WorkerPool[T @kinds$Either, S @kinds$Either, E Type])
 ```
 
 `core` declares `finish` over `WorkerPool[T, S, E]`. `finish` takes the pool and waits until every element's step has returned `false` and the funnel has applied every event published to it, the point at which a scope that owns the pool would drain (§6.7). It then destroys the pool and returns its shared state, moved out of it. `finish` is defined for a value-typed and a reference-typed `S` alike. No step or funnel call runs any more, so the state has one owner at every moment: the pool, and then the caller. Its `&`s still name the package constants and capabilities they named in the pool.
