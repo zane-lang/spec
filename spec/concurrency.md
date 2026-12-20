@@ -11,7 +11,7 @@ This document specifies Zane's concurrency model: compiler-managed parallelism, 
 Zane separates **parallelism** (compiler-managed, unobservable) from **concurrency** (explicit, programmer-controlled).
 
 - **`Implicit parallelism`.** The compiler may run provably independent work in parallel when it cannot change program results.
-- **`Explicit concurrency`.** `spawn` starts a concurrent function or method call; ordering is the programmer’s responsibility. A worker pool runs bulk work: many workers that run the same step, each on an element of its own.
+- **`Explicit concurrency`.** `spawn` starts a concurrent function or method call; ordering is the programmer’s responsibility. A worker pool runs bulk work: many workers that run the same step, each on an element of its own. `finish` waits for a pool's workers and returns its shared state.
 - **`Water-tower lifetimes`.** Objects owned in a scope live until all spawned work in that scope completes.
 - **`Mutation needs a value subject`.** A spawned call may mutate only a value-typed subject; a value type's transitive alias-freedom lets the compiler rule out a data race from the subject's type, and at most one spawn may mutably borrow a given location. A worker pool's element may also be a reference type whose every `&` names a constant, and its step writes the outside handles the element owns, such as a socket; only the pool's funnel writes the pool's shared state and the capabilities it reaches.
 - **`Plain calls return in order`.** A call without `spawn` returns before the statement after it runs; the caller chooses concurrency at the call site, and a verb's signature is the same either way.
@@ -118,7 +118,7 @@ A block left before it ends, by a `return`, an exit, or an `abort`, still waits 
 
 ### 3.4 A wait holds back only its caller
 
-The language has two calls that wait. A read of the symbol that holds a spawned call's result waits until that call returns (§3.2). A call to `register` waits for its event source between one call of its step and the next ([`control-flow.md`](control-flow.md) §3.7).
+The language has three calls that wait. A read of the symbol that holds a spawned call's result waits until that call returns (§3.2). A call to `register` waits for its event source between one call of its step and the next ([`control-flow.md`](control-flow.md) §3.7). A call to `finish` waits for a worker pool's workers and its funnel (§6.8).
 
 A waiting call holds back only its caller: the statements after the call run once the wait is over. Every other spawned call, and every worker of every worker pool (§6), keeps running while the wait lasts. The rule applies wherever the waiting call occurs: in a spawned call, in a worker pool's step, or in code that runs without `spawn`. For example, a pool step that reads a spawned call's result holds back only its own worker, and the pool's other workers keep calling their steps.
 
@@ -420,11 +420,61 @@ S state(this @primitives$WorkerPool[T, S, E])
 @primitives$List[T] elements(this @primitives$WorkerPool[T, S, E])
 ```
 
-`state` returns a snapshot of the shared state. It is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it.
+`state` returns a snapshot of the shared state. It is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it. A program that needs the state once the workers are done, of either kind, finishes the pool (§6.8).
 
 ### 6.7 A pool's scope waits for its workers
 
-A worker pool holds up the scope that owns it like a spawned call does (§4.1). The scope does not drain until every element's step has returned `false` and the funnel has applied every event published to it.
+A worker pool holds up the scope that owns it like a spawned call does (§4.1). The scope does not drain until every element's step has returned `false` and the funnel has applied every event published to it. A pool passed to `finish` has left the scope, so the scope does not wait for it: `finish` has already waited (§6.8).
+
+### 6.8 `finish` ends a pool and returns its state
+
+```zane
+^S finish(pool ^@primitives$WorkerPool[T, S, E])
+```
+
+`core` declares `finish` over `WorkerPool[T, S, E]`. `finish` takes the pool and waits until every element's step has returned `false` and the funnel has applied every event published to it, the point at which a scope that owned the pool would drain (§6.7). It then destroys the pool and returns its shared state, moved out of it. `finish` is defined for a value-typed and a reference-typed `S` alike. No step or funnel call runs any more, so the state has one owner at every moment: the pool, and then the caller. Its `&`s still name the package constants and capabilities they named in the pool.
+
+`finish` returns no elements. Each element was destroyed when its step returned `false` (§6.2). A worker that has a result passes it on as an event, and the funnel writes it into the state.
+
+```zane
+type Total = #struct {
+    console &@capabilities$Console;
+    sum Int;
+}
+
+Total(console &@capabilities$Console) => init{console; sum = Int(0);}
+
+type Counter = struct {
+    left Int;
+}
+
+Counter() => init{left = Int(3);}
+
+Bool count(this Counter, shared Total, publish [Unit|Int]) mut {
+    publish(this.left);
+    this.left = this.left - Int(1);
+    return this.left > Int(0);
+}
+
+Unit main(console @capabilities$Console) {
+    pool ^WorkerPool[Counter, Total, Int] = WorkerPool(Counter, Total(console), Unit(this Total, n Int) mut {
+        this.sum = this.sum + n;
+        return Unit();
+    });
+    step [Bool|this Counter, Total, [Unit|Int]] mut = Bool(this Counter, shared Total, publish [Unit|Int]) mut {
+        return this!count(shared, publish);
+    }
+    pool!start(Counter(), step);
+    pool!start(Counter(), step);
+    total Total = finish(pool);              // waits for both workers and the funnel
+    total.console!print(String(total.sum));  // prints 12
+    return Unit();
+}
+```
+
+`finish` is a function, not a method, because a subject is always a borrow ([`syntax.md`](syntax.md) §3.2). Its parameter is a take ([`memory.md`](memory.md) §2.9), so the pool passed to it is a roaming owner, and the caller's symbol is spent. No `start` reaches a finished pool. Like the other calls that wait, `finish` holds back only its caller (§3.4). A pool with a step that never returns `false` never finishes, just as the scope that owns it never drains.
+
+> **Story:** [`stories/concurrency.md`](../stories/concurrency.md#finish-returns-a-pools-state-of-either-kind) — "`finish` returns a pool's state, of either kind".
 
 ---
 
@@ -441,6 +491,7 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 | Worker pool | `@primitives$WorkerPool[T, S, E]` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
 | Pool element | A value type, or a reference type whose every `&` names a package constant; a value is copied in and a reference-typed element moved in; a step writes only its element, outside handles it owns included; a step call uses a fixed-size region from its start until it returns |
 | Pool state | A value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities; taken by the pool and read by steps as a snapshot |
+| Finishing a pool | `finish` takes the pool, waits for its workers and its funnel, and returns its state, of either kind; the elements are already destroyed |
 | Funnel | The one writer of a pool's shared state, and within the pool the one writer of the capabilities it reaches, which other code may still write, each access serialized; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
 | Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the thread pool's size, the filesystem, a foreign capability's own state, or one outside handle's |
