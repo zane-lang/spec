@@ -219,6 +219,7 @@ A type's `[ ]` header holds only kinds and `@concepts$Int`, and a parameterized 
 > **Story:** [`stories/generics.md`](../stories/generics.md#only-a-kind-declaration-combines-kinds-and-either-becomes-a-provided-kind) — "Only a `kind` declaration combines kinds, and `Either` becomes a provided kind".
 > **Story:** [`stories/generics.md`](../stories/generics.md#the-compiler-provides-equal) — "The compiler provides `Equal`".
 > **Story:** [`stories/generics.md`](../stories/generics.md#no-kind-but-type-carries--and-a-kinds-side-stays-on-its-right-hand-side) — "No kind but `#Type` carries `#`, and a kind's side stays on its right-hand side".
+> **Story:** [`stories/generics.md`](../stories/generics.md#either-and-equal-move-into-kinds-and-type-becomes-a-reserved-word) — "`Either` and `Equal` move into `@kinds$`, and `Type` becomes a reserved word".
 
 ### 3.4 References are bare; casing separates types from numbers
 

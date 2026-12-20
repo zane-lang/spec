@@ -124,6 +124,8 @@ kind Int = Int(2);              // ILLEGAL: `kind` is reserved
 kind Type = #Type;              // ILLEGAL: `Type` is reserved
 ```
 
+> **Story:** [`stories/generics.md`](../stories/generics.md#either-and-equal-move-into-kinds-and-type-becomes-a-reserved-word) — "`Either` and `Equal` move into `@kinds$`, and `Type` becomes a reserved word".
+
 ### 4.5 A bare identifier names one declaration wherever it is visible
 
 A declaration **MUST NOT** introduce an identifier that already names a declaration visible where the new declaration appears. Reusing one is a compile-time error, which the compiler reports at the declaration that reuses the identifier, so Zane has no shadowing. The rule covers every declaration that a file reaches by a bare identifier, and each is visible over this region:
