@@ -429,7 +429,7 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 ### 6.8 `finish` ends a pool and returns its state
 
 ```zane
-^S finish(pool ^@primitives$WorkerPool[T, S, E])
+^S finish(pool ^@primitives$WorkerPool[T Either, S Either, E Type])
 ```
 
 `core` declares `finish` over `WorkerPool[T, S, E]`. `finish` takes the pool and waits until every element's step has returned `false` and the funnel has applied every event published to it, the point at which a scope that owns the pool would drain (§6.7). It then destroys the pool and returns its shared state, moved out of it. `finish` is defined for a value-typed and a reference-typed `S` alike. No step or funnel call runs any more, so the state has one owner at every moment: the pool, and then the caller. Its `&`s still name the package constants and capabilities they named in the pool.
