@@ -434,7 +434,7 @@ A worker pool holds up the scope that owns it like a spawned call does (§4.1). 
 
 `core` declares `finish` over `WorkerPool[T, S, E]`. `finish` takes the pool and waits until every element's step has returned `false` and the funnel has applied every event published to it, the point at which a scope that owns the pool would drain (§6.7). It then destroys the pool and returns its shared state, moved out of it. `finish` is defined for a value-typed and a reference-typed `S` alike. No step or funnel call runs any more, so the state has one owner at every moment: the pool, and then the caller. Its `&`s still name the package constants and capabilities they named in the pool.
 
-`finish` returns no elements. Each element was destroyed when its step returned `false` (§6.2). A worker that has a result passes it on as an event, and the funnel writes it into the state.
+`finish` returns no elements. Each element is destroyed when its step returns `false` (§6.2). A worker that has a result passes it on as an event, and the funnel writes it into the state.
 
 ```zane
 type Total = #struct {
@@ -491,7 +491,7 @@ Unit main(console @capabilities$Console) {
 | Worker pool | `@primitives$WorkerPool[T, S, E]` runs bulk work; `start` moves an element in and runs its step concurrently, again right away or when an event source is ready or the shared state changed, never twice at once for one element; a timer is ready at most once per step call, so missed intervals merge |
 | Pool element | A value type, or a reference type whose every `&` names a package constant; a value is copied in and a reference-typed element moved in; a step writes only its element, outside handles it owns included; a step call uses a fixed-size region from its start until it returns |
 | Pool state | A value type, or a reference type whose fields are value types or `&`s naming package constants or capabilities; taken by the pool and read by steps as a snapshot |
-| Finishing a pool | `finish` takes the pool, waits for its workers and its funnel, and returns its state, of either kind; the elements are already destroyed |
+| Finishing a pool | `finish` takes the pool, waits for its workers and its funnel, and returns its state, of either kind, but no elements |
 | Funnel | The one writer of a pool's shared state, and within the pool the one writer of the capabilities it reaches, which other code may still write, each access serialized; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
 | Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the thread pool's size, the filesystem, a foreign capability's own state, or one outside handle's |
