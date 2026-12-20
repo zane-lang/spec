@@ -313,8 +313,8 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 ### 6.2 `start` adds a worker
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool[T, S, E], element ^T, step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool[T, S, E], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T Either, S Either, E Type], element ^T, step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T Either, S Either, E Type], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T, S, [@primitives$Unit|E]] mut) mut
 ```
 
 `start` takes the element into the pool and returns at once. A reference-typed element moves in, and a value-typed one is copied in, as a `ListRef` takes its elements ([`memory.md`](memory.md) §2.9). The step then runs concurrently with the caller and with every other worker. Each call of the step receives the element as `this`, the pool's state as a read-only parameter, and a function value that publishes an event to the funnel. The state a step call receives is a coherent snapshot taken when the call begins (§4.4), so that state does not change during the call. A snapshot of a reference-typed state copies its value fields and its `&`s, so it names the same capabilities, which the step may only read. When the step returns `false`, the element is destroyed and leaves the pool.
@@ -322,8 +322,8 @@ chat WorkerPool(Session, Room(), Unit(this Room, event Said) mut {
 A pool built without state has `start` overloads whose step takes only its element:
 
 ```zane
-@primitives$Unit start(this @primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit], element ^T, step [@primitives$Bool|this T] mut) mut
-@primitives$Unit start(this @primitives$WorkerPool[T, @primitives$Unit, @primitives$Unit], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T Either, @primitives$Unit, @primitives$Unit], element ^T, step [@primitives$Bool|this T] mut) mut
+@primitives$Unit start(this @primitives$WorkerPool[T Either, @primitives$Unit, @primitives$Unit], element ^T, sources @primitives$List[@primitives$EventSource], step [@primitives$Bool|this T] mut) mut
 ```
 
 ```zane
@@ -416,11 +416,11 @@ Unit main(console @capabilities$Console) {
 ### 6.6 Reading a pool
 
 ```zane
-S state(this @primitives$WorkerPool[T, S, E])
-@primitives$List[T] elements(this @primitives$WorkerPool[T, S, E])
+S state(this @primitives$WorkerPool[T Either, S Type, E Type])
+@primitives$List[T] elements(this @primitives$WorkerPool[T Type, S Either, E Type])
 ```
 
-`state` returns a snapshot of the shared state. It is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it. A program that needs the state once the workers are done, of either kind, finishes the pool (§6.8).
+`state` returns a snapshot of the shared state. Its `S` is of kind `Type` ([`generics.md`](generics.md) §3.3), so it is defined only for a value-typed `S`, since a snapshot of a reference-typed state would be a second owner of it. `elements` returns a list holding a snapshot of each element in the pool. Each element is coherent on its own, but the list as a whole is not one snapshot. Its `T` is of kind `Type`, so `elements` is defined only for a value-typed `T`: the pool alone owns a reference-typed element, and a snapshot would copy it. A program that needs the state once the workers are done, of either kind, finishes the pool (§6.8).
 
 ### 6.7 A pool's scope waits for its workers
 
