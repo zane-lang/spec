@@ -192,7 +192,7 @@ A **kind** states what a type must provide to fill a type parameter, and a type 
 - **`Either`** is satisfied by every type that satisfies `Type` or `#Type`, and requires nothing more.
 - **`Equal`** is satisfied by every type with a home package that satisfies `Type` and provides `==`. It carries one requirement, an operator `==` over two values of the type, and its home package matches it with a `==` that takes two values of the type and gives `@primitives$Bool` or a type with an implicit constructor to `@primitives$Bool` ([`types.md`](types.md) §4.1), as `core`'s `Bool ==(left Int, right Int)` gives `core`'s `Bool`. In a body over an `Equal` parameter, `a == b` gives `@primitives$Bool`, through that constructor where the match gives another type. `a ~= b` applies the compiler's `~` on `@primitives$Bool` to that result and gives `@primitives$Bool` too, as every derived operator over an `@primitives$Bool` result does ([`operators.md`](operators.md) §2.2, §2.3). The compiler provides `==` over two literals of one concept type ([`operators.md`](operators.md) §2.7), so `@concepts$Int`, `@concepts$Float`, and `@concepts$String` satisfy `Equal` as well, and no other concept type does.
 
-No type satisfies both `Type` and `#Type`. A program names a new kind with a `kind` declaration ([`syntax.md`](syntax.md) §1.6), whose right-hand side combines kinds with `and` and `or`, and gives a declared kind requirements of its own (§3.11):
+No type satisfies both `Type` and `#Type`. `#Type` is the one kind whose name carries `#`: `Type` and `#Type` are the value form and the reference form of one base kind, the way `struct` and `#struct` are of one mould. A declared kind's name never carries `#`: whether a declared kind is within `Type`, within `#Type`, or neither follows from its right-hand side alone. A program names a new kind with a `kind` declaration ([`syntax.md`](syntax.md) §1.6), whose right-hand side combines kinds with `and` and `or`, and gives a declared kind requirements of its own (§3.11):
 
 ```zane
 kind Ranked = Leveled and Equal;     // Leveled of §3.8 and the provided Equal
@@ -200,6 +200,9 @@ kind Ranked = Leveled and Equal;     // Leveled of §3.8 and the provided Equal
 Unit hold(value ^T Either) { ... }    // T is a value type or a reference type
 Unit keep(value ^T #Type) { ... }     // T is a reference type
 T echo(x T Type) => x;                // T is a value type
+
+kind Weapon = #Type;                  // within #Type by its right-hand side
+kind #Shield = #Type;                 // ILLEGAL: no declared name carries #
 ```
 
 A type satisfies `A or B` when it satisfies `A` or `B`, and `A and B` when it satisfies both, with the grouping [`operators.md`](operators.md) §3 gives the two words. A kind expression that no type can satisfy, such as `Type and #Type`, is a compile-time error where it is written. A kind is **within** `Type` when only value types and concept types can satisfy it, and within `#Type` when only reference types can. A declared kind with no requirements of its own is interchangeable with its kind expression, as an alias is with its type ([`types.md`](types.md) §5.2). A kind expression is written only on the right-hand side of a `kind` declaration. Every other position that takes a kind, such as an introduction or a header entry, names one kind, so `value T Type or #Type` is a compile-time error and `value T Either` is its spelling. An intrinsic depends on no package ([`control-flow.md`](control-flow.md) §4.1), and `Type`, `#Type`, `Either`, and `Equal` belong to none, so an intrinsic's signature writes `Either` and `Equal` too, as the readers of a map literal do (§8.7).

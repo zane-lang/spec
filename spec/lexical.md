@@ -107,7 +107,8 @@ Certain leading characters are reserved and are not ordinary identifier starts:
 
 | Sigil | Meaning | Canonical home |
 |---|---|---|
-| `&` | Reference type (`&Node`) | [`memory.md`](memory.md) §2 |
+| `&` | Reference (`&Node`) | [`memory.md`](memory.md) §2 |
+| `#` | Reference mould (`#struct`), foreign handle (`#handle`), or foreign capability (`#extern`), and the kind `#Type`; never part of a declared name | [`types.md`](types.md) §2.1 |
 | `^` | Roaming owner type (`^Node`) | [`memory.md`](memory.md) §2.1 |
 | `@` | Intrinsic namespace (`@primitives$`, `@concepts$`, `@operators$`, `@math$`, `@controlflow$`, `@capabilities$`) | [`syntax.md`](syntax.md) §2.7 |
 | `$` | Package-member separator (`packageName$member`) | [`packages.md`](packages.md) §1 |
@@ -414,6 +415,7 @@ Structural escapes are recognized once. Neither a backslash produced by `\\` nor
 | No shadowing | A declaration that reuses the identifier of a visible local symbol, parameter, binder, package member, imported name, or provided kind (`Type`, `Either`, `Equal`) is a compile-time error; verbs forming an overload set share an identifier; declarations whose visible regions do not overlap may share an identifier; names reached through `.`, `:`, `!`, or `$` are not bare |
 | Leading `_` | A field is private to its type's package; a named package-scope declaration is private to its package |
 | Leading `&` | `&Node` is a reference type, legal in storage, parameter, and return positions; it is the only marker a type may carry, and it is never written on `this` |
+| Leading `#` | Marks a reference mould, a foreign handle, or a foreign capability where a type is declared, and the kind `#Type`; no declared name carries it, a kind's included |
 | `[ ]` disambiguation | A `[ ]` holding a `\|` is a function type; otherwise a type (uppercase) on the left marks a type argument list, a `match` arm's selector a case group, and a value (lowercase) a subscript; `<` and `>` are always comparisons |
 | Entry terminator | `;` terminates every entry of a `{ }` body (`struct`/`variant` members marked or unmarked with `#`, `=> expr` `match` arms, `init{ }` fields, field-constructor entries, enum-map entries); always trailing, inline or multiline; a block-bodied `match` arm is ended by its brace instead; newlines are insignificant there |
 | Entry separator | `,` separates the entries of a `[ ]` or `( )` list (arrays, `enum`, `match` case groups, function-type parameter lists, call/constructor args, parameter lists, generic args and headers); never trailing |

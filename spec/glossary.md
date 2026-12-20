@@ -279,7 +279,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 ### 3.30 value mould / reference mould
 
 - **Meaning:** A mould is written in one of two forms: a **value form**, unmarked, or a **reference form**, carrying a leading `#`. The form determines whether the declared type is copied and transitively value, or identity-bearing, moved, and accessible through references. It does not determine whether the type may recurse — both forms may, through a boxed member (§3.39).
-- **Why this name:** The `#` mark names one axis — value versus reference — that crosses every mould.
+- **Why this name:** The `#` mark names one axis — value versus reference — that crosses every mould, and `#Type` carries it to the kind of the reference side; no declared name carries it.
 - **Canonical home:** [`types.md`](types.md) §2.1
 
 ### 3.31 product mould / sum mould / peer mould
