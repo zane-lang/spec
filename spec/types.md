@@ -40,6 +40,7 @@ type Node = #struct {      // reference type: identity, may hold `&`, moved not 
 
 > **Story:** [`stories/types.md`](../stories/types.md#two-axes-instead-of-a-keyword-per-kind) — "Two axes instead of a keyword per kind".
 > **Story:** [`stories/types.md`](../stories/types.md#what--actually-changes-and-the-boxing-trap) — "What `#` actually changes, and the boxing trap".
+> **Story:** [`stories/generics.md`](../stories/generics.md#no-kind-but-type-carries--and-a-kinds-side-stays-on-its-right-hand-side) — "No kind but `#Type` carries `#`, and a kind's side stays on its right-hand side".
 
 ### 2.2 Value types are transitive and mutable in place
 
@@ -952,7 +953,7 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | Concept | Rule |
 |---|---|
 | Type body | Fields only — no methods or constructors inside the body |
-| Value/reference axis | A type is a value type unless marked `#`; `#` marks only a mould — `#struct`/`#variant`/`#enum` — or a foreign handle or foreign capability, `#handle` or `#extern` (declared and named), each a distinct reference type with identity and `&`-aliasing, moved rather than copied; the unmarked moulds declare value types, and either kind may recurse; elsewhere `#` appears only in the kind `#Type`, never in a declared name |
+| Value/reference axis | A type is a value type unless marked `#`; `#` marks only a mould — `#struct`/`#variant`/`#enum` — or a foreign handle or foreign capability, `#handle` or `#extern` (declared and named), each a distinct reference type with identity and `&`-aliasing, moved rather than copied; the unmarked moulds declare value types, and either kind may recurse; elsewhere `#` appears only in `#Type`, never in a declared name |
 | Mould | One of the three type-shaping forms — `struct`, `variant`, or `enum`; each has a value form and a `#` reference form; appears only as a `type`/`alias` right-hand side, so every constructible type is named |
 | Use-site types | A field, parameter, or return type names a declared type or an instantiation (`Weapon`, `Vector[Int]`, `&Node`); a mould appears only as a `type`/`alias` right-hand side |
 | Value type | Copied on assignment; transitively value (no reference-type or `&` field, anywhere downstream); mutable in place through a borrowed `mut` subject; storage may also be overwritten wholesale |
