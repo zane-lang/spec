@@ -122,9 +122,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.4 compiler concept types
 
-- **Meaning:** Compiler-provided types for source constructs. A concept type is never storage; it may be a parameter's type, an entry type of another concept type, or fill a type parameter. The leaf concepts — every kind, `@concepts$Int`, and `@concepts$Float` — are compile-time values. String concepts may contain runtime interpolation; array and map concepts may contain runtime entries. A concept is not necessarily a compile-time value.
+- **Meaning:** Compiler-provided types for source constructs. A concept type is never storage; it may be a parameter's type, an entry type of another concept type, or fill a type parameter. The leaf concepts, `@concepts$Int` and `@concepts$Float`, are compile-time values; a kind is not a concept type. String concepts may contain runtime interpolation; array and map concepts may contain runtime entries. A concept is not necessarily a compile-time value.
 - **Why this name:** These are compiler-defined concept-level placeholders for source literals, not ordinary user storage types. Each literal concept is named with the term that other languages usually use for that literal: `@concepts$Int` is an integer literal, whichever integer primitive's constructor it is passed to.
-- **Canonical home:** [`syntax.md`](syntax.md) §2.8–§2.12; lowering in [`types.md`](types.md) §2.7
+- **Canonical home:** [`syntax.md`](syntax.md) §2.8–§2.10 and §2.12; lowering in [`types.md`](types.md) §2.7
 
 ### 3.5 field constructor
 
@@ -182,8 +182,8 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.14 kind and `@concepts$Int` parameter concepts
 
-- **Meaning:** A kind (§3.51) and `@concepts$Int` are the concept types used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only concepts a type's or a package's `[ ]` header holds. Like other concept types they are never storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `[ ]` header they are applied positionally at use sites.
-- **Why this name:** A type or size handed to a declaration is a compile-time value, so its parameter has a concept type like any other — for a size, the concept that an integer literal already carries — rather than a bespoke parameter-kind keyword.
+- **Meaning:** A kind (§3.51) and the concept type `@concepts$Int` are the concepts used to declare type and number parameters (`T Type`, `n @concepts$Int`) — the only concepts a type's or a package's `[ ]` header holds. Neither is ever storage. As `()` value parameters they are passed explicitly; introduced inline on a verb parameter's type, in a nested type, or in a slot of a verb parameter's function type, they are inferred; listed in a type's `[ ]` header they are applied positionally at use sites.
+- **Why this name:** A type or size handed to a declaration is a compile-time value, so its parameter has a concept like any other value — for a size, the concept that an integer literal already carries, and for a type, a kind — rather than a bespoke parameter-kind keyword.
 - **Canonical home:** [`generics.md`](generics.md) §3.3
 
 ### 3.15 variant (sum mould)
@@ -404,7 +404,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.51 kind
 
-- **Meaning:** The concept of a type parameter: what a type must provide to fill it. Every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; the compiler also provides the intrinsic kinds `@kinds$Either`, which both satisfy, and `@kinds$Equal`, which a value type whose home package provides `==` over two of its values, giving `@primitives$Bool` or a type that converts to it, satisfies, as do `@concepts$Int`, `@concepts$Float`, and `@concepts$String`; `core` names the two `Either` and `Equal`; `kind Name = Expr;` names a new kind, its right-hand side the only place `and` and `or` combine kinds, and a declared kind may carry requirements (§3.53). The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never a `^` or `&` type, though a reference type's header parameter may take one whose object type satisfies the kind of that parameter, as in `ListRef[^Enemy]` and `ListRef[&Enemy]`.
+- **Meaning:** The concept of a type parameter: what a type must provide to fill it. A kind is not a concept type and satisfies no kind. Every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; the compiler also provides the intrinsic kinds `@kinds$Either`, which both satisfy, and `@kinds$Equal`, which a value type whose home package provides `==` over two of its values, giving `@primitives$Bool` or a type that converts to it, satisfies, as do `@concepts$Int`, `@concepts$Float`, and `@concepts$String`; `core` names the two `Either` and `Equal`; `kind Name = Expr;` names a new kind, its right-hand side the only place `and` and `or` combine kinds, and a declared kind may carry requirements (§3.53). The compiler checks a generic body under the value rules, the owner rules, or both, by the kind of each type parameter, and a verb's `T` is never a `^` or `&` type, though a reference type's header parameter may take one whose object type satisfies the kind of that parameter, as in `ListRef[^Enemy]` and `ListRef[&Enemy]`.
 - **Why this name:** The spec already called value and reference the two kinds of type, and `#` the kind modifier, so the word names the axis that `Type` and `#Type` split, and a declared kind with requirements is a further kind of type. "Concept" was taken by concept types. "Trait", "interface", and "protocol" each name a contract that a type declares it implements, while no declaration states that a type satisfies a kind. "Bound" and "constraint" name a restriction written on one parameter, while a kind is declared once, named, and combined.
 - **Canonical home:** [`generics.md`](generics.md) §3.3, §3.9, §3.10, §3.11
 

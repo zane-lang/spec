@@ -271,7 +271,7 @@ type Expr = #variant {
 
 ### 2.5 Type and number parameters
 
-A parameterized **type** declares its parameters in a `[ ]` header. Each entry is `name Kind` (a type parameter, such as `T Type`, `T #Type`, or `T Either`) or `name @concepts$Int` (a number parameter). Kinds and `@concepts$Int` are concept types, never storage (§2.11).
+A parameterized **type** declares its parameters in a `[ ]` header. Each entry is `name Kind` (a type parameter, such as `T Type`, `T #Type`, or `T Either`) or `name @concepts$Int` (a number parameter). Neither a kind nor `@concepts$Int` is ever storage (§2.11).
 
 ```zane
 type Vector[T Type] = struct {
@@ -347,9 +347,9 @@ Every intrinsic namespace is reachable from every package without an import.
 @concepts$Map[K, V]
 ```
 
-These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). The kinds of parameter declarations (§2.11) and `@concepts$Block` (§2.12) are concept types too. A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
+These compiler-provided concept types represent source literals before they are lowered into storage types: integer and float literals ([`lexical.md`](lexical.md) §7), string literals, array literals (§2.9), and map literals (§2.10). `@concepts$Block` (§2.12) is a concept type too; a kind is not one (§2.11). A concept type **MUST NOT** be a storage type: the type of a local variable, a field, a return type, an abort type, or an element of a storage type. It may be a parameter's type, the element type of a `@concepts$Array`, or the key or value type of a `@concepts$Map`, so `values @concepts$Array[@concepts$Array[@concepts$Int, 2], n @concepts$Int]` is a parameter's type. A concept type may also fill a type parameter, and an instance that carries it into storage is ill-formed ([`generics.md`](generics.md) §3.6). Functions and constructors may use concept-typed parameters to accept literals and lower them into the corresponding fundamental type.
 
-The **leaf** concept types — every kind, `@concepts$Int`, and `@concepts$Float` — each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
+The **leaf** concept types, `@concepts$Int` and `@concepts$Float`, each represent a single compile-time value wherever they appear, including as an argument to a verb. `@concepts$String` instead carries literal text and optional interpolation ([`types.md`](types.md) §2.8); an interpolation may be a runtime value. The entries of an array or map literal are ordinary expressions and may likewise be runtime values, so `@concepts$Array[T, n]` and `@concepts$Map[K, V]` carry no compile-time guarantee; a block argument (§2.12) is not a value at all.
 
 A number or string literal becomes storage through a storage primitive's constructor from its concept (see [`types.md`](types.md) §2.7). Each primitive has one, and the string primitive a second, `escaped`. An integer literal may become either integer primitive or the byte primitive, a float literal either float primitive:
 
@@ -412,9 +412,9 @@ A map literal is one of the two `{ }` arguments that may **trail** a call, the o
 
 The examples above show the literal alone, with no consumer, because this section fixes the **literal** and the concept type it carries. A verb that consumes one reads its entries into lists ([`generics.md`](generics.md) §8.7) and applies the replacement rule above.
 
-### 2.11 Parameter concept types
+### 2.11 Kinds and the number concept
 
-A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; an intrinsic kind of `@kinds$` (§2.7); or a declared kind (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). They follow the rule of §2.8 and are never storage. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
+A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; an intrinsic kind of `@kinds$` (§2.7); or a declared kind (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). A kind is not a concept type: a concept type is the type of a source literal or construct, and a kind is the type of a type. A kind **MUST NOT** be a storage type either, in any position §2.8 names, and each of its values is one type, fixed at compile time. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
 
 ### 2.12 The block-argument type
 
