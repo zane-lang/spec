@@ -238,8 +238,8 @@ type AudioState = #struct {
     shown synth$Params;     // written by process, read by GUI calls
 }
 
-process bridge$Output(this AudioState, ui SynthInstance, block bridge$Block) mut {
-    out bridge$Output(block);
+process sound$Output(this AudioState, ui SynthInstance, block sound$Block) mut {
+    out sound$Output(block);
     out!add(this.dsp!follow(ui.request));   // a snapshot of one flat field
     out!audio(this.dsp!render(block));
     this.shown = this.dsp:params();
