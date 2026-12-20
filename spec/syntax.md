@@ -416,6 +416,8 @@ The examples above show the literal alone, with no consumer, because this sectio
 
 A **kind** declares a type parameter: `Type`, every value type; `#Type`, every reference type; an intrinsic kind of `@kinds$` (§2.7); or a declared kind (§1.6). `@concepts$Int` — the concept type of an integer literal (§2.8) — declares a number parameter (see [`generics.md`](generics.md) §3). A kind is not a concept type: a concept type is the type of a source literal or construct, and a kind is the type of a type. A kind **MUST NOT** be a storage type either, in any position §2.8 names, and each of its values is one type, fixed at compile time. A type parameter accepts each type of the kind of its declaration; an `@concepts$Int` parameter accepts a compile-time integer.
 
+> **Story:** [`stories/generics.md`](../stories/generics.md#kinds-stop-being-concept-types-and-a-type-argument-needs-a-kind-parameter) — "Kinds stop being concept types, and a type argument needs a kind parameter".
+
 ### 2.12 The block-argument type
 
 `@concepts$Block[T]` is the type of a **block argument** — a braced run of statements written at a call site and executed by the callee (§4.8). It takes exactly one type argument, the type of the value the callee passes to each run of the block. The argument names a concrete type or a parameter introduced elsewhere in the signature, and never introduces one ([`generics.md`](generics.md) §4.4). It follows the rule of §2.8 and may never be stored.
