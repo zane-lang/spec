@@ -138,6 +138,7 @@ A declaration **MUST NOT** introduce an identifier that already names a declarat
 - an **imported name**, in the file whose import brings it ([`packages.md`](packages.md) §3.1).
 
 ```zane
+import std.core$;   // brings `Int`, `Either`, ...
 import std.math$;   // brings `min`, `max`, `sqrt`, ...
 
 Int clamp(value Int, low Int, high Int) {
