@@ -136,6 +136,8 @@ c [
 ]
 ```
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-system-row-may-name-an-apple-framework) — "A `system` row may name an Apple framework".
+
 The three forms differ in what the compiler can evaluate ahead of time. C code compiled from source is evaluated at compile time where a call to it folds (§5.4). C code from an archive or from the system is run only by the running program, so a call marked `comptime` that reaches it is a compile-time error ([`effects.md`](effects.md) §5.6).
 
 ### 2.5 A package's C symbols belong to the package
