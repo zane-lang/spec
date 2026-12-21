@@ -582,7 +582,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.27 context
 
-- **Meaning:** The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability. C receives the context as an opaque `void *` or `const void *` and passes it back, during the call, as the first argument of the call's function values that declare the same subject; they may write it only when the foreign method is `mut`. The context's type may carry the foreign method's type and number parameters, since C sees only the pointer. A foreign method's subject is never of a value type: a C-compatible value reaches C as an ordinary parameter instead.
+- **Meaning:** The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability. C receives the context as an opaque `void *` or `const void *` and passes it back, during the call, as the first argument of the call's function values that declare the same subject; they may write it only when the foreign method is `mut`. The context's type may carry the foreign method's type and number parameters, since C sees only the pointer. A foreign method on a context reaches the outside state of each foreign capability and outside handle the context's type holds in a field, so one object can bundle what the callbacks change with the capability the C function reaches. A foreign method's subject is never of a value type: a C-compatible value reaches C as an ordinary parameter instead.
 - **Why this name:** C APIs call the pointer a callback receives back its context or user data; the Zane term keeps the first word.
 - **Canonical home:** [`ffi.md`](ffi.md) §3.8
 
