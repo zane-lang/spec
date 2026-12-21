@@ -168,7 +168,22 @@ A **foreign verb** is a function or method whose body is a C function. In place 
 
 A call to a foreign verb calls the C function with the arguments the call passes, converted as §3.3 states, and gives its result converted back. Everything else about the verb is Zane: it is declared at package scope, it overloads, it is imported, it may be private through a leading `_`, and its calls follow its passing modes and the kind of verb it is ([`effects.md`](effects.md) §3).
 
-The symbol is the C function's name as the interface header declares it. A foreign verb may be a function, a method, or a `mut` method. It is never a constructor, an operator, or a subscript, and it takes no type or number parameter, no concept-typed parameter, and no block.
+The symbol is the C function's name as the interface header declares it. A foreign verb may be a function, a method, or a `mut` method. It is never a constructor, an operator, or a subscript, and it takes no concept-typed parameter and no block.
+
+A foreign method may be generic over its context (§3.8). A type or number parameter, whether the verb introduces it or the parameterized package that declares the verb takes it ([`packages.md`](packages.md) §2.6), appears in a foreign verb's signature only inside the type of the context: in the subject's type, and in the subject of a function value's type. A type or number parameter anywhere else in the signature is a compile-time error. C receives every context as a `void *` or a `const void *`, so the C function's signature is the same for every argument, and every instance of the verb calls the one C function its symbol names. A parameter or result whose type a type parameter filled would need a different C type for each argument, and one C function has only one:
+
+```zane
+type Session[S Type] = #struct { state S; }
+
+Unit poll(this Session[S Type], onEvent [Unit|this Session[S], @primitives$I32] mut) mut
+    foreign "session_poll";
+```
+
+```c
+void session_poll(void *session, void (*on_event)(void *session, int32_t code));
+```
+
+The compiler compiles `poll`, and each function value a call passes to it, once for each type that fills `S`, as for any generic verb, and every copy calls `session_poll`.
 
 A package's own Zane code wraps its foreign verbs in the verbs it offers. The foreign verbs are usually private to the package:
 
@@ -299,7 +314,7 @@ The compiler checks each foreign verb against the declaration of its symbol in t
 - a foreign capability stands anywhere but the subject, or its pointer's `const` differs from what §5.1 requires;
 - the C layout of a C-compatible value type's fields in declaration order differs from its C `struct` in a corresponding field's offset or type, or in size or alignment.
 
-The check sees each target's C types, so a declaration that is correct for one target and wrong for another fails in the build for that other target.
+The C signature of a generic foreign verb is the same for every argument (§3.1), so the compiler checks the verb once. The check sees each target's C types, so a declaration that is correct for one target and wrong for another fails in the build for that other target.
 
 ### 3.8 A foreign method's subject is the context of its callbacks
 
@@ -711,7 +726,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Building | The toolchain compiles a package's C as C17 for the build's target; no build script runs; floating-point expressions are evaluated as written; the C compiler's warnings fail no build and are shown for the project's own package sources |
 | `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, and `system` settings, each for the targets a pattern matches |
 | C symbols | Belong to the package and version that defines them, so versions coexist; `ZANE_ALIAS("target")` makes a declaration an alias of a definition on every target; a linker set (a section the linker gathers by its name into a range C reaches, in each object format's form) is a build error |
-| Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers |
+| Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
 | Function values | Take scalar primitives, `U8`, `Bool`, C-compatible value types, strings, and lists and arrays of C-compatible elements, copied before the function runs, and data handles, borrowed or as a roaming owner `^H`, which takes the C object; give a scalar, `U8`, `Bool`, a C-compatible value type that holds no list, or `Unit` |
 | Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a foreign method's subject is never of a value type; C receives it as `void *` or `const void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
