@@ -107,7 +107,7 @@ The settings are:
 | `include` | a directory, relative to the package's directory | the C compiler searches it for included headers |
 | `define` | `NAME` or `NAME=VALUE` | the C compiler defines the macro for every C source of the package |
 | `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package (§2.4) |
-| `system` | a library name | a library of the target system linked with the program (§2.4) |
+| `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program (§2.4) |
 
 A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. An `archive` row's URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads (§2.4). C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
 
@@ -117,13 +117,24 @@ C code reaches a build in one of three forms:
 
 - **from source**: the package's C sources, compiled by the toolchain (§2.2);
 - **as a prebuilt archive**: an `archive` row names a static library, held in the package or downloaded from a URL, built for the targets its `target` pattern matches;
-- **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against.
+- **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against. On an Apple target the row may also name a framework, such as `Cocoa`.
 
 An `archive` row whose value is a URL names the archive by the URL and by the SHA-256 in its fragment, as in `https://example.org/wgpu/libwgpu_native.a#sha256=4f2a…`. The toolchain downloads it over HTTPS into `~/.zane/archives/<sha256>/`, named by the hash, in the global dependency cache that holds every project's dependencies ([`dependencies.md`](dependencies.md) §7), and links it from there. It downloads the archives of a dependency's packages when it fetches the dependency, and those of the project's own packages in the first build that needs them; a later build finds them in the cache and downloads nothing. A row downloads only for a build whose target its pattern matches, so a machine fetches only the archives of the targets it builds for. Before the toolchain stores or links a downloaded file, it **MUST** compute the file's SHA-256 and compare it to the row's; a mismatch fails the build with a security error, and a failed or partial download is never stored. A redirect to a scheme other than HTTPS is rejected, as for a release archive ([`dependencies.md`](dependencies.md) §5). Every project and every dependency version that names the same hash shares one stored file.
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#a-prebuilt-archive-may-be-downloaded-by-url) — "A prebuilt archive may be downloaded by URL".
 
 Building for a target needs what each applying row names for that target. The toolchain carries, for every target it builds for, the system libraries a Zane program links already. Any other system library, and the headers that declare it, is supplied to the build for its target. A build that lacks one fails with an error naming the package and the library.
+
+Apple's systems ship most of their libraries as **frameworks**: directories, such as `Cocoa.framework`, that hold a library together with its headers. For an Apple target, the toolchain links a `system` row's name as a framework when the target's system libraries include a framework of that name, and as a plain library otherwise. For any other target, the name is always a plain library's. The row's target pattern keeps a framework's name out of the builds for other systems:
+
+```zane
+c [
+    setting  value   target
+    system   Cocoa   *-apple-*
+    system   Metal   *-apple-*
+    system   user32  *-windows-*
+]
+```
 
 The three forms differ in what the compiler can evaluate ahead of time. C code compiled from source is evaluated at compile time where a call to it folds (§5.4). C code from an archive or from the system is run only by the running program, so a call marked `comptime` that reaches it is a compile-time error ([`effects.md`](effects.md) §5.6).
 
