@@ -234,6 +234,8 @@ A C type whose size differs between the targets the toolchain builds for, such a
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#the-compiler-orders-a-structs-fields-and-c-receives-a-copy-in-its-own-order) — "The compiler orders a struct's fields, and C receives a copy in its own order".
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-struct-may-hold-a-list-of-itself-and-a-list-of-structs-is-lent-in-place-when-the-layouts-match) — "A struct may hold a list of itself, and a list of structs is lent in place when the layouts match".
+
 ### 3.4 Strings, arrays, and lists are lent for the call
 
 A string, array, or list argument is a borrow ([`memory.md`](memory.md) §2.9), and C receives a read-only view of it that is valid until the call returns. `<zane_ffi.h>`, a header the toolchain provides to every package's C code, declares the two view types:
@@ -328,6 +330,8 @@ A function value's subject **MUST** have the context's type. It may be `this T m
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#c-never-writes-zane-memory) — "C never writes Zane memory".
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#c-strings-allocated-results-and-callback-arguments-cross-without-shims) — "C strings, allocated results and callback arguments cross without shims".
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-foreign-methods-subject-is-always-a-reference-type) — "A foreign method's subject is always a reference type".
 
 ---
 

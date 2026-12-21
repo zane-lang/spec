@@ -429,6 +429,8 @@ An abort is not a coercion site ([`types.md`](types.md) §4.2), so a `core` `Str
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#main-may-abort-with-a-primitivesstring-and-the-program-ends-with-a-status) — "`main` may abort with a `@primitives$String`, and the program ends with a status".
 
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-stop-in-a-dynamic-library-writes-only-the-librarys-own-output) — "A stop in a dynamic library writes only the library's own output".
+
 ---
 
 ## 7. Test Packages
