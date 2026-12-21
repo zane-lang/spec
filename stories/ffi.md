@@ -237,3 +237,13 @@ A context is the one place where a type parameter cannot change the C signature.
 We also weighed limiting a build to one instance of a generic foreign verb. That does not help: the C source and its header are written before the library user's type exists, so even with one instance the header can name no C type for `value A`. The only C type that fits a type the C author never saw is an opaque pointer, which is the context.
 
 The cost is a rule a binding author must learn: a callback's other parameters stay concrete, and state of the library user's type reaches a callback only through the context.
+
+## A prebuilt archive may be downloaded by URL
+
+The first library to link a large prebuilt archive showed what keeping every archive inside the package costs. tessera's renderer links wgpu-native, which is written in Rust, so the toolchain cannot compile it, and its prebuilt static libraries run to tens of megabytes for each target. The spec required a package's archives to sit in its directory, so the repository would have carried every target's archive in every clone, and each new wgpu-native release would have added another set to its history.
+
+We weighed Git LFS, and fetching the archives only in CI. LFS moves the bytes out of the history but adds a tool every user of the package must install, and it still downloads every target's archive to every clone. A CI-only fetch fixes CI and breaks every other build: a project that depends on tessera compiles against tessera's source, and the toolchain runs no download step or build script, so such a project would find no archive at all.
+
+So an `archive` row may name an HTTPS URL, with the archive's SHA-256 in the URL's fragment ([`ffi.md` §2.4](https://github.com/zane-lang/spec/blob/460fdadda898234b58442152c1fddaf51aad6d72/spec/ffi.md#24-prebuilt-archives-and-system-libraries)). The maintainer asked that the toolchain download it into the global cache where every dependency already lives, not into the project's directory. The cache names the file by its hash, so every project and every dependency version that names the same archive shares one copy, and a machine downloads only the archives of the targets it builds for. The hash keeps what the earlier rule kept: the row still fixes every byte the build reads, the toolchain refuses a file whose hash differs, and nothing the package supplies runs, as for a release archive.
+
+The cost is that a package's C build is no longer complete in its directory. A build on a fresh machine needs the archive host once, and a host that removes the file breaks the builds that have not cached it yet, so a package author chooses a host that keeps old files.
