@@ -558,6 +558,8 @@ Destroying an outside handle calls its free function (§4.2), which may change o
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#an-outside-handle-is-the-subject-of-its-own-methods) — "An outside handle is the subject of its own methods".
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-context-reaches-the-capabilities-its-type-holds) — "A context reaches the capabilities its type holds".
+
 ### 5.3 Making an outside handle is a write
 
 A foreign verb that returns an outside handle **MUST** be a `mut` method on the foreign capability the handle belongs to, or on an outside handle that belongs to it. Opening a file, preparing a statement on a connection, or accepting a connection on a listening socket is a write to outside state, and it gives its owner a handle to that state, so only a verb that may write the capability or the handle it starts from may make one.
