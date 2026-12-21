@@ -402,7 +402,7 @@ zane dev geometry ../geometry
 ```
 
 - The compiled objects undergo the symbol rewriting of §6.1 with the dependency's pinned version tag and the identity hash of its locked URL, so they link exactly where the pinned release would.
-- Path builds never enter the global dependency cache (§7).
+- The objects of a path build never enter the global dependency cache (§7). A prebuilt C archive that the path project's library packages name by URL does, since its hash alone names its entry ([`ffi.md`](ffi.md) §2.4).
 - A path that does not exist, or holds no `zane.coda`, fails the build with an error naming the key and the path.
 - A project whose manifest has a path `from` in a `deps` row cannot be released (§3.2).
 
@@ -420,7 +420,7 @@ At a high level, dependency resolution proceeds in this order:
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
 5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
 6. for each dependency, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, use §12.1 instead, and for a path dependency, use §12.2 instead
-7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); download each C archive the dependency's packages name by URL for the target to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
+7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); download each C archive the dependency's library packages name by URL for the target, those of a path dependency included, to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
 8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; explicit source compilation follows §12.1 instead
 9. for any dependency listed in the top-level `remaps` block, group the required versions by declared `version-pattern`, collapse interchangeable versions onto the chosen version, and remap displaced references; keep non-interchangeable versions side by side, warning on divergent patterns (see [§15](#15-compatibility-patterns-and-remapping))
 10. link the program package being built, with the project's library packages it reaches compiled locally, against the selected target's cached objects, using the separate source-built entry for a `source` dependency and the path build for a path dependency
