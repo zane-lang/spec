@@ -148,6 +148,8 @@ Every instance is a package of its own: two instances with different arguments d
 
 An instance belongs to its home package, the parameterized package, whichever package imports it, and its compiled symbols carry the home package's name together with the argument list ([`dependencies.md`](dependencies.md) §6.1). A build links one copy of each instance, however many of its packages import it.
 
+The package's C code is compiled once for the package, never per instance ([`ffi.md`](ffi.md) §2.2), so each C function a foreign verb of the package names exists once, and every instance's copy of the verb calls it. A package parameter therefore appears in a foreign verb's signature only inside the type of the verb's context, which C receives as a `void *` whatever the argument ([`ffi.md`](ffi.md) §3.1).
+
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-library-takes-its-users-types-as-parameters) — "A library takes its user's types as parameters".
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-parameterized-library-takes-one-type-and-reads-its-associated-members) — "A parameterized library takes one type and reads its associated members".
 
@@ -413,7 +415,7 @@ A program ends with an **exit status**, a number it hands to whatever started it
 - **`main` aborts.** The program writes what it printed before the abort, then writes the abort's string, followed by a line feed, to its standard error stream. The status is `1`, whether or not those writes succeed.
 - **The program stops.** A stop, such as an index out of range or a call that nests too deep ([`memory.md`](memory.md) §3.7), is not an abort, and no handler sees it. The status is not `0`.
 
-A dynamic library runs inside its host's process, so for a dynamic library the program is that process (§8.1). A stop inside a dynamic library ends the host's whole process, as a stop ends a program. An abort never reaches the host, because an exported lambda declares no abort type (§8.2).
+A dynamic library runs inside its host's process, so for a dynamic library the program is that process (§8.1). A stop inside a dynamic library ends the host's whole process, as a stop ends a program. The library writes what it printed before the stop, then a message naming the stop to its standard error stream, then ends the process without running any clean-up of the host or of another library loaded into it, so output that the host or another library has not yet written is lost. Writing another party's output could block on a lock that party's thread holds, and its clean-up could wait on threads that never finish, so the process ends without either. An abort never reaches the host, because an exported lambda declares no abort type (§8.2).
 
 ```zane
 Unit?@primitives$String main(console Console) {
@@ -428,6 +430,8 @@ Unit?@primitives$String main(console Console) {
 An abort is not a coercion site ([`types.md`](types.md) §4.2), so a `core` `String` message is converted to `@primitives$String` explicitly, through the implicit constructor `core` declares for it ([`types.md`](types.md) §4.1).
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#main-may-abort-with-a-primitivesstring-and-the-program-ends-with-a-status) — "`main` may abort with a `@primitives$String`, and the program ends with a status".
+
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-stop-in-a-dynamic-library-writes-only-the-librarys-own-output) — "A stop in a dynamic library writes only the library's own output".
 
 ---
 
@@ -593,7 +597,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Package source | The `.zn` files directly in the package's directory, beside any C code ([`ffi.md`](ffi.md) §2.1) |
 | Subpackage | A directory with `.zn` files inside a shelf or a subpackage; imported only by its parent, never by another project |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
-| Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide |
+| Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide; its C code is compiled once, so a foreign verb names a parameter only inside its context's type |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them, and an import of any other package writes none; every import form works on the instance's full name |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
@@ -616,7 +620,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build |
 | Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |
 | C-held object | An owner returned to C, settled in a top-level scope of its own; borrowed by `T` or `this T mut`, ended by a `^T` parameter, which never moves it; no `&` between two of them |
-| Stop in a dynamic library | Ends the host's process |
+| Stop in a dynamic library | Ends the host's process after writing the library's own output and a message naming the stop, without the host's or other libraries' clean-up |
 | Test package | Each directory of `test/` with `.zn` files; a nested one mirrors a subpackage and imports it, and each is the root of its own test build |
 | Package separator | `$`; distinct from field access and method-call markers |
 | Package-private member | Any named package-scope declaration beginning with `_` |

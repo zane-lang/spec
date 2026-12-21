@@ -18,7 +18,7 @@ A package may hold C code beside its Zane source. The toolchain compiles that C 
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
 - **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, or on an **outside handle** one makes, such as an open file or a socket, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
-- **`A callback's state is the subject`.** A foreign method's subject of a reference type that is neither a handle nor a foreign capability reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
+- **`A callback's state is the subject`.** A foreign method's subject is always of a reference type. One that is neither a handle nor a foreign capability reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
 - **`C may call back in through exports`.** A dynamic library's host calls exported lambdas, and holds the objects they return as opaque pointers ([`packages.md`](packages.md) §8).
 - **`The declaration is trusted`.** The compiler cannot see what C code touches. A foreign verb declared without a capability that in fact reads outside state is evaluated at compile time, and the value the build machine produced is built into the program (§5.5).
 
@@ -168,7 +168,24 @@ A **foreign verb** is a function or method whose body is a C function. In place 
 
 A call to a foreign verb calls the C function with the arguments the call passes, converted as §3.3 states, and gives its result converted back. Everything else about the verb is Zane: it is declared at package scope, it overloads, it is imported, it may be private through a leading `_`, and its calls follow its passing modes and the kind of verb it is ([`effects.md`](effects.md) §3).
 
-The symbol is the C function's name as the interface header declares it. A foreign verb may be a function, a method, or a `mut` method. It is never a constructor, an operator, or a subscript, and it takes no type or number parameter, no concept-typed parameter, and no block.
+The symbol is the C function's name as the interface header declares it. A foreign verb may be a function, a method, or a `mut` method. It is never a constructor, an operator, or a subscript, and it takes no concept-typed parameter and no block.
+
+A foreign method may be generic over its context (§3.8). A type or number parameter, whether the verb introduces it or the parameterized package that declares the verb takes it ([`packages.md`](packages.md) §2.6), appears in a foreign verb's signature only inside the type of the context: in the subject's type, and in the subject of a function value's type. A type or number parameter anywhere else in the signature is a compile-time error. C receives every context as a `void *` or a `const void *`, so the C function's signature is the same for every argument, and every instance of the verb calls the one C function its symbol names. A parameter or result whose type a type parameter filled would need a different C type for each argument, and one C function has only one:
+
+```zane
+type Session[S Type] = #struct { state S; }
+
+Unit poll(this Session[S Type], onEvent [Unit|this Session[S], @primitives$I32] mut) mut
+    foreign "session_poll";
+```
+
+```c
+void session_poll(void *session, void (*on_event)(void *session, int32_t code));
+```
+
+The compiler compiles `poll`, and each function value a call passes to it, once for each type that fills `S`, as for any generic verb, and every copy calls `session_poll`.
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-foreign-method-may-be-generic-over-its-context) — "A foreign method may be generic over its context".
 
 A package's own Zane code wraps its foreign verbs in the verbs it offers. The foreign verbs are usually private to the package:
 
@@ -210,13 +227,13 @@ A foreign verb's parameter and result types are drawn from the table below. Each
 | a foreign handle `H` (§4) | `C *`, `C` the handle's C type; as a parameter, `const C *` where §4.4 says so | the C object it refers to (§4.2, §4.4) |
 | a foreign capability (§5.1), as the subject of a foreign method only | `C *`, `C` the capability's C type; `const C *` where §5.1 says so | the global's address |
 | a function type (§3.6) | a pointer to a function of corresponding types | a callable C function (§3.6) |
-| the subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability, a **context** (§3.8) | `void *` | an opaque pointer to the subject, valid for the call |
+| the subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability, a **context** (§3.8) | `void *` or `const void *` | an opaque pointer to the subject, valid for the call |
 
 A C type of the first, third, and fourth rows corresponds to its primitive only on a target where it has the primitive's size, 32, 64, or 8 bits, and no padding bits, so that every bit of the primitive is a value bit of the C type: `int` on a target whose `int` is 32 bits, `long long` on one whose `long long` is 64. A C type of the second row corresponds to `@primitives$I32` only on a target where it is at most 32 bits and has no padding bits. On any other target such a type corresponds to no Zane type and is reached through a shim (below). Likewise `float` and `double` correspond to `@primitives$F32` and `@primitives$F64` only on a target where they are IEEE 754 binary32 and binary64. A signed C type corresponds only on a target where it is two's complement, as Zane's integers are. An unsigned C type reads and writes the same bits as the signed primitive. So a `uint32_t` of `4294967295` is the `@primitives$I32` `-1`. A signed 8-bit C type likewise reads and writes the same bits as `@primitives$U8`, which is unsigned, so a `signed char` of `-1` is the `@primitives$U8` `255`. A scalar primitive's or `@primitives$U8`'s **full-width C types** are those of its own size: the four 32-bit types of the first row for `@primitives$I32`, the 64-bit types for `@primitives$I64`, `float`, `double`, and the five 8-bit types for `@primitives$U8`. Only they lay out as the primitive does, so only they appear inside an array, a list, or a `struct`.
 
 A **C-compatible element type** is a scalar primitive, `@primitives$U8`, or a C-compatible value type. Its **C type** is a full-width C type of the primitive, or the `struct` corresponding to the value type. Only the element type determines whether a container crosses: an array or a list of C-compatible elements crosses whatever those elements are.
 
-A **C-compatible value type** is a value type declared with `struct` whose every field is a C-compatible element type, an `@primitives$Array[T, n]` of one, or an `@primitives$List[T]` of one. Its C `struct` has the same number of fields, in the same order, each of the C type of the Zane field's element type, an array of that C type, or a `zane_span` for a list; their names need not match. A C-compatible value type that holds a list, at any depth, crosses only where a list does (§3.5). A value of the type crosses as a copy, which the program lays out as that C `struct`, each field at the offset of the C field it corresponds to; placement determines the order in which Zane lays out the type's own fields ([`memory.md`](memory.md) §3.3). Zane never shares a C-compatible value in place: C receives a copy and returns one. The `struct`'s padding bytes hold no Zane value, so Zane fills them with zero whenever such a value crosses into C, as an argument or as a function value's result (§3.6). C that reads the object's bytes then sees the same bytes at compile time (§5.4) and at run time.
+A **C-compatible value type** is a value type declared with `struct` whose every field is a C-compatible element type, an `@primitives$Array[T, n]` of one, or an `@primitives$List[T]` of one. Its C `struct` has the same number of fields, in the same order, each of the C type of the Zane field's element type, an array of that C type, or a `zane_span` for a list; their names need not match. The definition includes a type that holds a list of itself, such as a tree node `type Node = struct { value @primitives$I32; kids @primitives$List[Node]; }`: a list is a fixed-size handle to elements stored elsewhere, so the type has a fixed size, and a leaf holds an empty list. Its C `struct` is `struct node { int32_t value; zane_span kids; }`. A C-compatible value type that holds a list, at any depth, crosses only where a list does (§3.5). A value of the type crosses as a copy, which the program lays out as that C `struct`, each field at the offset of the C field it corresponds to; placement determines the order in which Zane lays out the type's own fields ([`memory.md`](memory.md) §3.3). A single C-compatible value never crosses in place: C receives a copy and returns one. A list of them reaches C as a view (§3.4), which lends the elements in place when Zane lays each element out exactly as its C `struct`, with no padding bytes, and otherwise lends a copy of them laid out that way. The `struct`'s padding bytes hold no Zane value, so Zane fills them with zero whenever such a value crosses into C, as an argument or as a function value's result (§3.6). C that reads the object's bytes then sees the same bytes at compile time (§5.4) and at run time.
 
 ```zane
 type Vec3 = struct {
@@ -233,6 +250,8 @@ typedef struct { double x, y, z; } vec3;
 A C type whose size differs between the targets the toolchain builds for, such as `long`, `unsigned long`, `wchar_t`, or `long double`, corresponds to no Zane type, and neither do `size_t`, `ptrdiff_t`, `intptr_t`, and `uintptr_t` on a target whose pointers are not 64 bits, so a C function that takes or returns one is reached through a C function of the package that converts it. A variadic C function is reached the same way.
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#the-compiler-orders-a-structs-fields-and-c-receives-a-copy-in-its-own-order) — "The compiler orders a struct's fields, and C receives a copy in its own order".
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-struct-may-hold-a-list-of-itself-and-a-list-of-structs-is-lent-in-place-when-the-layouts-match-without-padding) — "A struct may hold a list of itself, and a list of structs is lent in place when the layouts match without padding".
 
 ### 3.4 Strings, arrays, and lists are lent for the call
 
@@ -277,7 +296,7 @@ A parameter of function type ([`syntax.md`](syntax.md) §2.13) whose parameter t
 | a data handle `H` (§4), as a parameter | `C *` or `const C *`, `C` the handle's C type |
 | a roaming owner `^H` of a data handle, as a parameter | `C *` or `const C *` |
 
-A context subject `this T` or `this T mut` corresponds to a first parameter `void *` (§3.8). A C integer type narrower than its primitive, such as `char` or `int16_t` for `@primitives$I32`, corresponds to no function value's parameter or result, and a string reaches a function value only as a `zane_bytes`.
+A context subject `this T` or `this T mut` corresponds to a first parameter `void *` or `const void *` (§3.8). A C integer type narrower than its primitive, such as `char` or `int16_t` for `@primitives$I32`, corresponds to no function value's parameter or result, and a string reaches a function value only as a `zane_bytes`.
 
 C lends what it passes for the call, as Zane lends C a view (§3.4): the function value receives a string, a list, or an array of its own, which the program copies from the bytes or elements C passed before the function value runs, so it keeps nothing of C's. A data handle `H` is a borrow of the C object C passes, which the function value never releases. A roaming owner `^H` takes the C object: C gives up the object, and the handle releases it through its free function when it is destroyed, as a handle a foreign verb returns does (§4.2). C passes no null pointer for either; a null one stops the program, as a foreign verb's null handle result does (§3.5).
 
@@ -297,22 +316,22 @@ The compiler checks each foreign verb against the declaration of its symbol in t
 - a foreign capability stands anywhere but the subject, or its pointer's `const` differs from what §5.1 requires;
 - the C layout of a C-compatible value type's fields in declaration order differs from its C `struct` in a corresponding field's offset or type, or in size or alignment.
 
-The check sees each target's C types, so a declaration that is correct for one target and wrong for another fails in the build for that other target.
+The C signature of a generic foreign verb is the same for every argument (§3.1), so the compiler checks the verb once. The check sees each target's C types, so a declaration that is correct for one target and wrong for another fails in the build for that other target.
 
 ### 3.8 A foreign method's subject is the context of its callbacks
 
-A Zane lambda captures nothing ([`concurrency.md`](concurrency.md) §5.2), so a function value that C calls back reaches program state only through what C passes it. C libraries pass that state as a pointer the caller supplies and the callback receives back, often named `userdata`. In Zane that pointer is the subject of a foreign method whose subject's type is a reference type and neither a handle nor a foreign capability: the **context**. C receives it as a `void *`, and a function value the call is passed may declare the same subject, which C passes back as the callback's first argument.
+A Zane lambda captures nothing ([`concurrency.md`](concurrency.md) §5.2), so a function value that C calls back reaches program state only through what C passes it. C libraries pass that state as a pointer the caller supplies and the callback receives back, often named `userdata`. In Zane that pointer is the subject of a foreign method whose subject's type is a reference type and neither a handle nor a foreign capability: the **context**. C receives it as a `void *` or a `const void *`, as the interface header declares it, and a function value the call is passed may declare the same subject, which C passes back as the callback's first argument. C never reads or writes through the pointer, so the qualifier changes nothing on the Zane side.
 
-The subject's type determines how the subject crosses. A subject of a C-compatible value type crosses as a copy of its `struct` (§3.3), which C reads. A `mut` foreign method on such a subject is a compile-time error, because C never writes Zane memory and a change to the copy would never reach the caller's value. A subject of a reference type crosses as a context, which C only passes back. A context is an object with identity and a place, which is what a callback needs to change in place. A foreign method whose subject is of any other value type is a compile-time error. State of such a type, such as an app whose widgets hold strings and lists, travels in a reference type that holds it:
+A foreign method's subject is always of a reference type: a handle (§4), a foreign capability (§5.1), or a context. A foreign method whose subject is of a value type is a compile-time error. A C-compatible value reaches C as an ordinary parameter, a copy (§3.3). A context is an object with identity and a place, so a callback that changes it changes the caller's object, and the subject's type shows that C and the callbacks share one object. State of a value type, such as an app whose widgets hold strings and lists, travels in a reference type that holds it:
 
 ```zane
 type Running = #struct { app App; }
 
-Unit runLoop(this Running mut, onResize [Unit|this Running, @primitives$I32, @primitives$I32] mut)
+Unit runLoop(this Running, onResize [Unit|this Running, @primitives$I32, @primitives$I32] mut) mut
     foreign "app_run_loop";
 
 running!runLoop(Unit(this Running, w @primitives$I32, h @primitives$I32) mut {
-    this.app!frame(gui$Size(Px(Float(w)), Px(Float(h))));
+    this.app!resize(gui$Size(Px(Float(w)), Px(Float(h))));
     return Unit();
 });
 ```
@@ -321,13 +340,15 @@ running!runLoop(Unit(this Running, w @primitives$I32, h @primitives$I32) mut {
 void app_run_loop(void *app, void (*on_resize)(void *app, int32_t w, int32_t h));
 ```
 
-A function value's subject **MUST** have the context's type. It may be `this T mut` only when the foreign method is `mut`, and then whatever the function value writes counts as the foreign call writing its subject ([`effects.md`](effects.md) §5.2); a non-`mut` foreign method passes a context its function values only read. C never reads or writes through the pointer, and passes back only the pointer the call received, during the call: the context is a borrow of the foreign method's subject, and ends when the call returns. When the foreign method is `mut`, C calls the function values that declare the context one call at a time, together with those that touch a capability (§3.6).
+A function value's subject **MUST** have the context's type. It may be `this T mut` only when the foreign method is `mut`, and then whatever the function value writes counts as the foreign call writing its subject ([`effects.md`](effects.md) §5.2); a non-`mut` foreign method passes a context its function values only read. C passes back only the pointer the call received, during the call: the context is a borrow of the foreign method's subject, and ends when the call returns. When the foreign method is `mut`, C calls the function values that declare the context one call at a time, together with those that touch a capability (§3.6).
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#a-callback-reaches-its-state-through-the-subject) — "A callback reaches its state through the subject".
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#c-never-writes-zane-memory) — "C never writes Zane memory".
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#c-strings-allocated-results-and-callback-arguments-cross-without-shims) — "C strings, allocated results and callback arguments cross without shims".
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-foreign-methods-subject-is-always-a-reference-type) — "A foreign method's subject is always a reference type".
 
 ---
 
@@ -707,12 +728,12 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Building | The toolchain compiles a package's C as C17 for the build's target; no build script runs; floating-point expressions are evaluated as written; the C compiler's warnings fail no build and are shown for the project's own package sources |
 | `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, and `system` settings, each for the targets a pattern matches |
 | C symbols | Belong to the package and version that defines them, so versions coexist; `ZANE_ALIAS("target")` makes a declaration an alias of a definition on every target; a linker set (a section the linker gathers by its name into a range C reaches, in each object format's form) is a build error |
-| Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers |
+| Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
 | Function values | Take scalar primitives, `U8`, `Bool`, C-compatible value types, strings, and lists and arrays of C-compatible elements, copied before the function runs, and data handles, borrowed or as a roaming owner `^H`, which takes the C object; give a scalar, `U8`, `Bool`, a C-compatible value type that holds no list, or `Unit` |
-| Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a C-compatible value subject crosses as a copy and is never `mut`, and any other value subject is an error; C receives it as `void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
+| Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a foreign method's subject is never of a value type; C receives it as `void *` or `const void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
 | C-compatible element type | A scalar primitive, `U8`, or a C-compatible value type; an array or a list of one crosses, whatever the element |
-| C-compatible value type | A value `struct` of C-compatible elements and arrays and lists of them; it crosses as a copy laid out as its C `struct`, its fields in declaration order, a list as a `zane_span`; one holding a list crosses only where a list does |
+| C-compatible value type | A value `struct` of C-compatible elements and arrays and lists of them, its own type included; it crosses as a copy laid out as its C `struct`, its fields in declaration order, a list as a `zane_span`; Zane lends a list of them in place when it lays each element out as its C `struct` with no padding; one holding a list crosses only where a list does |
 | Views | Valid for the call only; C never writes or keeps them; a returned `zane_bytes` is copied, unless it starts at the bytes the call's last `zane_bytes_alloc` gave and its `size` is at most the size passed to that call; a string parameter C declares `const char *` arrives NUL-terminated |
 | Foreign handle | A `#handle{ cType; set; free; }` reference type referring to one C object it owns; its free function releases the object when the handle is destroyed, and one drain releases its handles in the reverse of the order they were made |
 | Overwriting a handle | A settled handle is overwritten only through its setter, which keeps the C object's address and the handle's place in the release order; one overwrite runs its setters in the reverse of the order the handles were made; a type without one is never overwritten in a settled place |
