@@ -223,3 +223,17 @@ The second question was whether a list of structs may be lent in place. The spec
 
 The cost is that whether a list crosses in place is a property of layouts the source does not show. A binding that changes a field's type on both sides, so that C now pads the `struct`, turns an in-place view into a copy, and the Zane call site shows no sign of the change.
 
+
+## A foreign method may be generic over its context
+
+tessera, the GUI library, needed a context the spec did not allow. On a desktop it hands the window system's loop a `Running[A App]`, an object that holds the app, and the loop passes it back to each resize callback. The app's type is the library user's, so `Running` takes it as a parameter, and the foreign method that starts the loop is generic over it. The spec allowed a foreign verb no type parameter at all.
+
+We first reached for a parameterized package. A runner declared as `package desktop[A App];` fixes `A` for the whole package, so its `Running` and its foreign method are not generic, and a program picks its app with `import desktop[synth$Synth]`. The maintainer asked whether that only moved the problem: two imports with two app types make two copies of the foreign method under one C symbol, as a generic method would.
+
+Following that question showed that two copies were never the problem. A foreign verb calls a C function and defines none, and a package's C code is compiled once for the package, never per instance, so each copy calls the same C function, and many Zane callers of one C function clash in nothing. Names clash only in the other direction, where Zane defines a C symbol, and the spec already limits a build to one exported instance of a package. The no-type-parameter rule guarded against a different failure: a C signature that changes with the type. A foreign verb that took `value A` would need an `int32_t` parameter for one app type and a `struct` for another, and one C function has one signature. The parameterized package had the same hole and no rule covering it.
+
+A context is the one place where a type parameter cannot change the C signature. C receives every context as a `void *` or a `const void *` and passes it back to callbacks unread, whatever type fills the parameter. So we wrote one rule for both places ([`ffi.md` §3.1](https://github.com/zane-lang/spec/blob/bbc4a77b4b0e7e7fed2a2d3a21d9b8c1bdec0259/spec/ffi.md#31-a-foreign-verbs-body-is-a-c-function)): a type or number parameter, the verb's own or its package's, appears in a foreign verb's signature only inside the type of the context. The compiler still compiles one Zane copy of the method and of each callback per type, because the callbacks' bodies read the app through its type's methods; C never sees those copies. Number parameters follow the same rule for the same reason, since a context of type `Buffer[T, n]` crosses as the same pointer.
+
+We also weighed limiting a build to one instance of a generic foreign verb. That does not help: the C source and its header are written before the library user's type exists, so even with one instance the header can name no C type for `value A`. The only C type that fits a type the C author never saw is an opaque pointer, which is the context.
+
+The cost is a rule a binding author must learn: a callback's other parameters stay concrete, and state of the library user's type reaches a callback only through the context.

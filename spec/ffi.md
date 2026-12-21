@@ -185,6 +185,8 @@ void session_poll(void *session, void (*on_event)(void *session, int32_t code));
 
 The compiler compiles `poll`, and each function value a call passes to it, once for each type that fills `S`, as for any generic verb, and every copy calls `session_poll`.
 
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-foreign-method-may-be-generic-over-its-context) — "A foreign method may be generic over its context".
+
 A package's own Zane code wraps its foreign verbs in the verbs it offers. The foreign verbs are usually private to the package:
 
 ```zane
