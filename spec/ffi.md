@@ -17,7 +17,7 @@ A package may hold C code beside its Zane source. The toolchain compiles that C 
 - **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. No build script runs.
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
-- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, or on an **outside handle** one makes, such as an open file or a socket, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
+- **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, on an **outside handle** one makes, such as an open file or a socket, or on a context whose type holds either in a field, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
 - **`A callback's state is the subject`.** A foreign method's subject is always of a reference type. One that is neither a handle nor a foreign capability reaches C as an opaque `void *` context that C hands back to the call's function values (§3.8).
 - **`C may call back in through exports`.** A dynamic library's host calls exported lambdas, and holds the objects they return as opaque pointers ([`packages.md`](packages.md) §8).
 - **`The declaration is trusted`.** The compiler cannot see what C code touches. A foreign verb declared without a capability that in fact reads outside state is evaluated at compile time, and the value the build machine produced is built into the program (§5.5).
@@ -325,7 +325,9 @@ A Zane lambda captures nothing ([`concurrency.md`](concurrency.md) §5.2), so a 
 A foreign method's subject is always of a reference type: a handle (§4), a foreign capability (§5.1), or a context. A foreign method whose subject is of a value type is a compile-time error. A C-compatible value reaches C as an ordinary parameter, a copy (§3.3). A context is an object with identity and a place, so a callback that changes it changes the caller's object, and the subject's type shows that C and the callbacks share one object. State of a value type, such as an app whose widgets hold strings and lists, travels in a reference type that holds it:
 
 ```zane
-type Running = #struct { app App; }
+type Windows = #extern{ cType = "app_windows_t"; global = "app_windows"; }
+
+type Running = #struct { app App; windows &Windows; }
 
 Unit runLoop(this Running, onResize [Unit|this Running, @primitives$I32, @primitives$I32] mut) mut
     foreign "app_run_loop";
@@ -339,6 +341,8 @@ running!runLoop(Unit(this Running, w @primitives$I32, h @primitives$I32) mut {
 ```c
 void app_run_loop(void *app, void (*on_resize)(void *app, int32_t w, int32_t h));
 ```
+
+`app_run_loop` waits on the window system's events, outside state that the capability `Windows` reaches through its C global. `Running` holds `&Windows` in a field, so `runLoop` reads and writes that state as a `mut` method on `Windows` would (§5.2). One object bundles what the callbacks change, the app, with the capability the loop reaches, and C needs only the context.
 
 A function value's subject **MUST** have the context's type. It may be `this T mut` only when the foreign method is `mut`, and then whatever the function value writes counts as the foreign call writing its subject ([`effects.md`](effects.md) §5.2); a non-`mut` foreign method passes a context its function values only read. C passes back only the pointer the call received, during the call: the context is a borrow of the foreign method's subject, and ends when the call returns. When the foreign method is `mut`, C calls the function values that declare the context one call at a time, together with those that touch a capability (§3.6).
 
@@ -527,8 +531,10 @@ What a foreign verb reads and writes outside the program is determined by its si
 | A `mut` method on a foreign capability | reads and writes the capability's own state and that of each outside handle it is passed |
 | A method without `mut` on an outside handle | reads the handle's state |
 | A `mut` method on an outside handle | reads and writes the handle's state |
+| A method without `mut` on a context (§3.8) | reads the state of each foreign capability and outside handle the context's type holds in a field |
+| A `mut` method on a context | reads and writes the state of each foreign capability and outside handle the context's type holds in a field |
 
-The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on the handle or on the capability it belongs to (§4.4). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
+The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on the handle, on the capability it belongs to (§4.4), or on a context whose type holds the handle in a field. A context's fields are part of its type, so the subject's type still shows every capability and outside handle a call reaches. C receives only the context's pointer (§3.8) and reaches that state through its own globals, such as a capability's. A foreign method on a context returns no handle: a method on the capability makes one (§5.3). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
 
 A call also reads and writes whatever the function values it passes read and write (§3.6), as the compiler derives it for any call through a function value ([`effects.md`](effects.md) §5.2, §5.5). So a call that passes no capability, but passes a function value that writes the console, writes the console.
 
@@ -551,6 +557,8 @@ Int nanoseconds(this Timer) => Int(this._clock:_nowNanoseconds());
 Destroying an outside handle calls its free function (§4.2), which may change outside state, such as by closing a file, and overwriting one calls its setter (§4.3). Both count as writes to capability-backed state: they happen at run time, where the destruction or the assignment falls, ordered as §5.6 orders every capability write. Destruction is not a write in the sense of [`effects.md`](effects.md) §4.1 ([`effects.md`](effects.md) §7.2), so the owner of an outside handle may let it be destroyed whether or not the verb may write the handle.
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#an-outside-handle-is-the-subject-of-its-own-methods) — "An outside handle is the subject of its own methods".
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-context-reaches-the-capabilities-its-type-holds) — "A context reaches the capabilities its type holds".
 
 ### 5.3 Making an outside handle is a write
 
@@ -584,9 +592,9 @@ Inside a marked call, a foreign capability stands for its global as the build ma
 
 ### 5.5 A foreign verb that touches outside state MUST be marked
 
-The compiler cannot see what a C function reads or writes. It trusts each foreign verb's signature (§5.2): a foreign verb that is a method neither on a foreign capability nor on an outside handle is taken to read and write nothing outside the program.
+The compiler cannot see what a C function reads or writes. It trusts each foreign verb's signature (§5.2): a foreign verb that is a method neither on a foreign capability, nor on an outside handle, nor on a context whose type holds either in a field is taken to read and write nothing outside the program.
 
-A foreign verb whose C function reads or writes state outside the program **MUST** be declared as a method on the foreign capability that reaches that state, or on the outside handle that refers to it, `mut` if it writes. Outside state includes anything one run of the program can see differently from another: a file, the clock, the environment, a random source, a device, another process, and a C variable that another call changes.
+A foreign verb whose C function reads or writes state outside the program **MUST** be declared as a method on the foreign capability that reaches that state, on the outside handle that refers to it, or on a context whose type holds that capability or handle in a field, `mut` if it writes. Outside state includes anything one run of the program can see differently from another: a file, the clock, the environment, a random source, a device, another process, and a C variable that another call changes.
 
 A data handle's free function and setter **MUST** read and write no outside state. They are named by the handle's type rather than declared as verbs, so no capability can mark them, and they run where the program destroys or overwrites the handle, which a computation evaluated at compile time may do (§5.4). An outside handle's free function and setter may touch outside state, since running them counts as a capability write (§5.3).
 
@@ -731,7 +739,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
 | Function values | Take scalar primitives, `U8`, `Bool`, C-compatible value types, strings, and lists and arrays of C-compatible elements, copied before the function runs, and data handles, borrowed or as a roaming owner `^H`, which takes the C object; give a scalar, `U8`, `Bool`, a C-compatible value type that holds no list, or `Unit` |
-| Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a foreign method's subject is never of a value type; C receives it as `void *` or `const void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut` |
+| Context | The subject of a foreign method whose type is a reference type and neither a handle nor a foreign capability; a foreign method's subject is never of a value type; C receives it as `void *` or `const void *` and passes it back, only during the call, as the first argument of a function value declaring the same subject; that function value may write it only when the foreign method is `mut`; the method reaches the outside state of each capability and outside handle the context's type holds in a field |
 | C-compatible element type | A scalar primitive, `U8`, or a C-compatible value type; an array or a list of one crosses, whatever the element |
 | C-compatible value type | A value `struct` of C-compatible elements and arrays and lists of them, its own type included; it crosses as a copy laid out as its C `struct`, its fields in declaration order, a list as a `zane_span`; Zane lends a list of them in place when it lays each element out as its C `struct` with no padding; one holding a list crosses only where a list does |
 | Views | Valid for the call only; C never writes or keeps them; a returned `zane_bytes` is copied, unless it starts at the bytes the call's last `zane_bytes_alloc` gave and its `size` is at most the size passed to that call; a string parameter C declares `const char *` arrives NUL-terminated |
@@ -742,7 +750,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 | Foreign capability | A `#extern{ cType; global; init; }` reference type whose one instance is a global of its package that is not thread-local; received only as an entry point's capability parameter; C receives the global's address |
 | Start-up function | A foreign capability's `init`, called once with the global's address before the first entry point runs, only when an entry point receives the capability; the calls run in no specified order and depend on no other; the compiler also calls it once per build before a `comptime` call reads through the capability, and a read whose start-up function it cannot evaluate is a compile-time error; it reports no failure, which the global records and the capability's methods return, and nothing releases the global |
 | Outside and data handles | A handle made by a method on a foreign capability or on an outside handle is an outside handle, part of capability-backed state, and belongs to one capability; any other is a data handle, program state |
-| Effects | A method on an outside handle reaches the handle's state; a method on a foreign capability reaches its own state and the outside handles it is passed; without `mut` a read, with `mut` a write; any other foreign verb: nothing outside the program |
+| Effects | A method on an outside handle reaches the handle's state; a method on a foreign capability reaches its own state and the outside handles it is passed; a method on a context reaches each capability and outside handle its type holds in a field; without `mut` a read, with `mut` a write; any other foreign verb: nothing outside the program |
 | Making an outside handle | Only a `mut` method on the capability it belongs to, or on an outside handle that belongs to it, returns one |
 | Compile-time evaluation | A foreign call that reads no capability-backed state may be evaluated at compile time, giving the target's result, unless the computation observes an address or leaves a data handle it made alive; inside a `comptime` call one that reads is evaluated too, when every C function it reaches has a body in the build |
 | Undeclared outside state | A foreign verb that touches outside state without its capability, or a data handle's free function or setter that touches it at all, may be folded with the build machine's value, dropped, merged, reordered, or parallelized |
