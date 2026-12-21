@@ -106,20 +106,37 @@ The settings are:
 | `source` | a path or a pattern, relative to the package's directory | the matching `.c` files are C sources of the package |
 | `include` | a directory, relative to the package's directory | the C compiler searches it for included headers |
 | `define` | `NAME` or `NAME=VALUE` | the C compiler defines the macro for every C source of the package |
-| `archive` | a path, relative to the package's directory | a prebuilt static library linked with the package (§2.4) |
-| `system` | a library name | a library of the target system linked with the program (§2.4) |
+| `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package (§2.4) |
+| `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program (§2.4) |
 
-A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
+A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. An `archive` row's URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads (§2.4). C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
 
 ### 2.4 Prebuilt archives and system libraries
 
 C code reaches a build in one of three forms:
 
 - **from source**: the package's C sources, compiled by the toolchain (§2.2);
-- **as a prebuilt archive**: an `archive` row names a static library the project holds, built for the targets its `target` pattern matches;
-- **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against.
+- **as a prebuilt archive**: an `archive` row names a static library, held in the package or downloaded from a URL, built for the targets its `target` pattern matches;
+- **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against. On an Apple target the row may also name a framework, such as `Cocoa`.
+
+An `archive` row whose value is a URL names the archive by the URL and by the SHA-256 in its fragment, as in `https://example.org/wgpu/libwgpu_native.a#sha256=4f2a…`. The toolchain downloads it over HTTPS to the file `~/.zane/archives/<sha256>`, named by the hash, in the global dependency cache that holds every project's dependencies ([`dependencies.md`](dependencies.md) §7), and links it from there. It downloads the archives of a dependency's library packages when it fetches the dependency. It downloads those of the project's own packages, and of the library packages of a path dependency ([`dependencies.md`](dependencies.md) §12.2), in the first build that compiles the package; a later build finds them in the cache and downloads nothing. A row downloads only for a build whose target its pattern matches, so a machine fetches only the archives of the targets it builds for. Before the toolchain stores or links a downloaded file, it **MUST** compute the file's SHA-256 and compare it to the row's; a mismatch fails the build with a security error, and the toolchain **MUST NOT** store a failed or partial download. It rejects a redirect to a scheme other than HTTPS, as for a release archive ([`dependencies.md`](dependencies.md) §5). Every project and every dependency version that names the same hash shares one stored file.
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-prebuilt-archive-may-be-downloaded-by-url) — "A prebuilt archive may be downloaded by URL".
 
 Building for a target needs what each applying row names for that target. The toolchain carries, for every target it builds for, the system libraries a Zane program links already. Any other system library, and the headers that declare it, is supplied to the build for its target. A build that lacks one fails with an error naming the package and the library.
+
+Apple's systems ship most of their libraries as **frameworks**: directories, such as `Cocoa.framework`, that hold a library together with its headers. For an Apple target, the toolchain links a `system` row's name as a framework when the target's system libraries include a framework of that name, and as a plain library otherwise. For any other target, the name is always a plain library's. The row's target pattern keeps a framework's name out of the builds for other systems:
+
+```zane
+c [
+    setting  value   target
+    system   Cocoa   *-apple-*
+    system   Metal   *-apple-*
+    system   user32  *-windows-*
+]
+```
+
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-system-row-may-name-an-apple-framework) — "A `system` row may name an Apple framework".
 
 The three forms differ in what the compiler can evaluate ahead of time. C code compiled from source is evaluated at compile time where a call to it folds (§5.4). C code from an archive or from the system is run only by the running program, so a call marked `comptime` that reaches it is a compile-time error ([`effects.md`](effects.md) §5.6).
 
@@ -148,7 +165,7 @@ A package's linker set would be shared with every other package, and every other
 
 ### 2.6 Release archives hold the C objects
 
-A project's release archive holds the objects compiled from its library packages' C sources beside their Zane objects ([`dependencies.md`](dependencies.md) §3.1), for the archive's target. Its prebuilt archives are part of its source tree. A consumer compiles against a dependency's source ([`dependencies.md`](dependencies.md) §14), C sources and interface headers included, so the compiler reads a dependency's C code as it reads its Zane code: to check foreign verbs against their declarations (§3.7) and to evaluate calls at compile time (§5.4).
+A project's release archive holds the objects compiled from its library packages' C sources beside their Zane objects ([`dependencies.md`](dependencies.md) §3.1), for the archive's target. Its prebuilt archives are part of its source tree, or downloaded from the URLs its `c.coda` names (§2.4), so a consumer links the same archives its author did. A consumer compiles against a dependency's source ([`dependencies.md`](dependencies.md) §14), C sources and interface headers included, so the compiler reads a dependency's C code as it reads its Zane code: to check foreign verbs against their declarations (§3.7) and to evaluate calls at compile time (§5.4).
 
 A `release` dependency's objects were compiled by that package's own compiler ([`dependencies.md`](dependencies.md) §14), which may compile its C differently from the consumer's, such as against other system headers. A call into the dependency's C is evaluated at compile time only where the consumer, compiling the dependency's source, gets the same code the dependency's object was compiled from. Where it does not, the call runs only in the running program, as a call into an archive does (§2.4), and a call marked `comptime` that reaches it is a compile-time error.
 
@@ -734,7 +751,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 |---|---|
 | A package's C code | Its C sources (the `.c` files in its directory and those listed in its `c.coda`) and its interface headers (the `.h` files in its directory) |
 | Building | The toolchain compiles a package's C as C17 for the build's target; no build script runs; floating-point expressions are evaluated as written; the C compiler's warnings fail no build and are shown for the project's own package sources |
-| `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, and `system` settings, each for the targets a pattern matches |
+| `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, and `system` settings, each for the targets a pattern matches; an `archive` may be an HTTPS URL with its SHA-256, downloaded once to `~/.zane/archives/<sha256>` and checked before use |
 | C symbols | Belong to the package and version that defines them, so versions coexist; `ZANE_ALIAS("target")` makes a declaration an alias of a definition on every target; a linker set (a section the linker gathers by its name into a range C reaches, in each object format's form) is a build error |
 | Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
