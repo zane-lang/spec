@@ -234,7 +234,7 @@ A C type whose size differs between the targets the toolchain builds for, such a
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#the-compiler-orders-a-structs-fields-and-c-receives-a-copy-in-its-own-order) — "The compiler orders a struct's fields, and C receives a copy in its own order".
 
-> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-struct-may-hold-a-list-of-itself-and-a-list-of-structs-is-lent-in-place-when-the-layouts-match) — "A struct may hold a list of itself, and a list of structs is lent in place when the layouts match".
+> **Story:** [`stories/ffi.md`](../stories/ffi.md#a-struct-may-hold-a-list-of-itself-and-a-list-of-structs-is-lent-in-place-when-the-layouts-match-without-padding) — "A struct may hold a list of itself, and a list of structs is lent in place when the layouts match without padding".
 
 ### 3.4 Strings, arrays, and lists are lent for the call
 
