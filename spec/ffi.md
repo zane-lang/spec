@@ -279,7 +279,7 @@ A parameter of function type ([`syntax.md`](syntax.md) §2.13) whose parameter t
 | a data handle `H` (§4), as a parameter | `C *` or `const C *`, `C` the handle's C type |
 | a roaming owner `^H` of a data handle, as a parameter | `C *` or `const C *` |
 
-A context subject `this T` or `this T mut` corresponds to a first parameter `void *` (§3.8). A C integer type narrower than its primitive, such as `char` or `int16_t` for `@primitives$I32`, corresponds to no function value's parameter or result, and a string reaches a function value only as a `zane_bytes`.
+A context subject `this T` or `this T mut` corresponds to a first parameter `void *` or `const void *` (§3.8). A C integer type narrower than its primitive, such as `char` or `int16_t` for `@primitives$I32`, corresponds to no function value's parameter or result, and a string reaches a function value only as a `zane_bytes`.
 
 C lends what it passes for the call, as Zane lends C a view (§3.4): the function value receives a string, a list, or an array of its own, which the program copies from the bytes or elements C passed before the function value runs, so it keeps nothing of C's. A data handle `H` is a borrow of the C object C passes, which the function value never releases. A roaming owner `^H` takes the C object: C gives up the object, and the handle releases it through its free function when it is destroyed, as a handle a foreign verb returns does (§4.2). C passes no null pointer for either; a null one stops the program, as a foreign verb's null handle result does (§3.5).
 

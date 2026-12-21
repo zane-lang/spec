@@ -413,7 +413,7 @@ A program ends with an **exit status**, a number it hands to whatever started it
 - **`main` aborts.** The program writes what it printed before the abort, then writes the abort's string, followed by a line feed, to its standard error stream. The status is `1`, whether or not those writes succeed.
 - **The program stops.** A stop, such as an index out of range or a call that nests too deep ([`memory.md`](memory.md) §3.7), is not an abort, and no handler sees it. The status is not `0`.
 
-A dynamic library runs inside its host's process, so for a dynamic library the program is that process (§8.1). A stop inside a dynamic library ends the host's whole process, as a stop ends a program. The library writes what it printed before the stop, then ends the process without running any clean-up of the host or of another library loaded into it, so output that the host or another library has not yet written is lost. Writing another party's output could block on a lock that party's thread holds, and its clean-up could wait on threads that never finish, so the process ends without either. An abort never reaches the host, because an exported lambda declares no abort type (§8.2).
+A dynamic library runs inside its host's process, so for a dynamic library the program is that process (§8.1). A stop inside a dynamic library ends the host's whole process, as a stop ends a program. The library writes what it printed before the stop, then a message naming the stop to its standard error stream, then ends the process without running any clean-up of the host or of another library loaded into it, so output that the host or another library has not yet written is lost. Writing another party's output could block on a lock that party's thread holds, and its clean-up could wait on threads that never finish, so the process ends without either. An abort never reaches the host, because an exported lambda declares no abort type (§8.2).
 
 ```zane
 Unit?@primitives$String main(console Console) {
@@ -618,7 +618,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build |
 | Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |
 | C-held object | An owner returned to C, settled in a top-level scope of its own; borrowed by `T` or `this T mut`, ended by a `^T` parameter, which never moves it; no `&` between two of them |
-| Stop in a dynamic library | Ends the host's process after writing the library's own output, without the host's or other libraries' clean-up |
+| Stop in a dynamic library | Ends the host's process after writing the library's own output and a message naming the stop, without the host's or other libraries' clean-up |
 | Test package | Each directory of `test/` with `.zn` files; a nested one mirrors a subpackage and imports it, and each is the root of its own test build |
 | Package separator | `$`; distinct from field access and method-call markers |
 | Package-private member | Any named package-scope declaration beginning with `_` |
