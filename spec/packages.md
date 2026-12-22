@@ -558,7 +558,7 @@ In any other build an exported lambda stays an ordinary lambda constant. The `ex
 
 An exported lambda is an entry point, as `main` is: the operating system calls `main`, and a host calls exported lambdas. In every build, an exported lambda therefore receives capabilities as `main` does, as capability parameters ([`effects.md`](effects.md) §6.1), and its body may write the capabilities they hold ([`effects.md`](effects.md) §3). Two rules keep the capability model intact:
 
-- Only the body of an entry point of the root package, `main` or an exported lambda, may call an exported lambda. The call passes only the parameters that are not capability parameters, and each capability parameter receives its capability type's one instance, as it does when C calls. The calling entry point **MUST** itself have a capability parameter that resolves to the same capability type, so the call gives it nothing it lacked.
+- Only the body of an entry point of the root package, `main` or an exported lambda, may call an exported lambda. The call passes only the parameters that are not capability parameters, and each capability parameter is filled as it is when C calls. For each capability type such a parameter resolves to, the calling entry point **MUST** itself have a capability parameter that resolves to it, so the call gives it nothing it lacked.
 - A library package's code calls no exported lambda, its own included, so a library package gains no outside access that no caller handed it.
 
 An object that keeps a capability past the call that made it stores it at construction, as any object does ([`effects.md`](effects.md) §6.2).

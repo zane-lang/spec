@@ -612,7 +612,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.32 entry point / capability parameter
 
-- **Meaning:** An **entry point** is `main` or an exported lambda, the verbs the system or a host calls. Its **capability parameters**, each typed with a capability type, which names its one instance and outlives every scope, or a **wrapper**, a type with one constructor from an `&` to one, are filled by the program's start-up code rather than by a caller, and are left out of an exported lambda's C function. Its body may write what they hold.
+- **Meaning:** An **entry point** is `main` or an exported lambda, the verbs the system or a host calls. Its **capability parameters**, each typed with a capability type, which names its one instance and outlives every scope, or a **wrapper**, a type with one constructor that takes only `&`s to them, are filled by the program's start-up code rather than by a caller, and are left out of an exported lambda's C function. Its body may write what they hold.
 - **Why this name:** "Entry point" is the common name for where a program starts; a capability parameter is an ordinary parameter whose type makes it a capability.
 - **Canonical home:** [`effects.md`](effects.md) §6.1
 
