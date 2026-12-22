@@ -181,6 +181,9 @@ Then we asked how the compiler constructs one, and the answer was that nothing c
 
 We first proposed calling the start-up functions in dependency order, so that a library's globals would be set up before the packages that use it. Asked why order mattered, we found that it did not. A package's C symbols are reached by no other package's C code ([`ffi.md` §2.5](https://github.com/zane-lang/spec/blob/fa49975d0735c075a579aa57822f52690c4b726a/spec/ffi.md#25-a-packages-c-symbols-belong-to-the-package)), and no Zane code runs during start-up, so no start-up function can observe another. The one leak is a C library two packages both reference, such as SDL, and no order we could choose would be meaningful there, since two unrelated packages have no dependency between them to follow. So the order is unspecified, and the duty falls on the C code: a start-up function depends on no other, and a library two packages may each set up accepts being set up twice ([`ffi.md` §6](https://github.com/zane-lang/spec/blob/fa49975d0735c075a579aa57822f52690c4b726a/spec/ffi.md#6-what-foreign-code-upholds)). It sits beside thread safety, which the C code already owes.
 
+> [!NOTE]
+> Superseded: that no other package's C code reaches a package's C symbols. In a dynamic-library or test build, the root package and the libraries its `export` lines name keep their C names, which any C code of the build reaches. See "[An exported library keeps its C names](packages.md#an-exported-library-keeps-its-c-names)".
+
 The cost is that a package offering two globals of one C type declares two types. We think that is clearer, since they are two pieces of outside state, and the type of a verb's parameter now names the global the verb was handed. A library whose global needs a start-up order against another package's cannot express it in Zane, and has to make its own set-up independent instead.
 
 ## An outside handle is the subject of its own methods
