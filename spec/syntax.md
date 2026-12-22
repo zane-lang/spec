@@ -1186,7 +1186,7 @@ The second form declares a parameterized library package, and every source file 
 
 ### 8.3 Export lines
 
-A plugin or test package may carry `export` lines beside its imports, each naming a library package whose exported lambdas the build gives C symbols ([`packages.md`](packages.md) §8.3):
+A plugin or test package may carry `export` lines beside its imports, each naming a library package whose exported lambdas the build gives C symbols and whose C code keeps its C names ([`packages.md`](packages.md) §8.3):
 
 ```zane
 export packageName
