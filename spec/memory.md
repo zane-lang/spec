@@ -552,6 +552,8 @@ The compiler chooses a type's size, alignment, and padding, once for each type, 
 
 Like field order, these choices are placement (§3.5), so no program can observe them. C reads every C-compatible value in its C `struct`'s layout, whatever layout Zane gives the type ([`ffi.md`](ffi.md) §3.3).
 
+> **Story:** [`stories/memory.md`](../stories/memory.md#any-layout-may-be-packed-not-only-booleans) — "Any layout may be packed, not only booleans".
+
 ### 3.5 Statically sized storage uses the fixed-size region
 
 Placement is an implementation decision, not a language-visible property. The arena model places every materialized, statically sized scope slot — value-type storage, an owner, a dynamic type's fixed-size handle, or a boxed member's handle — inline in that scope's fixed-size region. The compiler may keep an unobservable value in registers or otherwise optimize its physical placement, but reference types do not require a separate heap allocation merely because they carry identity. A recursive member is boxed for the opposite reason: not because of which side of the `#` axis its type sits on, but because a finite inline layout does not exist for it (§3.3).
