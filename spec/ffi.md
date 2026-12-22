@@ -119,7 +119,7 @@ C code reaches a build in one of three forms:
 - **as a prebuilt archive**: an `archive` row names a static library, held in the package or downloaded from a URL, built for the targets its `target` pattern matches;
 - **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against. On an Apple target the row may also name a framework, such as `Cocoa`.
 
-An `archive` row whose value is a URL names the archive by the URL and by the SHA-256 in its fragment. The row quotes the value, because an unquoted `#` starts a comment in Coda and would cut the hash off:
+An `archive` row whose value is a URL names the archive by the URL and by the SHA-256 in its fragment. The row **MUST** quote the value, because an unquoted `#` starts a comment in Coda and would cut the hash off:
 
 ```zane
 c [
