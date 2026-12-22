@@ -211,7 +211,21 @@ The effect system classifies resource access as **read** or **write**. Two acces
 - read/write: serialized
 - write/write: serialized
 
-The compiler enforces this from effect signatures; the programmer does not add locks.
+The compiler and the runtime enforce this from effect signatures; the programmer does not add locks.
+
+**One access is one call.** An access is a call to a method of a capability the compiler supplies ([`effects.md`](effects.md) §6.6), a foreign call that reaches capability-backed state ([`ffi.md`](ffi.md) §5.2), or the release or overwriting of an outside handle ([`ffi.md`](ffi.md) §5.6). It waits until no conflicting access is running, and then **holds** the state it reaches until it returns. A verb that makes two such calls makes two accesses, and another access may fall between them.
+
+**A callback's accesses are accesses of their own.** C may call a function value that a foreign call was passed ([`ffi.md`](ffi.md) §3.6). The foreign call holds only the state its own signature names. State that only the function value reaches is held while each access the function value makes is running, not for the whole foreign call. Other code can therefore print between two prints of an event loop's callback.
+
+An access is **within** a foreign call when the call's function value makes it, when a call spawned from there makes it, or when the work of a worker pool that such code waits for makes it. The foreign call stays suspended in its callback until the access returns, so an access never waits for a call it is within: a callback may read and write the state that its own foreign call holds. Two accesses within the same foreign call still wait for each other when they conflict.
+
+**A circle of waits is broken.** Two foreign calls can each hold a state that an access within the other waits for, so that none of them would ever end. One access of such a circle then stops waiting for the calls of the circle, each of which is suspended in a callback. It still waits for every other conflicting access. Which access goes first depends on scheduling (§3.7).
+
+Two conflicting accesses therefore overlap only while at least one of them is suspended in a callback.
+
+A foreign call that returns only after another part of the program writes the state the call holds never returns, since that write waits for it. An event loop that other code must be able to stop therefore checks for that in its own callback.
+
+> **Story:** [`stories/concurrency.md`](../stories/concurrency.md#a-callback-takes-its-own-turn) — "A callback takes its own turn".
 
 ### 4.6 References passed to spawned work remain independent
 
@@ -494,4 +508,5 @@ Unit main(console @capabilities$Console) {
 | Finishing a pool | `finish` takes the pool, waits for its workers and its funnel, and returns its state, of either kind, but no elements |
 | Funnel | The one writer of a pool's shared state, and within the pool the one writer of the capabilities it reaches, which other code may still write, each access serialized; applies published value-typed events one at a time, in order per worker; the queue has no limit, and a publish is an ordered write; a publish function publishes to the pool of its event type running the call, and stops the program where none is |
 | Calls from a host | A host may call exported lambdas at once under the host rule: no two calls borrowing one C-held object mutably, and no call taking its owner beside another; an export writes only its subject and capability-backed state, reads every C-held object it borrows read-only as a snapshot, and has no second path to its subject |
-| Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the thread pool's size, the filesystem, a foreign capability's own state, or one outside handle's |
+| Conflicts on capability-backed state | Two accesses conflict only when they reach the same state: the console, the thread pool's size, the filesystem, a foreign capability's own state, or one outside handle's; each call is one access and holds its state until it returns |
+| Accesses from a callback | Each takes its own turn, so state only a callback reaches is not held between its accesses; it never waits for the foreign call it is within; a circle of waits is broken by letting one access run while the calls it conflicts with are suspended in their callbacks |
