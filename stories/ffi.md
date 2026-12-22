@@ -265,3 +265,13 @@ tessera's window code links Cocoa, Metal and QuartzCore on macOS, and the spec g
 The first proposal was a `framework` setting in `c.coda`. The maintainer asked whether other systems have frameworks too, and they do not: Windows and Linux link plain libraries. A setting that one vendor's systems need would have stood beside five that every target uses. Rows already carry a target pattern, and a framework is a library of the target system, which is what `system` names. So the setting stayed, and the toolchain picks the form: for an Apple target, a `system` row's name is a framework when the target's system libraries include one of that name, and a plain library otherwise ([`ffi.md` §2.4](https://github.com/zane-lang/spec/blob/09d6995bb24bd1e89f44efe1d637d984adf28801/spec/ffi.md#24-prebuilt-archives-and-system-libraries)).
 
 The cost is an ambiguous name. Where an Apple system has both a framework and a plain library of one name, the framework wins, and a package has no way to ask for the other.
+
+## A build takes only the C of the packages it reaches
+
+The previous chapters let a package name a large archive by URL, and tessera was the first library with such an archive. Its window code links wgpu-native, about fifty megabytes for one target, while its widgets need no archive at all. So the window code moved into a package of its own, and we expected an app that imports only the widgets to stay small.
+
+It did not. The compiler linked the C of every package it was given, the command-line tool gave it every package of each dependency, and by the spec's rule the toolchain downloaded the archives of all of a dependency's library packages when it fetched the dependency. An app that drew into an image downloaded a GPU library, and on Linux it could not be built without the window system's development files.
+
+We could have asked library authors to split such code into projects of their own, so that a dependency brings only what its users want. That makes the author guess every user's selection, and one library would need a version pin for each part. The imports already state the selection, and a build already starts from one root package and follows them. So a build now takes the C code, the archives and the system libraries of the packages it reaches, and of no others ([`ffi.md` §2.4](https://github.com/zane-lang/spec/blob/6c528d934d43972b9480208dc8f761a422e8004e/spec/ffi.md#24-prebuilt-archives-and-system-libraries)).
+
+The cost is that adding an import can start a download. A build that worked offline needs the network again once the program reaches a package with an archive the cache lacks, unless `zane fetch` has run since.
