@@ -219,7 +219,7 @@ The compiler and the runtime enforce this from effect signatures; the programmer
 
 An access is **within** a foreign call when the call's function value makes it, when a call spawned from there makes it, or when the work of a worker pool that such code waits for makes it. The foreign call stays suspended in its callback until the access returns, so an access never waits for a call it is within: a callback may read and write the state that its own foreign call holds. Two accesses within the same foreign call still wait for each other when they conflict.
 
-**A circle of waits is broken.** Two foreign calls can each hold a state that an access within the other waits for, so that none of them would ever end. One access of such a circle then stops waiting for the calls of the circle, each of which is suspended in a callback. It still waits for every other conflicting access. Which access goes first depends on scheduling (§3.7).
+**A circle of waits is broken.** Two foreign calls can each hold a state that an access within the other waits for, so that none of them would ever end. One access of such a circle then stops waiting for the calls of the circle, each of which is suspended in a callback. It still waits for every other conflicting access, and each call it overlaps stays suspended until it returns. Which access goes first depends on scheduling (§3.7).
 
 Two conflicting accesses therefore overlap only while at least one of them is suspended in a callback.
 
