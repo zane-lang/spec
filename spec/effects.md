@@ -245,7 +245,20 @@ An abortable marked call carries its `?` or `??` handler on the marked expressio
 
 There is no ambient global I/O capability. Code can reach external state only through capability objects it receives or holds. A capability received as a parameter can be read (§4.1). Writing one takes a `mut` method whose `this` reaches it.
 
-Capabilities enter a program through its **entry points**: `main` ([`packages.md`](packages.md) §6.2) and exported lambdas ([`packages.md`](packages.md) §8.2). A parameter of an entry point is a **capability parameter** when its type is a capability type (§2.2), or a **wrapper** of one: a type with exactly one constructor ([`types.md`](types.md) §3) whose only parameter is an `&` to a capability type and which declares no abort type. The parameter **resolves to** that capability type. No caller supplies it: the program's start-up code passes the capability type's one instance, and for a wrapper calls that constructor with it and passes the object it makes.
+Capabilities enter a program through its **entry points**: `main` ([`packages.md`](packages.md) §6.2) and exported lambdas ([`packages.md`](packages.md) §8.2). A parameter of an entry point is a **capability parameter** when its type is a capability type (§2.2), or a **wrapper**: a type with exactly one **capability constructor**. The parameter **resolves to** the capability type, or to every capability type the wrapper's capability constructor takes. No caller supplies it: the program's start-up code passes a capability type's one instance, and for a wrapper calls the capability constructor with the instances it takes and passes the object it makes.
+
+A capability constructor is an anonymous constructor ([`types.md`](types.md) §3.2, §3.3), declared in the home package of its type, that has at least one parameter, takes an `&` to a capability type in each, and declares no abort type. Every other constructor of the type leaves it a wrapper: one that takes any other parameter too, a named one, or one that another package declares ([`types.md`](types.md) §3.11).
+
+```zane
+type Terminal = #struct { _console &@capabilities$Console; _clock &@capabilities$Clock; _prefix String; }
+
+// the capability constructor, so `Terminal` is a wrapper
+Terminal(console &@capabilities$Console, clock &@capabilities$Clock) { ... }
+
+// neither is a capability constructor
+Terminal(console &@capabilities$Console, clock &@capabilities$Clock, prefix String) { ... }
+Terminal.quiet(console &@capabilities$Console, clock &@capabilities$Clock) { ... }
+```
 
 ```zane
 Unit main(console Console, files Filesystem, clock @capabilities$Clock) {
@@ -256,9 +269,18 @@ Unit main(console Console, files Filesystem, clock @capabilities$Clock) {
 
 A capability parameter of a capability type names that type's one instance, a settled place that exists for the whole run of the program (§2.2). Its scope outlives every other, as a package constant's does, so an `&` to it may be stored anywhere ([`lifetimes.md`](lifetimes.md) §1.1), into an object an exported lambda returns to C included. A wrapper parameter holds an object the start-up code makes for that call, a settled owner local to the entry point's body, so an exported lambda that keeps a capability in the object it returns takes the capability type and makes the wrapper inside that object. No caller lent either, so the body may write the capability it holds (§3), as it may write a symbol it declares. Every other verb gets a capability from an entry point. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§6.2).
 
-An entry point declares the capability parameters it uses, in any order. Two capability parameters of one entry point that resolve to the same capability type are a compile-time error. So is a parameter whose type has constructors from `&`s to two capability types, since it resolves to neither.
+An entry point declares the capability parameters it uses, in any order. A parameter whose type has two capability constructors is a compile-time error, since nothing selects between them.
+
+Capability parameters of one entry point may resolve to the same capability type. Each then reaches its one instance: every parameter of the capability type itself names that instance, and every wrapper is an object of its own that holds an `&` to it. The writes made through them conflict as any two writes to one capability do ([`concurrency.md`](concurrency.md) §4.5).
+
+```zane
+Unit main(console Console, terminal Terminal) {   // legal: both reach the program's console
+    ...
+}
+```
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#entry-points-receive-capabilities-as-parameters) — "Entry points receive capabilities as parameters".
+> **Story:** [`stories/effects.md`](../stories/effects.md#a-wrapper-may-take-several-capabilities-and-wrappers-may-overlap) — "A wrapper may take several capabilities, and wrappers may overlap".
 
 ### 6.2 Constructor injection is ordinary capability wiring
 
@@ -294,7 +316,7 @@ Each is a reference type that cannot be constructed. A program has one instance 
 
 An entry point passes the instances on like any other capability. Passed as an argument, a capability can be read. Stored into an object at construction, it can be written by that object's `mut` methods (§4.4). Either way, a package that uses one shows it in what it receives (§6.1, §6.5). Every package can name the types, which is what lets a verb declare a parameter or field of one.
 
-Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@capabilities$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` is a wrapper of `@capabilities$Console`, with one constructor, from an `&@capabilities$Console`, so an entry point receives it directly:
+Their methods are stated over storage primitives, like every intrinsic, and are found through the type's home, `@capabilities$` ([`functions.md`](functions.md) §6.1). `core` wraps the console in its own `Console`, whose methods take `String`. `Console` is a wrapper of `@capabilities$Console`, with a capability constructor from an `&@capabilities$Console`, so an entry point receives it directly:
 
 ```zane
 Unit main(console Console) {
@@ -334,7 +356,7 @@ Writing to the console and resizing the thread pool are writes to capability-bac
 
 ### 6.7 The program's filesystem
 
-The program's filesystem is one of the capabilities of §6.6: code given the clock cannot reach a file through it, and code given the filesystem cannot print. Its type, `@capabilities$Filesystem`, is a reference type that cannot be constructed. Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and which is a wrapper of it, with one constructor, from an `&@capabilities$Filesystem`:
+The program's filesystem is one of the capabilities of §6.6: code given the clock cannot reach a file through it, and code given the filesystem cannot print. Its type, `@capabilities$Filesystem`, is a reference type that cannot be constructed. Its one instance is created when the program starts, and an entry point receives it as a capability parameter (§6.1). `core` wraps it in its own `Filesystem`, whose methods take `String` and abort with a `FileError`, and which is a wrapper of it, with a capability constructor from an `&@capabilities$Filesystem`:
 
 ```zane
 Unit main(fs Filesystem) {
@@ -415,7 +437,8 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Read-only binding | Every parameter other than a `mut` method's `this`; accepts neither an assignment nor a `!` call |
 | Derived reference | A reference derived from a read-only binding stays read-only wherever it goes; a `!` call whose subject reaches one is an error |
 | Outside handle | Written by a `mut` method that reaches it through `this`, or, held in a verb's own storage, only where the verb may write the capability it belongs to |
-| Entry point | `main` or an exported lambda; its capability parameters, each a capability type, whose one instance outlives every scope, or a wrapper with one constructor from an `&` to one, are filled by the program's start-up code, and its body may write what they hold |
+| Capability constructor | An anonymous constructor declared in the home package of its type, with at least one parameter, an `&` to a capability type in each, and no abort type; other constructors do not affect whether the type is a wrapper |
+| Entry point | `main` or an exported lambda; its capability parameters, each a capability type, whose one instance outlives every scope, or a wrapper, a type with exactly one capability constructor, are filled by the program's start-up code, and its body may write what they hold; several may reach the same capability |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
 | `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
