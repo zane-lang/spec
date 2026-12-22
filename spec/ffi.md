@@ -293,7 +293,7 @@ typedef struct zane_bytes { const uint8_t *data; size_t size; } zane_bytes;
 typedef struct zane_span  { const void    *data; size_t count; } zane_span;
 ```
 
-A string's view holds its bytes, with no terminator. A list's view holds its elements, which the program lays out as an array of the C type of `T`; it lays out an element of a C-compatible value type as its C `struct`, each list inside it as a view of its own. C reads a view and never writes through it or keeps it after the call returns.
+A string's view holds its bytes, with no terminator. A list's view holds its elements, which the program lays out as an array of the C type of `T`; it lays out an element of a C-compatible value type as its C `struct`, each list inside it as a view of its own. An array crosses as a pointer to its elements, which the program lays out the same way. The pointer to an array's or a list's elements is always aligned for their C type: where a packed layout puts the elements at any other address ([`memory.md`](memory.md) §3.4), C receives an aligned copy of them. C reads a view and never writes through it or keeps it after the call returns.
 
 A string parameter whose C type is `const char *` reaches C as a pointer to its bytes followed by a NUL byte, valid until the call returns, as a view is. C reads it as a C string, up to its first NUL, so a string holding a NUL byte reaches C as the bytes before it. The toolchain makes the terminated bytes for the call, so a foreign verb whose C function takes a `zane_bytes` pays nothing for them. C never writes through the pointer or keeps it after the call returns.
 

@@ -501,7 +501,7 @@ A reference (§4.1) and a boxed member's handle (§3.6) each store a signed **32
 
 The addresses within reach of the image bound what a program holds there at once: the fixed-size regions of all its threads of execution (§3.7) and its dynamic chunks. A program that needs more there stops with an error, as a reservation that cannot be made does. Elsewhere, available address space, system reservation limits, and available memory bound allocation.
 
-Scopes nest last-in-first-out, and their arenas nest with them. The one exception is the top-level scope of an object a host holds ([`packages.md`](packages.md) §8.5), which nests in no other scope and drains when its object's owner has left it, in whatever order the host gives objects back. When a scope drains, its fixed-size frame becomes reusable and its dynamic region is released in bulk (§3.2, [`lifetimes.md`](lifetimes.md) §2.1). The shared fixed-size reservation may remain for later scopes. Arena granularity is an implementation choice, like boolean packing (§3.4) and placement (§3.5) — the compiler may fold several lexical scopes into one arena. What the language fixes is the observable behavior: a scope's storage ceases to be live together when that scope drains, and no reference ever resolves into released storage. A value that escapes is promoted out of the draining scope first (§3.5); only a roaming owner or a value escapes, and nothing references either.
+Scopes nest last-in-first-out, and their arenas nest with them. The one exception is the top-level scope of an object a host holds ([`packages.md`](packages.md) §8.5), which nests in no other scope and drains when its object's owner has left it, in whatever order the host gives objects back. When a scope drains, its fixed-size frame becomes reusable and its dynamic region is released in bulk (§3.2, [`lifetimes.md`](lifetimes.md) §2.1). The shared fixed-size reservation may remain for later scopes. Arena granularity is an implementation choice, like packing (§3.4) and placement (§3.5) — the compiler may fold several lexical scopes into one arena. What the language fixes is the observable behavior: a scope's storage ceases to be live together when that scope drains, and no reference ever resolves into released storage. A value that escapes is promoted out of the draining scope first (§3.5); only a roaming owner or a value escapes, and nothing references either.
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#native-addresses-replace-segmented-offsets) — "Native addresses replace segmented offsets".
 > **Story:** [`stories/memory.md`](../stories/memory.md#references-and-boxes-become-32-bit-offsets-from-the-program-image) — "References and boxes become 32-bit offsets from the program image".
@@ -542,9 +542,17 @@ Either way the member's declared type is unchanged by being boxed, and the box i
 
 A variant with two cases, one whose payload is `Unit` and one whose payload is a boxed member or an `&`, is stored as that handle or reference alone, with zero for the `Unit` case. Neither a handle nor a reference is ever zero, because nothing either one names starts at the image itself (§3.1).
 
-### 3.4 Booleans may be packed
+### 3.4 Layouts may be packed
 
-The compiler may pack booleans in structs and arena frames when doing so does not change language semantics.
+The compiler chooses a type's size, alignment, and padding, once for each type, along with the order of its fields (§3.3). The compiler may:
+
+- **leave out padding**, so that a field, or an instance stored inline in another, starts at any byte;
+- **pack booleans**, in types and in arena frames;
+- **store a variant's tag inside its payload**, as a value the payload never holds there.
+
+Like field order, these choices are placement (§3.5), so no program can observe them. C receives every C-compatible value in its C `struct`'s layout, whatever layout Zane gives the type ([`ffi.md`](ffi.md) §3.3).
+
+> **Story:** [`stories/memory.md`](../stories/memory.md#any-layout-may-be-packed-not-only-booleans) — "Any layout may be packed, not only booleans".
 
 ### 3.5 Statically sized storage uses the fixed-size region
 
@@ -701,6 +709,7 @@ An overwrite destroys the old occupant while references to the slot remain. They
 | Locating a destination | A store's destination and a `!` call's subject are located after the right-hand side and the arguments are evaluated |
 | Reference-type placement | Inline storage is bump-allocated in the creating scope's fixed-size region; moving a roaming owner copies its inline bytes and handles, and its dynamic blocks stay put unless it escapes the scope holding them, which must first leave every block in a scope that lives as long as the destination |
 | Field order | The compiler lays out a type's fields in an order of its own choice, the same for every instance; it is placement, unobservable, and a C-compatible value crosses into C as a copy in its C `struct`'s order |
+| Packing | The compiler chooses each type's size, alignment, and padding, and may leave out padding, pack booleans, and store a variant's tag inside its payload; it is placement, unobservable (§3.4) |
 | Boxed member | A member stored as a fixed-size handle inline with its enclosing instance, a 32-bit offset from the program image, while the instance the handle names lives in the dynamic region; required for a variant payload on a containment cycle and for a field on a cycle with no payload, permitted elsewhere for a payload, and nothing marks it in the source. In a reference type it moves with its enclosing instance; in a value type it is deep-copied with it. An overwrite reuses its block |
 | `&` representation | A reference is the settled owner's signed 32-bit byte offset from the program's image |
 | Addressing | References and boxed-member handles are 32-bit offsets from the program image, so fixed-size regions lie within 2 GiB of it and dynamic chunks within 16 GiB; list and string handles and size-stack entries use native pointers, so oversized spans lie anywhere |
