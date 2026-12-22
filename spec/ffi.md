@@ -551,7 +551,7 @@ What a foreign verb reads and writes outside the program is determined by its si
 | A method without `mut` on a context (§3.8) | reads the state of each foreign capability and outside handle the context's type holds in a field |
 | A `mut` method on a context | reads and writes the state of each foreign capability and outside handle the context's type holds in a field |
 
-The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on the handle, on the capability it belongs to (§4.4), or on a context whose type holds the handle in a field. A context's fields are part of its type, so the subject's type still shows every capability and outside handle a call reaches. C receives only the context's pointer (§3.8) and reaches that state through its own globals, such as a capability's. A foreign method on a context returns no handle: a method on the capability makes one (§5.3). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
+The state an outside handle refers to is capability-backed state, and a foreign verb reaches it only as a method on the handle, on the capability it belongs to (§4.4), or on a context whose type holds the handle in a field. A context's fields are part of its type, so the subject's type still shows every capability and outside handle a call reaches. C receives only the context's pointer (§3.8) and reaches that state through its own globals, such as a capability's. A foreign method on a context whose type holds a foreign capability or an outside handle in a field returns no handle: a method on the capability makes an outside handle, and a verb that reaches no outside state makes a data handle (§5.3). A foreign verb on a data handle that is `mut` writes the handle, which is state of the program, and nothing outside it.
 
 A call also reads and writes whatever the function values it passes read and write (§3.6), as the compiler derives it for any call through a function value ([`effects.md`](effects.md) §5.2, §5.5). So a call that passes no capability, but passes a function value that writes the console, writes the console.
 
@@ -586,7 +586,7 @@ A foreign verb that returns an outside handle **MUST** be a `mut` method on the 
 ^_RawStatement?@primitives$Unit _prepare(this Database, sql @primitives$String) mut foreign "zane_sqlite_prepare";
 ```
 
-A foreign verb that returns a data handle is any foreign verb that is a method neither on a foreign capability nor on an outside handle.
+A foreign verb that reaches no outside state (§5.2) may return a data handle: a function, a method on a data handle, or a method on a context whose type holds no foreign capability and no outside handle in a field. A foreign method on a context whose type holds one returns no handle, since the handle it returned could refer to outside state that no capability's method had made.
 
 ### 5.4 Compile-time evaluation of foreign calls
 
