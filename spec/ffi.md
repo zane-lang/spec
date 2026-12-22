@@ -586,7 +586,7 @@ A foreign verb that returns an outside handle **MUST** be a `mut` method on the 
 ^_RawStatement?@primitives$Unit _prepare(this Database, sql @primitives$String) mut foreign "zane_sqlite_prepare";
 ```
 
-A foreign verb that reaches no outside state (§5.2) may return a data handle: a function, a method on a data handle, or a method on a context whose type holds no foreign capability and no outside handle in a field. A foreign method on a context whose type holds one returns no handle, since the handle it returned could refer to outside state that no capability's method had made.
+A foreign verb that reaches no outside state (§5.2) may return a data handle: a function, a method on a data handle, or a method on a context whose type holds no foreign capability and no outside handle in a field. A foreign method on a context whose type holds one returns no handle, since a returned handle could refer to outside state that no capability's method has made.
 
 ### 5.4 Compile-time evaluation of foreign calls
 
