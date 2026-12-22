@@ -242,13 +242,13 @@ Two imports that would give one entity two spellings in the same file are a comp
 
 ### 3.5 An imported name carries every declaration that shares it
 
-A `pkg$member` import brings every accessible package-scope declaration in `pkg` named `member`. For a verb the import brings the whole overload set: an overloaded name is a set of candidates that only a call site collapses ([`functions.md`](functions.md) §7.1), so importing one member of the set is not expressible. For a type name the import brings the type together with its constructors ([`types.md`](types.md) §3.1) and its associated members, named constructors among them ([`types.md`](types.md) §3.4), so an imported type can be constructed and its members read. A method is a declaration an import brings only when its subject is a type parameter (§3.6).
+A `pkg$member` import brings every accessible package-scope declaration in `pkg` named `member`. For a verb the import brings the whole overload set: an overloaded name is a set of candidates that only a call site collapses ([`functions.md`](functions.md) §7.1), so importing one member of the set is not expressible. For a type name the import brings the type together with its constructors ([`types.md`](types.md) §3.1) and its associated members, named constructors among them ([`types.md`](types.md) §3.4), so an imported type can be constructed and its members read. Constructors and associated functions that another package declares for the type are no part of the import; a call finds them through its arguments ([`types.md`](types.md) §3.11). A method is a declaration an import brings only when its subject is a type parameter (§3.6).
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#what-an-import-writes-is-what-the-file-writes) — "What an import writes is what the file writes".
 
 ### 3.6 Imports affect plain-name resolution only
 
-An import changes how plain names resolve and nothing else. It does not contribute operator candidates ([`operators.md`](operators.md) §2.2), does not affect method lookup except as a plain name does ([`functions.md`](functions.md) §6.1), and does not affect which implicit constructors apply at a coercion site, which the home-package rule of [`types.md`](types.md) §4.5 settles.
+An import changes how plain names resolve and nothing else. It does not contribute operator candidates ([`operators.md`](operators.md) §2.2), does not affect method lookup except as a plain name does ([`functions.md`](functions.md) §6.1), does not contribute constructors or associated functions to a call beyond those of the home packages it searches ([`types.md`](types.md) §3.11), and does not affect which implicit constructors apply at a coercion site, which the home-package rule of [`types.md`](types.md) §4.5 settles.
 
 Methods and operators are therefore not importable members, because neither is reached by a plain name:
 
@@ -608,7 +608,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Import forms | `import pkg`, `import pkg as alias`, `import pkg$member`, `import pkg$member as alias`, `import pkg$[a, b]`, `import pkg$`, `import pkg$ hide [a, b]`; `hide` follows only `pkg$`, names accessible members, and leaves each one out whole |
 | Imported member access | Written in the spelling the import gives it, and no other way |
 | Imported name contents | Every accessible declaration of that name: a verb's whole overload set, or a type with its constructors; of the methods, only those for a subject of any type (§3.6) |
-| Import reach | Plain-name resolution only; never operator candidates, method lookup beyond a method declared for a subject of any type, which its plain name reaches, or implicit-constructor applicability |
+| Import reach | Plain-name resolution only; never operator candidates, method lookup beyond a method declared for a subject of any type, which its plain name reaches, constructor candidates, or implicit-constructor applicability |
 | Alias casing | An `as` alias keeps the initial case of the name it renames |
 | Bare-name collision | Legal only as an overload set of verbs differing in parameter types; otherwise a compile-time error at the import, never shadowing |
 | Root package | The program package being built, the plugin package of a dynamic-library build, or the test package of a test build; holds `main`, the build's `export` lines, or both |
