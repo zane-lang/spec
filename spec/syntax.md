@@ -596,7 +596,7 @@ TypeName[T](param T Type, ...) { return init{ field = expr; ... } }
 TypeName[T, n](param Container[T Type, n @concepts$Int], ...) { return init{ field = expr; ... } }
 ```
 
-Constructors use the same package-scope declaration shapes as other functions, except that the written type name is the return type. A `struct` constructor's body constructs the value with `init{ ... }`; an `enum` constructor's body returns a member, and a `variant` constructor's body returns a case ([`types.md`](types.md) §3.1):
+Constructors use the same package-scope declaration shapes as other functions, except that the written type name is the return type. A `struct` constructor's body constructs the value with `init{ ... }` or calls another constructor ([`types.md`](types.md) §3.1); an `enum` constructor's body returns a member, and a `variant` constructor's body returns a case ([`types.md`](types.md) §3.1):
 
 ```zane
 EnumName() => EnumName.member

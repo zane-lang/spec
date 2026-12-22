@@ -12,7 +12,7 @@ Zane keeps data layout and construction separate from behavior.
 
 - **`Fields-only type bodies`.** A type body declares storage only — no methods or constructors live inside the body.
 - **`One value/reference axis`.** A type is a **value type** unless its mould is marked `#`, which makes it a **reference type** — identity-bearing, aliasable through `&`, able to hold reference-type and `&` fields, and moved rather than copied. `struct` is a value mould; `#struct` a reference mould. A type on either side of the axis may recurse (see [`adt.md`](adt.md) §4).
-- **`Package-scope constructors`.** A constructor is a verb at package scope, and every mould may declare one. A `struct` constructor builds the value with `init{ }`; an `enum` constructor returns a member, and a `variant` constructor returns a case.
+- **`Package-scope constructors`.** A constructor is a verb at package scope, and every mould may declare one. A `struct` constructor builds the value with `init{ }`, or, outside the type's own package, through another constructor; an `enum` constructor returns a member, and a `variant` constructor returns a case.
 - **`Associated members`.** A type's home package may declare constants, functions, and aliases on the type, written `Type.member`; a function that returns its own type is a named constructor (§3.4). Another package may add constructors and associated functions that take a type of its own (§3.11).
 - **`Name-based field privacy`.** A leading `_` makes a field private to the package that declares its type.
 - **`Strings are values`.** `String` and its storage primitive own their bytes and copy deeply. Interpolated literals remain string concepts (§2.7–§2.8). The string primitive reads and writes numbers (§2.10–§2.11) and reads its own bytes (§2.12).
@@ -403,7 +403,7 @@ A constructor is a package-scope verb named after the type. It has no `this` par
 
 Constructors use the same block-bodied or expression-bodied surface forms as other package-scope verbs, except that the written type name is the return type. The body produces a value of that type, and the type's mould determines how:
 
-- a `struct` or `#struct` constructor builds the result with `init{ ... }`, which assigns every field (§3.7);
+- a `struct` or `#struct` constructor builds the result with `init{ ... }`, which assigns every field (§3.7), or returns a value another constructor of the type built, as one outside the type's home package always does (§3.11);
 - an `enum` or `#enum` constructor returns one of the enum's members ([`adt.md`](adt.md) §2.2);
 - a `variant` or `#variant` constructor returns a case, which its body builds by naming the case ([`adt.md`](adt.md) §3.3).
 
@@ -422,7 +422,7 @@ Because every mould may declare constructors, a generic body may construct a val
 
 ### 3.2 Positional constructors
 
-Positional constructors declare ordinary parameters. A `struct` or `#struct` positional constructor returns `init{ ... }`; an `enum` or `variant` one returns a member or a case (§3.1).
+Positional constructors declare ordinary parameters. A `struct` or `#struct` positional constructor returns `init{ ... }` or a value another constructor built; an `enum` or `variant` one returns a member or a case (§3.1).
 
 ```zane
 package Graph;
@@ -448,7 +448,7 @@ Positional constructors **MAY** be overloaded by arity or parameter types.
 
 Constructor parameters do not need to repeat private-field underscores. It is normal to map a public-facing parameter such as `id` into a private field such as `_id` explicitly inside `init{ }`.
 
-A constructor body is an ordinary verb body: a sequence of statements that ends by returning a value of the constructor's type, which for a `struct` is an `init{ }`. It may run any computation before that return, exactly like a function. A constructor is nothing more than a verb that is named after its type and returns a value of that type — it is indistinguishable from a builder helper that ends in a constructor call, apart from its name.
+A constructor body is an ordinary verb body: a sequence of statements that ends by returning a value of the constructor's type, which for a `struct` is an `init{ }` or a value another constructor built. It may run any computation before that return, exactly like a function. A constructor is nothing more than a verb that is named after its type and returns a value of that type — it is indistinguishable from a builder helper that ends in a constructor call, apart from its name.
 
 ```zane
 package Graph;
@@ -721,7 +721,7 @@ String(left Int, right Int) { ... }         // ILLEGAL: `core` is the home of ev
 String.empty() { ... }                      // ILLEGAL: no parameter
 ```
 
-A call `T(...)`, `T{ ... }`, or `T.name(...)` takes its candidates from the home package of `T` and from the home packages of the types of its arguments, whichever way the file names `T`. Overload resolution then selects among them ([`functions.md`](functions.md) §5). As for an operator ([`operators.md`](operators.md) §2.2), the file needs no import for a package the call searches this way, and an import adds no candidate.
+A call `T(...)`, `T{ ... }`, or `T.name(...)` takes its candidates from the home package of `T` and from the home packages of the types of its arguments, whichever way the file names `T`. An entry that a field-constructor call omits is no argument of the call, so its default adds no package to the search. Overload resolution then selects among them ([`functions.md`](functions.md) §5). As for an operator ([`operators.md`](operators.md) §2.2), the file needs no import for a package the call searches this way, and an import adds no candidate.
 
 ```zane
 package app;
@@ -877,7 +877,7 @@ At one coercion site requiring destination type `T`, given an argument with stat
 
 1. If `U` is exactly `T`, accept the argument with no insertion.
 2. Otherwise, collect all visible applicable `implicit` constructors from `U` to `T`.
-3. If exactly one applicable implicit constructor exists, rewrite the argument as `T(arg)`.
+3. If exactly one applicable implicit constructor exists, rewrite the argument as `T(arg)`, a call to that constructor. The compiler does not resolve the call again, so a constructor without `implicit` never takes its place.
 4. If multiple applicable implicit constructors exist, the site is an ambiguity error.
 5. If none exist, the site is a normal type error.
 
@@ -1037,7 +1037,7 @@ Intent lives entirely in the keyword — `type` versus `alias` — not in the pu
 | String interpolation | `\%var` captures a copied `@primitives$String`, accepting a direct primitive or one ordinary implicit conversion; the result remains a string concept and may carry runtime values |
 | `Unit` | Empty `core` value type; `Unit()` constructs its sole value, which may be stored or used as a generic argument |
 | Field visibility | Names starting with `_` are private to the package that declares the type; all other names are public |
-| Constructor | Package-scope verb named after the type, declarable on every mould; the written type name is the return type; no `this`; a `struct` constructor returns an `init{...}`, an `enum` constructor a member, a `variant` constructor a case |
+| Constructor | Package-scope verb named after the type, declarable on every mould; the written type name is the return type; no `this`; a `struct` constructor returns an `init{...}` or a value another constructor built, an `enum` constructor a member, a `variant` constructor a case |
 | Associated member | Declared as `Type.member` in the type's home package, or, for a function, in that of a parameter's type: a constant in the package-constant form, a function, or, with an uppercase name, an `alias`; names within one type differ, variant cases and enum members included, except that functions of one name overload; an enum member is built-in syntax, not an associated member; no member of a type is a place, so assigning to one is an error in every mould; a chain continues through types only after an uppercase member; alias cycles are errors |
 | Named constructor | An associated function that writes no return type: returns its type, unlocks `init{ }` in the type's home package, never `implicit`; one that writes a return type is an ordinary function on the type |
 | Constructor home | A constructor or associated function is declared in the home package of its type or of the type of a parameter; a call searches the home package of the type and those of its arguments' types, with no import needed; without arguments, only the type's; a constructor in another package never uses `init{ }`, and a function there never shares its name with a constant, variant case, or enum member of the type |
