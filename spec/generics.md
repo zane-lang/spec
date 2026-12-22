@@ -17,7 +17,7 @@ Zane treats a type as a definition that is *executed*. A type definition takes p
 - **`Inferring fills in a type's value`.** Every symbol has a value and a type, and a type is itself a symbol — its value is a type, its type is a kind such as `Type`. An explicit parameter (`T Type`) supplies that type-value directly; an inferred parameter (`x T Type`) leaves it blank, and the compiler reads it off the value argument (§3.1).
 - **`A marked occurrence fixes a parameter; a bare one converts to it`.** An argument at a marked occurrence (`x T Type`) fixes `T` to the argument's own type, a literal's concept type included, and is never converted. An argument at a bare occurrence (`y T`) converts to the type fixed elsewhere (§5.2). A concept type fills a parameter like any other type, and an instance that stores it is ill-formed (§3.6).
 - **`Parameters are concept-typed`.** A parameter is declared with a kind (a type parameter) or `name @concepts$Int` (a number parameter). A kind states what a type must provide, and a type satisfies it by providing that: every value type satisfies `Type`, every reference type `#Type`, and every type `@kinds$Either`, which require nothing more, and a value type whose home package provides `==` over two of its values, giving `@primitives$Bool` or a type that converts to it, satisfies `@kinds$Equal`, as do `@concepts$Int`, `@concepts$Float`, and `@concepts$String`, which the compiler gives `==`; `core` declares `Either` for `@kinds$Either` and `Equal` for `@kinds$Equal`; `or` and `and` combine kinds in a `kind` declaration, and every other position names one kind (§3.3). The case of a parameter's identifier follows the parameter's concept — `T` is a type, `n` is a number.
-- **`A kind's requirements are bodiless declarations`.** A declared kind requires verbs and associated members by declaring them without a body, its own name standing for the satisfying type (`Unit fire(this Weapon) mut;`). A type satisfies `Weapon` when its home package declares a match for each (§3.11, §3.12).
+- **`A kind's requirements are bodiless declarations`.** A declared kind requires verbs and associated members by declaring them without a body, its own name standing for the satisfying type (`Unit fire(this Weapon) mut;`). A type satisfies `Weapon` when each has a match, declared in the type's home package or, for some verbs, in that of another parameter's type (§3.11, §3.12).
 - **`A body is checked once, where it is written`.** A generic body is checked under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that both sides may satisfy (§3.9), and against the requirements of the kinds of its parameters (§3.8). A verb's type parameter is never filled with an `&` type; a reference type's header may be (§3.10).
 - **`References are bare`.** Inside a body or a nested type, a parameter is referenced by its bare name (`T`, `n`). There is no sigil: a parameter name is *introduced* once — by a type's header or by a verb's first inline occurrence carrying its concept — and the casing rule keeps type parameters and number parameters distinct.
 - **`A subject may be a parameter`.** A method with the subject `this S Either` applies to a subject of any type (§3.7).
@@ -367,7 +367,8 @@ Each use of a veiled value is checked and resolved this way:
 
 | Use | Legal in the body when | What runs at an instance |
 |---|---|---|
-| Required method, function, or operator, `x:level()`, `x + y` | the kind of `T` requires it (§3.11) | the matching declaration in the home package of the type that fills `T` (§3.12) |
+| Required method, function, or operator, `x:level()`, `x + y` | the kind of `T` requires it (§3.11) | the match for the type that fills `T` (§3.12) |
+| Required constructor of another type, `String(x)` | the kind of `T` requires it | the match for the type that fills `T` |
 | Constructor or associated member through `T`, `T(...)`, `T.limit`, `T.Rifle` | the kind of `T` requires it | the type's matching constructor or member |
 | Any other verb, `clamp(x)`, `util$clamp(x)` | the generic body's own package or file reaches it ([`packages.md`](packages.md) §3.6), and `T` satisfies the kind of each parameter it fills | that verb |
 
@@ -462,7 +463,12 @@ Unit reload(this Shooter, ammo Shooter.Ammo) mut;
 
 kind Same = Type;
 Bool ==(left Same, right Same);               // an operator
+
+kind Printable = Type;
+String(value Printable);                      // a constructor of another type
 ```
+
+A requirement declares no verb of its own, so the rules on where an operator, a constructor, or an associated function is declared ([`operators.md`](operators.md) §2.2, [`types.md`](types.md) §3.11) govern its matches and not the requirement.
 
 A subscript has no requirement form: its result is the place its body projects ([`functions.md`](functions.md) §2.9), and a requirement has no body.
 
@@ -476,7 +482,7 @@ A declaration with a body never writes a kind's name in place of a type. A verb 
 
 ### 3.12 A type satisfies a kind by declaring a match for each requirement
 
-A type satisfies `Type` when it is a value type or a concept type, `#Type` when it is a reference type, `@kinds$Either` when it satisfies either, and `@kinds$Equal` when it satisfies `Type` and its home package declares the match §3.3 gives, or when it is one of the three concept types §3.3 gives `@kinds$Equal`. It satisfies `A and B` when it satisfies both, and `A or B` when it satisfies either. It satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a **match** for each requirement of `K`, with `K` replaced by the type:
+A type satisfies `Type` when it is a value type or a concept type, `#Type` when it is a reference type, `@kinds$Either` when it satisfies either, and `@kinds$Equal` when it satisfies `Type` and its home package declares the match §3.3 gives, or when it is one of the three concept types §3.3 gives `@kinds$Equal`. It satisfies `A and B` when it satisfies both, and `A or B` when it satisfies either. It satisfies a declared kind `K` when it satisfies the kind expression of `K` and each requirement of `K`, with `K` replaced by the type, has a **match**:
 
 - A verb requirement, a method, function, operator, or constructor, is matched by a verb of the same name and signature, apart from parameter names. A generic verb matches when it does so with its own parameters inferred from the type, each satisfying the kind of that parameter. A requirement that introduces a parameter is matched only by a verb that introduces one at the same position, of the same concept as the requirement's parameter there, apart from its name, so `Unit hit(this Bow, target U Target)` matches `Unit hit(this Shooter, target T Target);`.
 - An associated constant or associated function requirement is matched by the type's associated member of the same name and of the same type or signature. A variant case is such a member ([`types.md`](types.md) §3.4); an enum member is not one.
@@ -484,7 +490,30 @@ A type satisfies `Type` when it is a value type or a concept type, `#Type` when 
 
 A type that has no home package, a type the compiler provides ([`types.md`](types.md) §2.1) or a concept type ([`syntax.md`](syntax.md) §2.8), satisfies a kind that carries no requirement as any type does, and no kind that carries one but `@kinds$Equal` and a declared kind interchangeable with it, such as `core`'s `Equal` (§3.3), which `@concepts$Int`, `@concepts$Float`, and `@concepts$String` satisfy through the `==` the compiler provides (§3.3). The compiler's own verbs on such a type are no matches, and no package may declare one. A program reaches a compiler-provided type through a kind with requirements only by declaring a type around it, as `core` declares `Int` over `@primitives$I64` ([`types.md`](types.md) §2.6). A bare literal fixes a parameter to its concept type (§5.4), so a literal passed to a parameter of a kind that carries a requirement, `@kinds$Equal` and every declared kind interchangeable with it aside, is a wrong-kind argument, which the compiler reports at the literal: `x T Ordered` called with `0` is one, and the call writes `Int(0)`.
 
-No declaration states that a type satisfies a kind. The compiler checks it wherever a type argument fills a parameter of kind `K` (§3.6). Every match lives in the type's home package, where its operators and its associated members live too ([`operators.md`](operators.md) §2.2, [`types.md`](types.md) §3.4), so only the type's own package determines which kinds a type satisfies, and no import changes that. A program adapts a type from another package to a kind it does not satisfy by declaring a type of its own around it.
+A match is declared where a call finds it:
+
+- A match for a constructor, an associated function, or an operator lives in a home package that a call to it searches ([`types.md`](types.md) §3.11, [`operators.md`](operators.md) §2.2): that of the type the constructor or function belongs to, or that of a parameter's type. The parameter types are those the requirement writes.
+- A match for any other requirement, a method, a function, an associated constant, or an associated alias, lives in the home package of the type that satisfies `K`.
+
+```zane
+package json;
+
+type Json = variant { null Unit; text String; }
+
+kind FromJson = Type;
+FromJson(value Json);
+
+String(value Json) { ... }                    // `String` satisfies FromJson
+Bool(value Json) { ... }                      // `Bool` satisfies FromJson
+
+T decode(this Json, T FromJson) => T(this);
+```
+
+`value:decode(String)` is legal, although `core`, the home package of `String`, declares nothing for `Json`. A package that declares `Point` satisfies `FromJson` for it by declaring `Point(value Json)`. No third package can declare either match.
+
+When several verbs match one requirement, the match is the one overload resolution selects for arguments of the requirement's parameter types ([`functions.md`](functions.md) §5). If it finds them ambiguous, the type argument is an error.
+
+No declaration states that a type satisfies a kind. The compiler checks it wherever a type argument fills a parameter of kind `K` (§3.6). The type and the requirement together name every package that can declare a match, so whether a type satisfies a kind is the same in every program, and no import changes it. A program adapts a type from another package to a kind it does not satisfy by declaring a type of its own around it.
 
 ```zane
 kind Weapon = #Type;
@@ -503,10 +532,11 @@ Unit volley(this T Weapon) mut {
 
 `bow!volley()` on a `Bow` is legal, and `vase!volley()` on a `Vase` is a wrong-kind argument, reported at `vase` with the missing `fire` named (§3.6).
 
-Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of a home package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
+Inside a generic body a type parameter satisfies another kind by the same rule, with the requirements of the kind of the parameter in place of the declarations of any package. A parameter `T Shooter` therefore satisfies `#Type`, and satisfies a kind `Aimer` when the requirements of `Shooter`, with `T` for `Shooter`, match each requirement of `Aimer`.
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#kinds-gain-requirements-and-a-generic-body-is-checked-once-against-them) — "Kinds gain requirements, and a generic body is checked once against them".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-requirement-may-be-generic-and-a-primitive-satisfies-no-kind-with-requirements) — "A requirement may be generic, and a primitive satisfies no kind with requirements".
+> **Story:** [`stories/generics.md`](../stories/generics.md#a-match-for-a-requirement-may-live-where-a-call-would-find-it) — "A match for a requirement may live where a call would find it".
 
 ---
 
@@ -1011,7 +1041,7 @@ The following are intentionally not specified in this version:
 | Type parameter | Declared `name Kind` with an uppercase name (`T Type`, `T #Type`, `T Either`); ranges over the types that satisfy the kind of the parameter |
 | Kind | The concept of a type parameter: what a type must provide to fill it; every value type and concept type satisfies `Type`, and every reference type `#Type`, which require nothing more and share no type; the compiler also provides `@kinds$Either`, which every type satisfies, and `@kinds$Equal`, which every value type whose home package provides `==` over two of its values, giving `@primitives$Bool` or a type that converts to it, satisfies, and `@concepts$Int`, `@concepts$Float`, and `@concepts$String` too, and `core` names them `Either` and `Equal`; `or` and `and` combine kinds only in `kind Name = Expr;`, every other position names one kind, and a kind expression no type can satisfy is an error |
 | Requirement | A bodiless declaration in the home package of a kind `K`, writing `K` for the satisfying type: a verb, constructor, associated constant, associated function, or associated alias; names no other kind as a type except on an alias's right-hand side; may introduce type and number parameters, which its match introduces too; `and` combines requirements and `or` keeps those both sides carry |
-| Satisfying a kind | A type satisfies a declared kind `K` when it satisfies the kind expression of `K` and its home package declares a match for each requirement of `K`; no declaration states it; a compiler-provided type or a concept type has no home package and satisfies no kind that carries a requirement but `@kinds$Equal` or a kind interchangeable with it, which `@concepts$Int`, `@concepts$Float`, and `@concepts$String` satisfy through the compiler's `==`; a type parameter satisfies a kind through the requirements of the kind of the parameter |
+| Satisfying a kind | A type satisfies a declared kind `K` when it satisfies the kind expression of `K` and each requirement of `K` has a match; a match for a constructor, associated function, or operator lives in a home package a call to it searches, and any other in the type's home package; no declaration states it; a compiler-provided type or a concept type has no home package and satisfies no kind that carries a requirement but `@kinds$Equal` or a kind interchangeable with it, which `@concepts$Int`, `@concepts$Float`, and `@concepts$String` satisfy through the compiler's `==`; a type parameter satisfies a kind through the requirements of the kind of the parameter |
 | Number parameter | Declared `name @concepts$Int` with a lowercase name (`n`); ranges over compile-time integers and resolves to a number value in body positions |
 | Kinds and `@concepts$Int` | Never storage; `@concepts$Int` is a concept type and a kind is not; a kind satisfies no kind, so a type passed to a verb is an argument only to an explicit kind parameter; the only concepts a type's or a package's `[ ]` header holds |
 | Per-kind body check | A generic body is checked at its declaration under the value rules for `Type`, the owner rules for `#Type`, and both for a kind that both sides may satisfy; a body that needs different code on each side declares an overload for each |

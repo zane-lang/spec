@@ -164,7 +164,7 @@ two Countdown = Countdown.more(Countdown.more(Countdown.done(Unit())));
 three Countdown = Countdown.more(two);  // legal: `two` is copied, and is still a usable `Countdown` afterwards
 ```
 
-**One surface, one mechanism.** The `Type.member(args)` form — in both its long (`e Expr = Expr.intLit("5")`) and short (`e Expr.intLit("5")`) declaration — is the surface every associated function uses (see [`types.md`](types.md) §3.4): `v Vector2.diagonal(Float(3.0))` reads and declares just like `e Expr.intLit("5")`. A case is an associated function the compiler declares, and a named constructor one the type's package declares, so a named constructor's name differs from every case of its type (§3.3).
+**One surface, one mechanism.** The `Type.member(args)` form — in both its long (`e Expr = Expr.intLit("5")`) and short (`e Expr.intLit("5")`) declaration — is the surface every associated function uses (see [`types.md`](types.md) §3.4): `v Vector2.diagonal(Float(3.0))` reads and declares just like `e Expr.intLit("5")`. A case is an associated function the compiler declares, and a named constructor one a package declares, so a named constructor's name differs from every case of its type (§3.3).
 
 > **Story:** [`stories/adt.md`](../stories/adt.md#naming-a-case-not-calling-a-constructor) — "Naming a case, not calling a constructor".
 > **Story:** [`stories/types.md`](../stories/types.md#a-type-carries-associated-constants-functions-and-aliases) — "A type carries associated constants, functions, and aliases".
@@ -183,7 +183,7 @@ start Countdown();          // start : Countdown, with done live
 one Countdown.once();       // one : Countdown, with more live
 ```
 
-A named variant constructor's name differs from every case of the variant ([`types.md`](types.md) §3.4), so `Countdown.once()` calls the package's constructor and `Countdown.more(n)` the case the compiler declares.
+A named variant constructor's name differs from every case of the variant ([`types.md`](types.md) §3.4), so `Countdown.once()` calls the declared constructor and `Countdown.more(n)` the case the compiler declares.
 
 > **Story:** [`stories/types.md`](../stories/types.md#every-mould-gets-constructors) — "Every mould gets constructors".
 
