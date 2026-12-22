@@ -386,7 +386,7 @@ The root package holds the build's `main` (§6.2), its `export` lines (§8.3), o
 
 ### 6.2 `main` is the entry point
 
-A program starts at `main`, which the root package declares in any of its source files. Every parameter of `main` is a capability parameter ([`effects.md`](effects.md) §6.1), and `main` declares one for each capability the program uses. Any other parameter is a compile-time error. Its return type may be any type, and the value it returns is discarded.
+A program starts at `main`, which the root package declares in any of its source files. Every parameter of `main` is a capability parameter ([`effects.md`](effects.md) §6.1), and each capability the program uses is one that a parameter of `main` resolves to, on its own or through a wrapper. Any other parameter is a compile-time error. Its return type may be any type, and the value it returns is discarded.
 
 The program itself calls `main`, so it is the caller that handles an abort of `main` (§6.3). The one abort type `main` may declare is `@primitives$String`, the message the program reports. Any other abort type on `main` is a compile-time error.
 
