@@ -454,7 +454,7 @@ Every source file of a test package **MUST** begin with the declaration `package
 
 ### 7.2 Each test package is the root of its own test build
 
-A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, which receives the program's capabilities. A test package may carry `export` lines (§8.3); the test build then gives the exports they name C symbols, so the test package's own C code can play a host and call them. The library packages are compiled from the project's `lib/` in every test build, and reach the compiler's capabilities only through an instance the test package passes to them.
+A **test build** compiles one test package with the library packages it reaches and runs the result. The test build passes when the program ends with status `0`, and fails otherwise (§6.3). The test package is its root package (§6.1): it declares `main`, which receives the program's capabilities. A test package may carry `export` lines (§8.3); the test build then gives C symbols to the exported lambdas of the libraries they name and keeps those libraries' C names, so the test package's own C code can play a host and call both. The library packages are compiled from the project's `lib/` in every test build, and reach the compiler's capabilities only through an instance the test package passes to them.
 
 A library package under test is a package of its own, distinct from every release of the same project that the build's dependency graph also reaches. When a dependency of the test package itself depends on the project, the two copies coexist in one program as two versions do ([`dependencies.md`](dependencies.md) §11), and a type of one is not a type of the other.
 
@@ -496,7 +496,9 @@ import synth;
 export bridge[synth$Synth];
 ```
 
-The dynamic library's C symbols are the plugin package's own exported lambdas, the exports of every library its `export` lines name, and the symbols of the C code in the packages it reaches ([`ffi.md`](ffi.md) §2.5). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
+A host finds two kinds of C symbol in the dynamic library, both from the plugin package and the libraries its `export` lines name: the C functions of their exported lambdas, and the functions and variables their C code defines, under their C names (§8.3). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
+
+Code in a dynamic library that uses a C name the library defines reaches the library's own definition, even when the host or another library in the host's process defines that name too.
 
 When a host loads the dynamic library, the toolchain's start-up code creates the instances of the compiler's capability types ([`effects.md`](effects.md) §6.6, §6.7) and calls the start-up functions of foreign capabilities ([`ffi.md`](ffi.md) §5.1), once for each loaded file, so two Zane dynamic libraries in one host have two of each instance and two thread pools. `arguments` gives an empty list, because a host passes no command line.
 
@@ -539,20 +541,36 @@ Each other parameter of an exported lambda has a type that a parameter of a func
 
 A result may also be a value whose lists cross as `zane_span` views; an exported lambda returns one only when its subject is `this T mut`, and the views stay valid until the next call that borrows that subject mutably or takes its owner (§8.5).
 
-Every C name is unique in a dynamic library or test build. Two exports of one name in one build are a compile-time error.
+Every C name is unique in a dynamic library or test build, among the names of the lambdas it exports and the C names it keeps (§8.3). Two definitions of one name are a build error that names the package of each.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-dynamic-library-is-a-package-without-main) — "A dynamic library is a package without `main`".
 
 ### 8.3 `export` lines select a build's exports
 
-An `export` line names a library package whose exported lambdas the build gives C symbols, by its import path (§3.1): `export somelib;`, `export audio.somelib;` for a dependency's shelf, or, for a parameterized library package, an instance of it (§2.6), `export bridge[synth$Synth];`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
+An `export` line names a library package whose exported lambdas the build gives C symbols and whose C code keeps its C names, by its import path (§3.1): `export somelib;`, `export audio.somelib;` for a dependency's shelf, or, for a parameterized library package, an instance of it (§2.6), `export bridge[synth$Synth];`. Its arguments are concrete. Each C name occurs once in a build (§8.2), so a build exports at most one instance of a parameterized library, and a plugin package that names one provides one plugin. Only a plugin package or a test package (§7.2) carries `export` lines.
 
 An exported lambda becomes a C symbol only in two kinds of build:
 
 - a dynamic-library build, when the lambda lies in the plugin package or in a library one of its `export` lines names;
 - a test build, when the lambda lies in the test package or in a library one of the test package's `export` lines names.
 
-In any other build an exported lambda stays an ordinary lambda constant. The `export` lines live in the root package and not in the library, because which exports go into one file is a decision about one build: one library may be exported into a CLAP plugin by one plugin package and into a Python module by another.
+In any other build an exported lambda stays an ordinary lambda constant.
+
+In these two kinds of build, the root package and each library its `export` lines name also keep their **C names**: every function and variable that such a package's C code defines with external linkage is a symbol under its own C name, not one that belongs to the package ([`ffi.md`](ffi.md) §2.5). The rule covers every form the C reaches the build in: sources, an archive, and the objects of a release. A host looks these names up in a dynamic library, and a test package's C code calls them. An archive gives a build the members that the build uses, so a name that only an unused member defines is absent. Every other package's C symbols belong to the package, as in a program.
+
+A library so carries the C entry point its hosts look up. A plugin package that exports the library writes no C of its own for the entry point:
+
+```zane
+package synthplugin;
+
+import synth;
+
+export clap[synth$Synth];   // the dynamic library offers clap's C function `clap_entry`
+```
+
+The `export` lines live in the root package and not in the library, because which exports go into one file is a decision about one build: one library may be exported into a CLAP plugin by one plugin package and into a Python module by another.
+
+> **Story:** [`stories/packages.md`](../stories/packages.md#an-exported-library-keeps-its-c-names) — "An exported library keeps its C names".
 
 ### 8.4 Exports have entry-point rights
 
@@ -616,8 +634,8 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Exit status | `0` when `main` returns and its output was written; `1` when `main` aborts, after an attempt to write its message and a line feed to standard error, whether or not the write succeeds; not `0` when the program stops |
 | Test result | Passed when the program ends with status `0` |
 | Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads; the instances of the compiler's capabilities are created, and its foreign capabilities' start-up functions called, once per loaded file |
-| Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; its capability parameters are left out of the C function; C names unique per build |
-| `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build |
+| Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; its capability parameters are left out of the C function; C names unique per build, among exported lambdas and kept C names |
+| `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build, and its C code keeps its C names, as the root package's does |
 | Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |
 | C-held object | An owner returned to C, settled in a top-level scope of its own; borrowed by `T` or `this T mut`, ended by a `^T` parameter, which never moves it; no `&` between two of them |
 | Stop in a dynamic library | Ends the host's process after writing the library's own output and a message naming the stop, without the host's or other libraries' clean-up |

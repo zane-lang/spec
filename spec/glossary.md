@@ -564,13 +564,13 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.24 plugin package / dynamic library
 
-- **Meaning:** A **plugin package** is a directory of `bin/` that declares no `main` and carries `export` lines or exported lambdas. The toolchain builds it as a **dynamic library** (`.so`, `.dylib`, `.dll`) that another program loads into its own process and calls through the exported lambdas.
+- **Meaning:** A **plugin package** is a directory of `bin/` that declares no `main` and carries `export` lines or exported lambdas. The toolchain builds it as a **dynamic library** (`.so`, `.dylib`, `.dll`) that another program loads into its own process and calls through the exported lambdas and the C names it keeps.
 - **Why this name:** "Plugin" is the common word for code that a program loads to extend itself, whatever the program is: an audio workstation, a Python interpreter, a game engine. "Dynamic library" is the platforms' own name for the file it builds.
 - **Canonical home:** [`packages.md`](packages.md) §8.1
 
 ### 4.25 exported lambda / export line
 
-- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, and it is an entry point, as `main` is. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols.
+- **Meaning:** An **exported lambda** is a package-scope lambda followed by `export "cName"`; in a build that exports it, it becomes a C function of that name, and it is an entry point, as `main` is. An **export line**, `export lib;` or `export lib[Args];`, sits in a plugin or test package and names the library whose exported lambdas this build turns into C symbols and whose C code keeps its C names.
 - **Why this name:** "Export" is the word C toolchains already use for a symbol a dynamic library offers, and it is the mirror of `foreign`, which brings a C symbol in.
 - **Canonical home:** [`packages.md`](packages.md) §8.2, §8.3
 
