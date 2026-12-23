@@ -212,15 +212,15 @@ geometry/
 ```
 
 ```sh
-zane new https://github.com/zane-lang/geometry sketch
+zane new https://github.com/zane-lang/geometry sketch --template viewer
 ```
 
-- A template's name is a package name, and `lib/` or `bin/` of the template holds a package of that name. The new project gives that package a name of its own.
-- A template depends on the project of its repository through a local path (§12.2), `../..`. In the new project, that row and its lock row pin the release that the template came from: the release's tag, the repository's URL, and the tag's commit. No other row of a template has a path `from`.
+- A template's name is a package name, and `lib/` or `bin/` of the template holds a package of that name. The new project gives that package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`.
+- A template depends on the project of its repository through a local path (§12.2), `../..`. In the new project, that row and its lock row pin the release that the template came from: `release` or `source` replaces the path in the `from` column (§12.1), and the rows hold the release's tag, the repository's URL, and the tag's commit. No other `deps` or `test-deps` row of the template's manifest has a path `from`.
 - Every other dependency keeps the template's pins.
 - The new project's `zane-version` has the major of the template's `zane-version`, and is no older (§14).
 
-The packages of a template are no packages of the project whose repository holds it. No build of that project compiles them, no consumer reaches them, and its release archives leave them out (§3.1). The rule that a released project's `deps` rows have no path `from` (§3.2) concerns the manifest at the repository's root, not those of its templates.
+A template's packages do not belong to the project whose repository holds it. No build of that project compiles them, no consumer reaches them, and its release archives leave them out (§3.1). The rule that a released project's `deps` rows have no path `from` (§3.2) concerns the manifest at the repository's root, not those of its templates.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#new-projects-start-from-a-librarys-own-templates) — "New projects start from a library's own templates".
 
