@@ -153,12 +153,13 @@ geometry/
   lib/
   bin/
   test/
+  templates/
   zane.coda
   zane-lock.coda
   zane-artifacts.coda
 ```
 
-A project's library lives in `lib/`, its program packages in `bin/`, and its test packages in `test/` ([`packages.md`](packages.md) §2.1). A release archive holds the objects of the library's packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the project's identity; the artifact download URL is only a location.
+A project's library lives in `lib/`, its program packages in `bin/`, and its test packages in `test/` ([`packages.md`](packages.md) §2.1). The optional `templates/` holds its project templates (§3.3). A release archive holds the objects of the library's packages alone. Prebuilt object files are published outside the Git tree as release archives (§3.1). The source repository URL remains the project's identity; the artifact download URL is only a location.
 
 ### 3.1 Artifact manifest (`zane-artifacts.coda`)
 
@@ -191,6 +192,37 @@ A release **MUST NOT** be published while any `deps` row of the project's manife
 Changing an archive requires publishing a new release with a new committed hash. Replacing an asset at an existing URL with different bytes does not update consumers' pins; verification fails (§5).
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#release-assets-with-committed-hashes) — "Release assets with committed hashes".
+
+### 3.3 Project templates
+
+A **project template** is a project that a repository offers as the start of new projects. It lives in `templates/<name>/` at the repository's root, and has its own packages, `zane.coda`, and `zane-lock.coda`:
+
+```zane
+geometry/
+  lib/
+    math/
+  templates/
+    viewer/
+      bin/
+        viewer/      the package a new project names after itself
+      zane.coda
+      zane-lock.coda
+  zane.coda
+  zane-lock.coda
+```
+
+```sh
+zane new https://github.com/zane-lang/geometry sketch --template viewer
+```
+
+- A template's name is a package name, and `lib/` or `bin/` of the template holds a package of that name. The new project gives that package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`.
+- A template depends on the project of its repository through a local path (§12.2), `../..`. In the new project, that row and its lock row pin the release that the template came from: `release` or `source` replaces the path in the `from` column (§12.1), and the rows hold the release's tag, the repository's URL, and the tag's commit. No other `deps` or `test-deps` row of the template's manifest has a path `from`.
+- Every other dependency keeps the template's pins.
+- The new project's `zane-version` has the major of the template's `zane-version`, and is no older (§14).
+
+A template's packages do not belong to the project whose repository holds it. No build of that project compiles them, no consumer reaches them, and its release archives leave them out (§3.1). The rule that a released project's `deps` rows have no path `from` (§3.2) concerns the manifest at the repository's root, not those of its templates.
+
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#new-projects-start-from-a-librarys-own-templates) — "New projects start from a library's own templates".
 
 ---
 

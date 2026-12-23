@@ -621,3 +621,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** What an import names its package by: a package of the importing project by its name alone, `mesh`, and a dependency's shelf by the dependency's key, `.`, and the shelf's name, `std.core`. The key never appears at a use site.
 - **Why this name:** It locates the package as a file path locates a file, library first; a path locates a package rather than naming it.
 - **Canonical home:** [`packages.md`](packages.md) §3.1
+
+### 4.34 project template
+
+- **Meaning:** A project in a repository's `templates/<name>/`, which a new project starts as a copy of. The copy pins the release of the repository that the template came from.
+- **Why this name:** Tools that create projects call their starting points templates. The word *project* keeps it apart from a templated type (§3.10), which the compiler evaluates.
+- **Canonical home:** [`dependencies.md`](dependencies.md) §3.3
