@@ -208,6 +208,10 @@ A local an argument depends on **MUST** hold a value type or a capability (§2.2
 
 An argument **MUST NOT** depend on the binder of a `match` arm or an abort handler around the marked call. Only the run of that `match` or that handled call fixes the binder's value. A program that needs the value marks a call that holds the whole `match` instead.
 
+An argument **MUST NOT** depend on a local that the program declares outside a block around the marked call and writes inside it, when the verb that receives the block can run it more than once, as `loop` can ([`control-flow.md`](control-flow.md) §3.4). The compiler derives how often a verb can run its block from the verb's body, and assumes that a function value can run a block it receives more than once. The rule holds wherever in the block the write stands, even when every run writes the same value before the call. A local the program declares inside the block is a new local on each run (`control-flow.md` §2.3), so an argument may depend on it. A program that needs a value the block computes across its runs marks a call that holds the whole loop instead.
+
+A local depends on every statement before the call that binds or assigns it, including one whose value a later assignment replaces. A value-type local whose declaration takes its value from a parameter (`late Int = n;`) therefore fails, whatever the program assigns to it afterwards (`late = 3;`).
+
 ```zane
 limit Int(4);
 grid Int = comptime cells(limit);             // limit is computed at compile time with the call
@@ -221,6 +225,15 @@ area Int = match (shape) {
     c circle => 0;
 };
 sized Int = comptime measureShape(shape);     // measureShape holds the whole match
+
+size Int(0);
+loop(3) {
+    size = 5;
+    wide Int = comptime cells(size);          // compile error: the loop writes size
+    side Int(5);
+    tall Int = comptime cells(side);          // side is declared inside the block
+}
+sum Int = comptime sumOfCells(3);             // sumOfCells holds the whole loop
 ```
 
 An abortable marked call carries its `?` or `??` handler on the marked expression, like any abortable call ([`error-handling.md`](error-handling.md) §3.1). The handler is evaluated at compile time with the call, under the same rules, so the whole expression is one constant.
@@ -236,6 +249,8 @@ An abortable marked call carries its `?` or `??` handler on the marked expressio
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-comptime-expression-writes-nothing-its-arguments-included) — "A `comptime` expression writes nothing, its arguments included".
 
 > **Story:** [`stories/effects.md`](../stories/effects.md#a-comptime-calls-locals-hold-value-types-or-capabilities-never-a-binder) — "A `comptime` call's locals hold value types or capabilities, never a binder".
+
+> **Story:** [`stories/effects.md`](../stories/effects.md#a-loop-that-writes-a-local-keeps-it-from-a-comptime-call) — "A loop that writes a local keeps it from a `comptime` call".
 
 ---
 
@@ -441,7 +456,7 @@ Concurrent mutation is not a per-`mut`-call property; it is governed by the spaw
 | Entry point | `main` or an exported lambda; its capability parameters, each a capability type, whose one instance outlives every scope, or a wrapper, a type with exactly one capability constructor, are filled by the program's start-up code, and its body may write what they hold; several may reach the same capability |
 | Derived facts | Capability reads and capability writes come from the body and its callees, or for a foreign verb from its signature and the function values it is passed, and govern only compile-time evaluation, the permitted behaviour of a `comptime` call, and parallelism |
 | Compile-time evaluation | A computation that depends on no parameter and no read of capability-backed state may be evaluated at compile time, which changes none of the program's side effects and nothing it computes |
-| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call |
+| `comptime` call | Evaluated at compile time or the build fails, to completion; may read capability-backed state, through capabilities standing for the build machine's; nothing in the marked expression or what its arguments depend on can write any, judged from the verbs it reaches; writes no subject; its result is a value type; its arguments depend only on constants, other marked calls, computations §5.3 permits, and locals that hold a value type or a capability, never on a binder around the call or on a local the program declares outside a block around the call that can run more than once and writes inside it |
 | Capabilities | The instances of the types of `@capabilities$` and foreign capabilities, which hold no state of the program; one instance per type; reference types, reachable only as objects passed or stored; they enter the program as the capability parameters of its entry points |
 | Compiler's capabilities | `@capabilities$Console`, `@capabilities$Arguments`, `@capabilities$Clock`, `@capabilities$Threads`, and `@capabilities$Filesystem`, each its own resource; code given one reaches none of the others |
 | Program arguments | Read through `@capabilities$Arguments`'s `arguments`; nothing that depends on them is evaluated at compile time under §5.3; inside a `comptime` call they are the build's arguments |
