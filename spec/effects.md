@@ -210,7 +210,7 @@ An argument **MUST NOT** depend on the binder of a `match` arm or an abort handl
 
 An argument **MUST NOT** depend on a local that the program declares outside a block around the marked call and writes inside it, when the verb that receives the block can run it more than once, as `loop` can ([`control-flow.md`](control-flow.md) §3.4). The compiler derives how often a verb can run its block from the verb's body, and assumes that a function value can run a block it receives more than once. The rule holds wherever in the block the write stands, even when every run writes the same value before the call. A local the program declares inside the block is a new local on each run (`control-flow.md` §2.3), so an argument may depend on it. A program that needs a value the block computes across its runs marks a call that holds the whole loop instead.
 
-A local depends on every statement before the call that binds or assigns it, including one whose value a later assignment replaces. A local whose declaration takes its value from a parameter (`late Int = n;`) therefore fails, whatever the program assigns to it afterwards (`late = 3;`).
+A local depends on every statement before the call that binds or assigns it, including one whose value a later assignment replaces. A value-type local whose declaration takes its value from a parameter (`late Int = n;`) therefore fails, whatever the program assigns to it afterwards (`late = 3;`).
 
 ```zane
 limit Int(4);
