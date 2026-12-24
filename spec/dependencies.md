@@ -429,7 +429,7 @@ The toolchain also compiles a `release` dependency from its verified checkout, i
 - the prebuilt objects hold values read from the arguments of the build that made them, inside a `comptime` call ([`effects.md`](effects.md) §5.6);
 - the build makes a dynamic library, since prebuilt objects are laid out for programs.
 
-The toolchain reports the first two cases. The user chooses nothing in any of them, and the `from` column stays `release`. In the first two, the dependency's artifact manifest **MUST** still list the requested target: a target that the release does not support is an error whichever compiler the project pins.
+The toolchain reports the first two cases. The user chooses nothing in any of them, and the `from` column stays `release`. In the first two, the dependency's artifact manifest **MUST** still list the requested target: a target that the release does not list is an error whichever compiler the project pins. Only the second case downloads and verifies the release archive (§5), which shows that the objects hold such values. The other two need no archive, so an unavailable one does not stop the build.
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#where-a-dependencys-code-comes-from) — "Where a dependency's code comes from".
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#prebuilt-objects-link-only-under-the-same-compiler-at-major-0) — "Prebuilt objects link only under the same compiler at major `0`".
