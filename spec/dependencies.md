@@ -28,13 +28,13 @@ Each project records dependencies across two committed files: an intent manifest
 
 ```zane
 zane-version v0.14
-version-pattern v*.+.++
+version-pattern v*.+
 
 deps [
     key      version  from
-    std      v1.4.0   release
-    math     v6.2.9   source
-    geometry v0.3.0   ../geometry
+    std      v1.4     release
+    math     v6.2     source
+    geometry v0.3     ../geometry
 ]
 
 remaps [
@@ -63,7 +63,7 @@ Neither region field has a language-defined maximum. The toolchain checks that i
 
 ```zane
 zane-version v0.14
-version-pattern v*.+.++
+version-pattern v*.+
 fixed-region 1GiB
 spawned-fixed-region 16MiB
 ```
@@ -72,17 +72,17 @@ The optional top-level **`test-deps`** block lists the dependencies whose shelve
 
 ```zane
 zane-version v0.14
-version-pattern v*.+.++
+version-pattern v*.+
 
 deps [
     key  version  from
-    std  v1.4.0   release
+    std  v1.4     release
 ]
 
 test-deps [
     key      version  from
-    mocks    v0.2.0   release
-    zaneTest v1.1.0   release
+    mocks    v0.2     release
+    zaneTest v1.1     release
 ]
 ```
 
@@ -133,7 +133,7 @@ This pair records a project's **direct** dependencies only; it is not a flattene
 If a tag has moved and the user intentionally wants to trust the new commit, the update flow requires an explicit override flag rather than silently refreshing the hash, for example:
 
 ```sh
-zane update math v6.2.9 --accept-tag-move
+zane update math v6.2 --accept-tag-move
 ```
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#url-identity-and-the-two-file-manifest) — "URL identity and the two-file manifest" explains why intent and lock are split, and why drift is contained by a hard sync check rather than by merging the files.
@@ -168,8 +168,8 @@ A project with a library commits `zane-artifacts.coda` at its repository root. I
 ```zane
 artifacts [
     target            url                                                                                      sha256
-    x86_64-linux-gnu  https://github.com/zane-lang/math/releases/download/v1.0.1/math-x86_64-linux-gnu.tar.gz  4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce2
-    aarch64-macos     https://github.com/zane-lang/math/releases/download/v1.0.1/math-aarch64-macos.tar.gz     4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a
+    x86_64-linux-gnu  https://github.com/zane-lang/math/releases/download/v1.1/math-x86_64-linux-gnu.tar.gz  4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce2
+    aarch64-macos     https://github.com/zane-lang/math/releases/download/v1.1/math-aarch64-macos.tar.gz     4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a
 ]
 ```
 
@@ -271,7 +271,7 @@ A project's library packages are compiled with their exported symbols prefixed b
 Conceptually:
 
 ```zane
-!math$vec  →  v1.0.1%3f9a1c02b7e4d6a8%math$vec
+!math$vec  →  v1.1%3f9a1c02b7e4d6a8%math$vec
 ```
 
 The **identity hash** is the first 16 hexadecimal digits, in lowercase, of the SHA-256 digest of the UTF-8 encoding of the project's normalized URL — the host-and-path string that also names its cache directory (§7). It is computed from the URL alone, so it is the same for every version of one project and for the HTTPS and SSH spellings of one repository, and it differs between projects at different URLs. The version tag and the identity hash together make a symbol name unique to one version of one project.
@@ -337,7 +337,7 @@ The path-safety rules above apply to the URL identity and cache components, not 
 A fully expanded cache path for the `math` example therefore looks like:
 
 ```zane
-~/.zane/packages/github.com/zane-lang/math/v1.0.1/
+~/.zane/packages/github.com/zane-lang/math/v1.1/
   src/
   artifacts/x86_64-linux-gnu/
     archive.tar.gz
@@ -438,7 +438,7 @@ The toolchain compiles a dependency from the verified source checkout under `src
 - **The prebuilt objects do not fit the build.** `zane run` and `zane test` compile a `release` dependency from source, and report it, when the compiler has major `0` and the dependency pins a different compiler than the project does (§14), or when the prebuilt objects hold values that a `comptime` call read from the arguments of the build that made them ([`effects.md`](effects.md) §5.6). The dependency's artifact manifest **MUST** still list the requested target.
 
 ```sh
-zane add math https://github.com/zane-lang/math v1.0.1 --from-source
+zane add math https://github.com/zane-lang/math v1.1 --from-source
 ```
 
 Locally compiled objects undergo the same symbol rewriting (§6), but their results are cached separately, with the source commit and compilation toolchain tag and verified commit recorded. An object compiled for the program it links into reads every place that program's spawned calls never write back into ([`concurrency.md`](concurrency.md) §4.4) without a snapshot; it is kept under `build-from-source/<target>.<places>/`, `<places>` naming the hash of the file of those places the compiler writes, and is reused only by a program whose places hash to the same value. An object compiled for any program, as when remapping (§15) moves what it names after it is built, is kept under the `build-from-source/<target>/` directory. A source-build request **MUST NOT** be satisfied by a downloaded prebuilt cache entry.
@@ -524,6 +524,8 @@ Remapping of a library occurs only when the consumer enables it **and** the publ
 
 A `version-pattern` mirrors the shape of the project's version tags, replacing each **numeric** component with a marker:
 
+The conventional tag is `vMAJOR.MINOR`, with the pattern `v*.+`: "same major; prefer the highest minor". It has no patch number, so an author can maintain each major on its own, with every fix a new minor of its major. The language of patterns is not limited to that shape, and the longer patterns below show the rest of it.
+
 - `*` — **fixed boundary.** This component must match exactly for two versions to be interchangeable. It carries no priority and does not participate in selection. (Typically the major component.)
 - `+` / `-` — **directional and priority-bearing.** `+` means the component is upward-substitutable (a higher value is a valid replacement); `-` means downward-substitutable. The marker is repeated to encode priority.
 
@@ -533,7 +535,7 @@ Because components split strictly on `.`, a pre-release identifier joined by ano
 
 **Priority is repetition-based: fewer repeats give higher priority** (as with markdown heading levels, where `#` outranks `##`). `+` outranks `++` outranks `+++`. Priority is always explicit — there is no positional default — so a pattern is fully self-describing in isolation.
 
-Example: `v*.+.++` reads as "same major; among interchangeable versions prefer the highest minor first (`+`, top priority), breaking ties by highest patch (`++`)."
+Example: for a project that also numbers its patches, `v*.+.++` reads as "same major; among interchangeable versions prefer the highest minor first (`+`, top priority), breaking ties by highest patch (`++`)."
 
 #### 15.2.1 Validation rules
 
@@ -562,4 +564,4 @@ Remapping rewrites a caller's symbol references, after the caller is compiled, t
 
 ### 15.6 Mechanism reuses pull-time rewriting
 
-Remapping is a link-time pass layered on the symbol rewriting of §6.1. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the project that depends on it (§2.2) and is fetched. The pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2.9%3f9a1c02b7e4d6a8%math$vec → v6.3.4%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one library shares its identity hash, so the rewrite never moves a reference from one library to another.
+Remapping is a link-time pass layered on the symbol rewriting of §6.1. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the project that depends on it (§2.2) and is fetched. The pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2%3f9a1c02b7e4d6a8%math$vec → v6.3%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one library shares its identity hash, so the rewrite never moves a reference from one library to another.
