@@ -10,7 +10,7 @@ Zane treats a project's full source URL as its identity and pins every dependenc
 
 - **`URL identity`.** The repository URL is canonical; local keys are only conveniences.
 - **`Exact versioning`.** Each dependency records a specific tag and the commit that tag must resolve to.
-- **`Prebuilt distribution`.** Libraries keep source in Git and publish prebuilt object archives as GitHub Release assets. A committed artifact manifest pins their download URLs and SHA-256 hashes.
+- **`Prebuilt distribution`.** Libraries keep source in Git and publish prebuilt object archives as GitHub Release assets. A committed artifact manifest pins their download URLs and SHA-256 hashes. `zane run` normally links the prebuilt objects; `zane build` compiles the program and every dependency from source as one unit.
 - **`Global caching`.** Fetched and versioned artifacts are shared across projects on the machine.
 - **`Imports by key`.** A project reaches each dependency's library under the key its manifest gives it, and an import names a shelf of that library by the key and the shelf's own name.
 
@@ -53,9 +53,9 @@ Each `deps` row records:
 
 - **key**: a camelCase name for the dependency, under [`lexical.md`](lexical.md) §3, that does not begin with `_`; an import names the dependency's library by it (§8), commands name the dependency by it, and it joins the row to `zane-lock.coda`
 - **version**: the exact tag requested by the user
-- **from**: where the dependency's code comes from — `release` for the verified prebuilt archive (§5), `source` for local compilation of the verified checkout (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
+- **from**: where the dependency's code comes from — `release` for the pinned release, whose prebuilt objects `zane run` and `zane test` link when they fit the build (§12), `source` for local compilation of the verified checkout in every build (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
 
-The `from` column takes effect only in the manifest of the project being built. In a transitively fetched manifest it is ignored, and every dependency of that project is fetched as `release`.
+The `from` column takes effect only in the manifest of the project being built. In a transitively fetched manifest it is ignored: `zane run` and `zane test` treat every dependency of that project as `release`, and `zane build` compiles it from source as it does every dependency (§12).
 
 Neither region field has a language-defined maximum. The toolchain checks that its byte count is representable for the target; whether the range can be reserved depends on the system's per-process address-space limits ([`memory.md`](memory.md) §3.7).
 
@@ -124,7 +124,7 @@ This pair records a project's **direct** dependencies only; it is not a flattene
 
 ### 2.3 Files are recorded and updated by commands
 
-`zane add` resolves the requested tag to its current commit hash, writes the key and tag into the `deps` block of `zane.coda`, and writes the key, url, and commit into `zane-lock.coda`. The user does not type the commit hash manually in the normal workflow. `zane add` records `release` in the `from` column unless asked for `source` (§12.1), and writes the row into `test-deps` instead of `deps` when asked with `--test`. A command that records a release (`zane add`, `zane update`, `zane dev off`) records one only when every project the graph links as a release has a `zane-artifacts.coda` in its checkout (§3.1) that it can read, since no build could link a release that publishes no archive; otherwise it writes nothing, and for the project's own dependency it names `source` as the way to depend on it. The presence of `zane-artifacts.coda` shows only that the release declares archives: a manifest that lists none for the host target is recorded with a warning, and a build checks its target's row and archive when it fetches them (§3.1). Asked for `source` for a library the project already depends on, at the same URL, `zane add` sets that dependency's `from` to `source` and keeps its pinned tag. `zane dev key path` sets a dependency's `from` to a local path (§12.2), and `zane dev off key` sets it back to `release`. Remap opt-in is recorded separately in the `remaps` block.
+`zane add` resolves the requested tag to its current commit hash, writes the key and tag into the `deps` block of `zane.coda`, and writes the key, url, and commit into `zane-lock.coda`. The user does not type the commit hash manually in the normal workflow. `zane add` records `release` in the `from` column unless asked for `source` (§12.1), and writes the row into `test-deps` instead of `deps` when asked with `--test`. A command that records a release (`zane add`, `zane update`, `zane dev off`) records one only when every project the graph links as a release has a `zane-artifacts.coda` in its checkout (§3.1) that it can read, since `zane run` and `zane test` have no prebuilt objects to link for a release that publishes no archive; otherwise it writes nothing, and for the project's own dependency it names `source` as the way to depend on it. The presence of `zane-artifacts.coda` shows only that the release declares archives: a manifest that lists none for the host target is recorded with a warning, and a build that links prebuilt objects checks its target's row and archive when it fetches them (§5). Asked for `source` for a library the project already depends on, at the same URL, `zane add` sets that dependency's `from` to `source` and keeps its pinned tag. `zane dev key path` sets a dependency's `from` to a local path (§12.2), and `zane dev off key` sets it back to `release`. Remap opt-in is recorded separately in the `remaps` block.
 
 `zane update key version` replaces the recorded tag in `zane.coda` and the recorded commit in `zane-lock.coda` for that key, keeping the two files in sync. A whole-project update re-resolves each dependency and refreshes both files.
 
@@ -163,19 +163,19 @@ A project's library lives in `lib/`, its program packages in `bin/`, and its tes
 
 ### 3.1 Artifact manifest (`zane-artifacts.coda`)
 
-A project with a library commits `zane-artifacts.coda` at its repository root. Its `artifacts` table describes the prebuilt objects of its library packages, with one row per supported target triple:
+A project with a library commits `zane-artifacts.coda` at its repository root. Its `artifacts` table describes the prebuilt objects of its library packages, with one row per target the release is prebuilt for:
 
 ```zane
 artifacts [
-    target                   url                                                                                                      sha256
-    x86_64-unknown-linux-gnu  https://github.com/zane-lang/math/releases/download/v1.1/math-x86_64-unknown-linux-gnu.tar.gz             4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce2
-    aarch64-apple-darwin      https://github.com/zane-lang/math/releases/download/v1.1/math-aarch64-apple-darwin.tar.gz                 4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a
+    target            url                                                                                    sha256
+    x86_64-linux-gnu  https://github.com/zane-lang/math/releases/download/v1.1/math-x86_64-linux-gnu.tar.gz  4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce2
+    aarch64-macos     https://github.com/zane-lang/math/releases/download/v1.1/math-aarch64-macos.tar.gz     4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a
 ]
 ```
 
 The hashes above illustrate the field format, not actual published archives. Each row records:
 
-- **`target`**: the exact target triple used to select the artifact.
+- **`target`**: the exact target triple used to select the artifact, spelled as `zane build --target` takes it, such as `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-macos`, `aarch64-macos`, or `x86_64-windows-gnu`.
 - **`url`**: an absolute HTTPS download URL chosen by the project's author. GitHub Releases is the initial publishing host. The fetcher accepts an ordinary HTTPS file URL and does not infer a host, asset name, or release from the source repository URL.
 - **`sha256`**: exactly 64 lowercase hexadecimal digits containing the SHA-256 digest of the complete compressed archive bytes.
 
@@ -185,13 +185,22 @@ Each asset is a gzip-compressed tar archive containing a `build/` directory with
 
 ### 3.2 Publishing a release
 
-The author builds the objects for each supported target from the release's source and dependency pins, with the compiler the project's `zane-version` names (§14), packages them, and computes each archive's SHA-256. The author then commits the URLs and hashes in `zane-artifacts.coda`, tags that commit, and uploads the exact archives at the recorded GitHub Release URLs. The release is usable only after its assets are available. Archives contain the objects, not the artifact manifest, so recording their hashes creates no circular hash dependency.
+The author builds the objects for each target from the release's source and dependency pins, with the compiler the project's `zane-version` names (§14), packages them, and computes each archive's SHA-256. Every archive of one release comes from the same source and the same compiler, though each may be built on a different machine. `zane pack` does this for one target:
+
+```sh
+zane pack --target aarch64-macos
+```
+
+It writes the archive and prints its SHA-256, and packs for the host when no target is given. It changes nothing in Git or on the host that serves the archives.
+
+The author then commits the URLs and hashes in `zane-artifacts.coda`, tags that commit, and uploads the exact archives at the recorded GitHub Release URLs. The release is usable only after its assets are available. Archives contain the objects, not the artifact manifest, so recording their hashes creates no circular hash dependency.
 
 A release **MUST NOT** be published while any `deps` row of the project's manifest has a path `from` (§12.2), because no other machine can fetch the code such a row names. A `test-deps` row may keep a path `from`, since no consumer reads it.
 
-Changing an archive requires publishing a new release with a new committed hash. Replacing an asset at an existing URL with different bytes does not update consumers' pins; verification fails (§5).
+Changing an archive, or adding one for another target, requires publishing a new release with a new committed `zane-artifacts.coda`. A release published without archives therefore never gains any; a later release of the project may have them. Replacing an asset at an existing URL with different bytes does not update consumers' pins; verification fails (§5).
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#release-assets-with-committed-hashes) — "Release assets with committed hashes".
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#zane-pack-builds-one-archive-and-leaves-the-release-to-its-author) — "`zane pack` builds one archive and leaves the release to its author".
 
 ### 3.3 Project templates
 
@@ -241,11 +250,11 @@ This detects moved tags and repository tampering. The source checkout **MUST** b
 
 ## 5. Fetching
 
-The toolchain fetches the source with Git and checks out the verified commit (§4). It reads that checkout's `zane-artifacts.coda`, selects the row whose target triple exactly matches the requested target, and downloads the recorded URL over HTTPS. HTTPS redirects are allowed; a redirect to another scheme **MUST** be rejected. Direct URLs require no GitHub release-discovery API.
+The toolchain fetches the source with Git and checks out the verified commit (§4). When the build links the dependency's prebuilt objects (§12), the toolchain reads that checkout's `zane-artifacts.coda`, selects the row whose target triple exactly matches the requested target, and downloads the recorded URL over HTTPS. HTTPS redirects are allowed; a redirect to another scheme **MUST** be rejected. Direct URLs require no GitHub release-discovery API.
 
 Before extraction, symbol rewriting, or linking, the toolchain **MUST** compute SHA-256 over the downloaded archive bytes and compare it to the committed hash. A mismatch aborts with a security error. The toolchain **MUST NOT** accept a replacement hash obtained from the download host or bypass this check through `--accept-tag-move`; that flag accepts a changed source commit through the explicit update flow (§2.3), whose artifact manifest must still be verified normally.
 
-A missing manifest, missing target row, or unavailable asset fails the prebuilt fetch. An invalid archive or one with no usable object files also fails. These failures do not trigger an automatic source build; source compilation requires explicit opt-in (§12.1). Failed or partial downloads **MUST NOT** become ready cache entries.
+A missing manifest, missing target row, or unavailable asset fails the prebuilt fetch. An invalid archive or one with no usable object files also fails. None of these failures makes the toolchain compile the dependency from source instead; §12.1 lists the cases in which it does. Failed or partial downloads **MUST NOT** become ready cache entries.
 
 Hash verification fixes which bytes the author published. It does not prove that those objects were compiled from the declared source; consuming prebuilts still trusts the author's build.
 
@@ -257,7 +266,7 @@ Hash verification fixes which bytes the author published. It does not prove that
 
 ### 6.1 Placeholder-prefix rewriting
 
-A project's library packages are compiled with their exported symbols prefixed by the placeholder marker `!`. During `zane add`, the toolchain rewrites those symbols — replacing the `!` prefix with the resolved version tag, a `%` separator, the project's identity hash, and a second `%` — and places the rewritten binaries into `build/`.
+A project's library packages are compiled with their exported symbols prefixed by the placeholder marker `!`. When it fetches prebuilt objects, as `zane add` does, the toolchain rewrites those symbols — replacing the `!` prefix with the resolved version tag, a `%` separator, the project's identity hash, and a second `%` — and places the rewritten binaries into `build/`.
 
 Conceptually:
 
@@ -275,7 +284,7 @@ Distinct projects in one resolved dependency graph **MUST** have distinct identi
 
 An instance of a parameterized package ([`packages.md`](packages.md) §2.6) has no objects in a release archive, because its arguments are known only to the build that names it. The build compiles it from the package's source, and its symbols take the parameterized package's rewritten prefix and path, followed by the instance's argument list. The list spells each type argument by its full symbol prefix and path, version tag and identity hash included, followed by its name and, for an applied type such as `List[Int]`, its own arguments spelled the same way, and each number argument by its decimal value, so two argument types of one name from different packages never collide, and every build that names one instance names the same symbols. Each object file that needs an instance carries its code as a mergeable copy, and the linker keeps one.
 
-The `!` prefix is reserved for this toolchain placeholder role and is not a valid user-defined identifier prefix. The original `!`-prefixed object files come from the verified release archive and are retained under the cache's `artifacts/<target>/build/` directory; rewritten, version-stamped objects are written under `build/<target>/` (§7). Only the fetched library's own placeholder-prefixed exports are rewritten; already-versioned transitive references remain unchanged.
+The `!` prefix is reserved for this toolchain placeholder role and is not a valid user-defined identifier prefix. The original `!`-prefixed object files come from the verified release archive and are retained under the cache's `artifacts/<target>/build/` directory; rewritten, version-stamped objects are written under `build/<target>/` (§7). Only the fetched library's own placeholder-prefixed exports are rewritten; already-versioned transitive references remain unchanged. A library compiled from source gets the same version tag and identity hash in its symbols (§12.1).
 
 ### 6.2 Why rewrite symbols
 
@@ -330,10 +339,10 @@ A fully expanded cache path for the `math` example therefore looks like:
 ```zane
 ~/.zane/packages/github.com/zane-lang/math/v1.1/
   src/
-  artifacts/x86_64-unknown-linux-gnu/
+  artifacts/x86_64-linux-gnu/
     archive.tar.gz
     build/
-  build/x86_64-unknown-linux-gnu/
+  build/x86_64-linux-gnu/
 ```
 
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#release-assets-with-committed-hashes) — "Release assets with committed hashes" records how downloaded originals and rewritten objects are kept apart.
@@ -411,18 +420,33 @@ This side-by-side coexistence is the default. A consumer may opt into collapsing
 
 ## 12. Platform Artifacts
 
-Libraries publish a release archive for each supported target triple and record it in `zane-artifacts.coda` (§3.1). A dependency is usable through the normal prebuilt path only if the verified manifest lists the requested target and its archive is available and passes verification (§5).
+A library publishes a release archive for each target it is prebuilt for and records it in `zane-artifacts.coda` (§3.1). The command that builds a program decides whether the build uses the archives:
 
-### 12.1 Source compilation is explicit opt-in
+- **`zane run` and `zane test` normally link prebuilt objects.** They start a program as soon as they can, and a release's objects arrive already compiled and optimized. §12.1 lists the cases in which they compile a dependency from source instead. Prebuilt objects are usable only if its verified manifest lists the requested target and its archive is available and passes verification (§5).
+- **`zane build` compiles everything from source, as one unit.** It makes an optimized build, in which the compiler sees the whole program and adapts each dependency's code to it (§12.1).
 
-The normal workflow consumes the verified release artifact from the `artifacts/<target>/build/` directory. A user who does not trust the shipped object file may opt into local compilation from the verified source checkout under `src/lib/` instead, by recording `source` in the dependency's `from` column (§2.1):
+Both kinds of build read the same pinned source, so the choice affects how fast a program builds and runs, not the code from which the toolchain builds it.
+
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#zane-run-links-prebuilt-objects-and-zane-build-compiles-from-source) — "`zane run` links prebuilt objects and `zane build` compiles from source".
+
+### 12.1 Compiling a dependency from source
+
+The toolchain compiles a dependency from the verified source checkout under `src/lib/`, instead of linking its prebuilt objects, in three cases:
+
+- **`zane build` makes an optimized build.** It compiles the program, the project's library packages and every dependency, transitive ones included, together from source as one unit. The compiler may therefore inline, evaluate, specialize and remove code across packages, whatever package declares it. `release` and `source` make no difference there, and the code of a path dependency (§12.2) joins the unit too. `zane build` reads no `zane-artifacts.coda` and downloads no release archive, so it can build for a target that a release does not list.
+- **The manifest holds `source`.** A user who does not trust the shipped objects records `source` in the dependency's `from` column (§2.1). Every build of the project then compiles that dependency from source, `zane run` and `zane test` included, because the choice is part of the committed manifest. In `zane run` and `zane test`, its own dependencies still count as `release`.
+- **The prebuilt objects do not fit the build.** `zane run` and `zane test` compile a `release` dependency from source, and report it, when the compiler has major `0` and the dependency pins a different compiler than the project does (§14), or when the prebuilt objects hold values that a `comptime` call read from the arguments of the build that made them ([`effects.md`](effects.md) §5.6). The dependency's artifact manifest **MUST** still list the requested target. Under a different compiler the toolchain downloads no archive, so an unavailable one does not stop the build. Build arguments show only in the verified archive, so in that case an unavailable or invalid archive is still an error (§5).
 
 ```sh
 zane add math https://github.com/zane-lang/math v1.1 --from-source
 ```
 
-The choice is part of the committed manifest, so every build of the project compiles that dependency from source. A `source` dependency skips artifact-manifest lookup and release downloads for that dependency. It can therefore build a target with no published artifact. Its transitive dependencies still follow their normal pinned fetch rules. Locally compiled objects undergo the same symbol rewriting (§6), but their results are cached separately, with the source commit and compilation toolchain tag and verified commit recorded. An object compiled for the program it links into reads every place that program's spawned calls never write back into ([`concurrency.md`](concurrency.md) §4.4) without a snapshot; it is kept under `build-from-source/<target>.<places>/`, `<places>` naming the hash of the file of those places the compiler writes, and is reused only by a program whose places hash to the same value. An object compiled for any program, as when remapping (§15) moves what it names after it is built, is kept under the `build-from-source/<target>/` directory. A source-build request **MUST NOT** be satisfied by a downloaded prebuilt cache entry. This is an explicit trust/debugging escape hatch, not the default distribution model.
+Different versions stay apart in one unit as they do in separate objects (§11): the version tag and identity hash of §6.1 belong to each symbol. `zane build` neither reads nor writes compiled objects in the global cache.
 
+`zane run` and `zane test` compile each dependency that they build from source into objects of its own. Those objects get the symbols that rewriting would give them (§6.1), and the toolchain caches them separately from prebuilt ones, with the source commit and compilation toolchain tag and verified commit recorded. An object compiled for the program it links into reads every place that program's spawned calls never write back into ([`concurrency.md`](concurrency.md) §4.4) without a snapshot; it is kept under `build-from-source/<target>.<places>/`, `<places>` naming the hash of the file of those places the compiler writes, and is reused only by a program whose places hash to the same value. An object compiled for any program, as when remapping (§15) moves what it names after it is built, is kept under the `build-from-source/<target>/` directory. A source-build request **MUST NOT** be satisfied by a downloaded prebuilt cache entry.
+
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#zane-run-links-prebuilt-objects-and-zane-build-compiles-from-source) — "`zane run` links prebuilt objects and `zane build` compiles from source".
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#prebuilt-objects-link-only-under-the-same-compiler-at-major-0) — "Prebuilt objects link only under the same compiler at major `0`".
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#where-a-dependencys-code-comes-from) — "Where a dependency's code comes from".
 
 ### 12.2 Local path dependencies
@@ -433,7 +457,7 @@ A `from` value that is a path names a local project directory. A path that begin
 zane dev geometry ../geometry
 ```
 
-- The compiled objects undergo the symbol rewriting of §6.1 with the dependency's pinned version tag and the identity hash of its locked URL, so they link exactly where the pinned release would.
+- In `zane run` and `zane test`, the compiled objects undergo the symbol rewriting of §6.1 with the dependency's pinned version tag and the identity hash of its locked URL, so they link exactly where the pinned release would. In `zane build`, the code is compiled with the rest of the program (§12.1) under the same tag and hash.
 - The objects of a path build never enter the global dependency cache (§7). A prebuilt C archive that the path project's library packages name by URL does, since its hash alone names its entry ([`ffi.md`](ffi.md) §2.4).
 - A path that does not exist, or holds no `zane.coda`, fails the build with an error naming the key and the path.
 - A project whose manifest has a path `from` in a `deps` row cannot be released (§3.2).
@@ -451,11 +475,11 @@ At a high level, dependency resolution proceeds in this order:
 3. resolve each recorded tag and verify its commit against the corresponding lock file (§4), for every dependency whose `from` is not a path
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
 5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
-6. for each dependency, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, use §12.1 instead, and for a path dependency, use §12.2 instead
-7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); download each C archive that a package the build reaches names by URL for the target to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
-8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; explicit source compilation follows §12.1 instead
+6. for each dependency whose prebuilt objects the build links (§12), read its committed artifact manifest and select the requested target (§3.1); compile every other dependency as §12.1 and §12.2 describe
+7. for each dependency whose prebuilt objects the build links, reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); for every build, download each C archive that a package the build reaches names by URL for the target to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
+8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite
 9. for any dependency listed in the top-level `remaps` block, group the required versions by declared `version-pattern`, collapse interchangeable versions onto the chosen version, and remap displaced references; keep non-interchangeable versions side by side, warning on divergent patterns (see [§15](#15-compatibility-patterns-and-remapping))
-10. link the program package being built, with the project's library packages it reaches compiled locally, against the selected target's cached objects, using the separate source-built entry for a `source` dependency and the path build for a path dependency
+10. in `zane build`, compile the program package and every package it reaches from source as one unit (§12.1), and link it with their C archives; in `zane run` and `zane test`, link the program package being built, with the project's library packages it reaches compiled locally, against the selected target's cached objects, using the separate source-built entry for a dependency compiled from source (§12.1) and the path build for a path dependency
 
 A test build ([`packages.md`](packages.md) §7.2) runs the same steps with the `test-deps` rows counted among the project's direct dependencies, and links the test package as the program.
 
@@ -465,8 +489,9 @@ A test build ([`packages.md`](packages.md) §7.2) runs the same steps with the `
 
 The `zane-version` field in `zane.coda` names a compiler release by its tag, `vMAJOR.MINOR`. It records the oldest compiler that builds the project's code. The `zane-commit` field of `zane-lock.coda` records the commit that tag must resolve to (§2.2).
 
-- **One compiler builds the whole graph.** The compiler the project's own `zane-version` names compiles the project, and every `source` and path dependency (§12), and it rewrites, remaps, and links every object of the build. A consumer is compiled against its dependencies' source and emits the generic instances it needs from their bodies, so that compiler also reads the source of every library in the graph. A `release` dependency's objects are the exception: they were compiled by that dependency's own `zane-version` (§3.2).
+- **One compiler builds the whole graph.** The compiler the project's own `zane-version` names compiles the project and every dependency built from source or from a path (§12), and it rewrites, remaps, and links every object of the build. A consumer is compiled against its dependencies' source and emits the generic instances it needs from their bodies, so that compiler also reads the source of every library in the graph. Prebuilt objects are the exception: the compiler that the dependency's own `zane-version` names compiled them (§3.2). `zane build` links none, so one compiler makes all of a program's Zane code.
 - **A major keeps compatibility.** A compiler builds any code that an earlier compiler of the same major builds, with the same meaning, and links the objects such a compiler wrote. Compilers of different majors make no promise about each other. Major `0` is exempt: a release of major `0` carries no compatibility guarantee toward the releases before it.
+- **At major `0`, prebuilt objects need the same compiler.** Two compilers of major `0` may lay out one value differently, and a linker does not detect the mismatch. The toolchain therefore **MUST NOT** link a dependency's prebuilt objects unless the dependency and the project pin the same compiler, by both `zane-version` and `zane-commit`. Otherwise it compiles the dependency from source (§12.1). `zane build` links no prebuilt objects, so the rule never affects it.
 - **A dependency's `zane-version` is a floor.** In the manifest of the project being built, `zane-version` names the compiler, for its programs, its library packages, and its tests alike. In a fetched manifest, it names the oldest compiler that builds that project. Dependency resolution **MUST** reject a graph that holds a dependency whose `zane-version` is of a major other than the project's, or newer than the project's, and the error names each such dependency and the compiler it needs.
 - The tag covers the compiler alone. The compiler supplies the grammar and the intrinsics — none of which name a declaration in any package ([`syntax.md`](syntax.md) §2.7, [`control-flow.md`](control-flow.md) §4.1) — so pinning it fixes the language without fixing any library.
 - **No library is coupled to the toolchain tag, `core`'s included.** Every library, the library that holds `core` among them, is an ordinary dependency, fetched, versioned, pinned, and remapped like any other, with its own `deps` row in `zane.coda` and entry in `zane-lock.coda`.
@@ -480,6 +505,7 @@ The `zane-version` field in `zane.coda` names a compiler release by its tag, `vM
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#zane-version-becomes-the-oldest-compiler-a-package-builds-with) — "`zane-version` becomes the oldest compiler a package builds with".
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#the-zane-command-drives-only-current-compilers-while-zane-is-at-major-0) — "The `zane` command drives only current compilers while Zane is at major `0`".
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#the-compiler-pin-moves-out-of-resolutions) — "The compiler pin moves out of `resolutions`".
+> **Story:** [`stories/dependencies.md`](../stories/dependencies.md#prebuilt-objects-link-only-under-the-same-compiler-at-major-0) — "Prebuilt objects link only under the same compiler at major `0`".
 
 ---
 
@@ -534,10 +560,10 @@ With remapping enabled for a library, the toolchain considers the set of version
 - **Different patterns**: versions of the same library that declare *different* `version-pattern` strings are never remapped onto each other. They are kept side by side and the toolchain emits a **one-time informational warning during dependency resolution** (not on every build, and not a security error) noting that divergent patterns prevented full deduplication. Other versions that do share a pattern still collapse normally.
 - **Tag shape mismatch**: a version tag whose structure does not match the project's `version-pattern` — a different number of numeric components, or extra parts such as pre-release identifiers that the pattern's literals do not match — is treated as non-interchangeable. It is never remapped and is kept side by side. This is an expected consequence of heterogeneous tags and produces **no warning**.
 
-### 15.5 Safety: this is an ABI assertion on prebuilt objects
+### 15.5 Safety: this is an ABI assertion on compiled objects
 
-Because libraries ship prebuilt object files (§3, §6), remapping rewrites a caller's symbol references to point at a different version's compiled objects. The author's `version-pattern` therefore asserts **ABI** compatibility across the window — identical signatures, type layouts, and calling conventions — which is a stronger promise than source/API compatibility. A wrong assertion produces silent undefined behavior at link time, with no recompilation to catch it. For this reason remapping is opt-in per consumer — a library is remapped only when listed in `remaps`, and the default is safe coexistence — and it always degrades to safe coexistence when a single common version cannot be shown interchangeable.
+In `zane run` and `zane test`, remapping rewrites a caller's symbol references to point at a different version's compiled objects, after the toolchain compiled the caller against the versions its own lock file pins. This holds for prebuilt objects and for objects compiled from source (§12.1). The author's `version-pattern` therefore asserts **ABI** compatibility across the window — identical signatures, type layouts, and calling conventions — which is a stronger promise than source/API compatibility. A wrong assertion produces silent undefined behavior at link time, with no compile-time check to catch it. `zane build` compiles the caller against the chosen version instead, so a signature that no longer fits is a compile-time error there; a program that builds with `zane build` can therefore still rest on a wrong assertion in `zane run`. For this reason remapping is opt-in per consumer — a library is remapped only when listed in `remaps`, and the default is safe coexistence — and it always degrades to safe coexistence when a single common version cannot be shown interchangeable.
 
 ### 15.6 Mechanism reuses pull-time rewriting
 
-Remapping is a link-time pass layered on the symbol rewriting of §6.1. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the project that depends on it (§2.2) and is fetched. The pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2%3f9a1c02b7e4d6a8%math$vec → v6.3%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one library shares its identity hash, so the rewrite never moves a reference from one library to another.
+In `zane run` and `zane test`, remapping is a link-time pass layered on the symbol rewriting of §6.1. In `zane build`, references to a displaced version resolve to the chosen version as the unit is compiled. Exact pins are untouched: every required version — direct or transitive — remains recorded in the `zane.coda` / `zane-lock.coda` of the project that depends on it (§2.2) and is fetched. The link-time pass only chooses which cached objects to link and rewrites the displaced references — conceptually `v6.2%3f9a1c02b7e4d6a8%math$vec → v6.3%3f9a1c02b7e4d6a8%math$vec` — onto the chosen version. Only the version tag changes: every version of one library shares its identity hash, so the rewrite never moves a reference from one library to another.
