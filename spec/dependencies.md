@@ -53,7 +53,7 @@ Each `deps` row records:
 
 - **key**: a camelCase name for the dependency, under [`lexical.md`](lexical.md) §3, that does not begin with `_`; an import names the dependency's library by it (§8), commands name the dependency by it, and it joins the row to `zane-lock.coda`
 - **version**: the exact tag requested by the user
-- **from**: where the dependency's code comes from — `release` for the verified prebuilt archive (§5), or the verified checkout where its objects cannot be linked (§12.1), `source` for local compilation of the verified checkout (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
+- **from**: where the dependency's code comes from — `release` for the verified prebuilt archive (§5), or the verified checkout when its prebuilt objects cannot be linked (§12.1), `source` for local compilation of the verified checkout (§12.1), or a local project path beginning with `./`, `../`, or `/` (§12.2)
 
 The `from` column takes effect only in the manifest of the project being built. In a transitively fetched manifest it is ignored, and every dependency of that project is fetched as `release`.
 
@@ -425,8 +425,8 @@ The choice is part of the committed manifest, so every build of the project comp
 
 The toolchain also compiles a `release` dependency from its verified checkout, in the same way and into the same cache entries, when its prebuilt objects do not fit the build:
 
-- the compiler has major `0`, and the dependency pins another compiler than the project does (§14);
-- the objects hold values read from the arguments of the build that made them, inside a `comptime` call ([`effects.md`](effects.md) §5.6);
+- the compiler has major `0`, and the dependency pins a different compiler than the project does (§14);
+- the prebuilt objects hold values read from the arguments of the build that made them, inside a `comptime` call ([`effects.md`](effects.md) §5.6);
 - the build makes a dynamic library, since prebuilt objects are laid out for programs.
 
 The toolchain reports the first two cases. The user chooses nothing in any of them, and the `from` column stays `release`. In the first two, the dependency's artifact manifest **MUST** still list the requested target: a target that the release does not support is an error whichever compiler the project pins.
@@ -460,7 +460,7 @@ At a high level, dependency resolution proceeds in this order:
 3. resolve each recorded tag and verify its commit against the corresponding lock file (§4), for every dependency whose `from` is not a path
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
 5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
-6. for each dependency, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, or a `release` dependency whose objects do not fit the build, use §12.1 instead, and for a path dependency, use §12.2 instead
+6. for each dependency, read its committed artifact manifest and select the requested target (§3.1, §12); for a `source` dependency, or a `release` dependency whose prebuilt objects do not fit the build, use §12.1 instead, and for a path dependency, use §12.2 instead
 7. reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); download each C archive that a package the build reaches names by URL for the target to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
 8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite; compilation from source follows §12.1 instead
 9. for any dependency listed in the top-level `remaps` block, group the required versions by declared `version-pattern`, collapse interchangeable versions onto the chosen version, and remap displaced references; keep non-interchangeable versions side by side, warning on divergent patterns (see [§15](#15-compatibility-patterns-and-remapping))
@@ -476,7 +476,7 @@ The `zane-version` field in `zane.coda` names a compiler release by its tag, `vM
 
 - **One compiler builds the whole graph.** The compiler the project's own `zane-version` names compiles the project and every dependency built from source or from a path (§12), and it rewrites, remaps, and links every object of the build. A consumer is compiled against its dependencies' source and emits the generic instances it needs from their bodies, so that compiler also reads the source of every library in the graph. Prebuilt objects are the exception: the compiler that the dependency's own `zane-version` names compiled them (§3.2).
 - **A major keeps compatibility.** A compiler builds any code that an earlier compiler of the same major builds, with the same meaning, and links the objects such a compiler wrote. Compilers of different majors make no promise about each other. Major `0` is exempt: a release of major `0` carries no compatibility guarantee toward the releases before it.
-- **At major `0`, prebuilt objects need the same compiler.** Two major-`0` compilers may lay out one value differently, and a linker does not detect the mismatch. The toolchain therefore **MUST NOT** link a `release` dependency's prebuilt objects unless the dependency and the project pin one compiler, by both `zane-version` and `zane-commit`. It compiles the dependency from source otherwise (§12.1).
+- **At major `0`, prebuilt objects need the same compiler.** Two major-`0` compilers may lay out one value differently, and a linker does not detect the mismatch. The toolchain therefore **MUST NOT** link a `release` dependency's prebuilt objects unless the dependency and the project pin the same compiler, by both `zane-version` and `zane-commit`. It compiles the dependency from source otherwise (§12.1).
 - **A dependency's `zane-version` is a floor.** In the manifest of the project being built, `zane-version` names the compiler, for its programs, its library packages, and its tests alike. In a fetched manifest, it names the oldest compiler that builds that project. Dependency resolution **MUST** reject a graph that holds a dependency whose `zane-version` is of a major other than the project's, or newer than the project's, and the error names each such dependency and the compiler it needs.
 - The tag covers the compiler alone. The compiler supplies the grammar and the intrinsics — none of which name a declaration in any package ([`syntax.md`](syntax.md) §2.7, [`control-flow.md`](control-flow.md) §4.1) — so pinning it fixes the language without fixing any library.
 - **No library is coupled to the toolchain tag, `core`'s included.** Every library, the library that holds `core` among them, is an ordinary dependency, fetched, versioned, pinned, and remapped like any other, with its own `deps` row in `zane.coda` and entry in `zane-lock.coda`.
