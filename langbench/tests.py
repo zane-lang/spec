@@ -122,14 +122,16 @@ TESTS = [
                    "Nothing it computes depends on input, so it measures how "
                    "much of a program each compiler finishes on its own. The "
                    "comptime rows ask the compiler to run the sieve while it "
-                   "compiles: constexpr and consteval in C++, a const fn in "
-                   "Rust, an enum initializer in D and comptime in Zig. C, "
+                   "compiles: a comptime call in Zane, constexpr and consteval "
+                   "in C++, a const fn in Rust, an enum initializer in D and "
+                   "comptime in Zig. C, "
                    "Go and OCaml have no way to ask.",
         "args": [],
         "expected": "2262 21171191\n",
         "check_args": [],
         "check_expected": "2262 21171191\n",
         "variants": {
+            "zane": [("comptime", "primesComptime")],
             "cpp": [("comptime", "primes_comptime")],
             "rust": [("comptime", "primes_comptime")],
             "d": [("comptime", "primes_comptime")],

@@ -4,22 +4,22 @@
 /// argument.
 package spectralnorm;
 
-import core$;
-import math$;
+import std.core$;
+import std.math$;
 import bench$;
 
 /// The matrix's entry at row `i` and column `j`, both from 0.
-Float entry(i Int, j Int) => Float(1.0) / Float((i + j) * (i + j + Int(1)) / 2 + i + Int(1))
+Float entry(i Int, j Int) => Float(1.0) / Float((i + j) * (i + j + Int(1)) / 2 + i + Int(1));
 
 /// The matrix times `v`.
-^List<Float> times(v List<Float>) {
+List[Float] times(v List[Float]) {
 	n Int = v:size();
-	out ^List<Float> = List(Float);
-	i Int = Int(1);
-	i!to(n) {
+	out List[Float] = List(Float);
+	loop(n) {
+		(i);
 		sum Float = Float(0.0);
-		j Int = Int(1);
-		j!to(n) {
+		loop(n) {
+			(j);
 			sum = sum + entry(i - Int(1), j - Int(1)) * v[j];
 		}
 		out!push(sum);
@@ -28,14 +28,14 @@ Float entry(i Int, j Int) => Float(1.0) / Float((i + j) * (i + j + Int(1)) / 2 +
 }
 
 /// The matrix's transpose times `v`.
-^List<Float> timesTransposed(v List<Float>) {
+List[Float] timesTransposed(v List[Float]) {
 	n Int = v:size();
-	out ^List<Float> = List(Float);
-	i Int = Int(1);
-	i!to(n) {
+	out List[Float] = List(Float);
+	loop(n) {
+		(i);
 		sum Float = Float(0.0);
-		j Int = Int(1);
-		j!to(n) {
+		loop(n) {
+			(j);
 			sum = sum + entry(j - Int(1), i - Int(1)) * v[j];
 		}
 		out!push(sum);
@@ -44,28 +44,24 @@ Float entry(i Int, j Int) => Float(1.0) / Float((i + j) * (i + j + Int(1)) / 2 +
 }
 
 /// The transpose times the matrix times `v`.
-^List<Float> timesBoth(v List<Float>) => timesTransposed(times(v))
+List[Float] timesBoth(v List[Float]) => timesTransposed(times(v));
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	n Int = size(runtime, Int(100));
-	u List<Float> = List(Float);
-	i Int = Int(1);
-	i!to(n) {
+Unit main(console Console, arguments Arguments) {
+	n Int = size(arguments, Int(100));
+	u List[Float] = List(Float);
+	loop(n) {
 		u!push(Float(1.0));
 	}
-	v List<Float> = timesBoth(u);
-	round Int = Int(1);
-	round!to(Int(9)) {
+	v List[Float] = timesBoth(u);
+	loop(9) {
 		u = timesBoth(v);
 		v = timesBoth(u);
 	}
 	u = timesBoth(v);
 	vBv Float = Float(0.0);
 	vv Float = Float(0.0);
-	k Int = Int(1);
-	k!to(n) {
+	loop(n) {
+		(k);
 		vBv = vBv + u[k] * v[k];
 		vv = vv + v[k] * v[k];
 	}

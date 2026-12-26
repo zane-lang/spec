@@ -9,9 +9,9 @@ measures what a released Zane compiler actually produces.
 
 | path | contents |
 | --- | --- |
-| `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `core` |
+| `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `std`, the library that holds `core` and `math` |
 | `devbox.json`, `devbox.lock` | the other languages' compilers, pinned |
-| `bin/<test>/main.zn` | each test's Zane program |
+| `bin/<test>/main.zn` | each test's Zane program, and `primesComptime`, the comptime variant of `primes` |
 | `lib/bench/` | code the Zane programs share: reading the size from the arguments, and the random numbers |
 | `c/`, `cpp/`, `rust/`, `go/`, `d/`, `zig/`, `ocaml/` | the other languages, one file per program |
 | `tests.py` | each test's size, reference output and fold profile, and each language's build command |
@@ -24,11 +24,13 @@ measures what a released Zane compiler actually produces.
 ## Running it
 
 [Devbox](https://www.jetify.com/devbox) supplies the other languages'
-compilers at the versions `devbox.json` pins: clang 19, the LLVM release the
+compilers at the versions `devbox.json` pins: clang 21, the LLVM release the
 Zane compiler is built against, for C and C++, then Rust, Go, LDC for D,
-Zig 0.16 and OCaml 5.5. Python 3 and the zane CLI come from the machine. The CLI must
-be v0.4 or later, the first release with `zane inspect`, and the compiler
-release `zane.coda` names must be installed (`zane toolchain install`). Run from `langbench/`:
+Zig 0.16 and OCaml 5.5.
+Python 3 and the zane CLI come from the machine. The CLI must be v0.29 or
+later, the first release whose `zane build` compiles a program and its
+dependencies as one unit. The compiler release `zane.coda` names must be
+installed (`zane toolchain install`). Run from `langbench/`:
 
 ```sh
 devbox run -- python3 langbench.py --quick        # small sizes, one run: check everything builds and agrees
@@ -57,10 +59,13 @@ in `explanations.txt` can describe, and update those notes in the same change.
   test without a `startup` row for each of its rows: `startup` itself, or a
   run pinned without it.
 - **Build time.** Each program built once, with its language's standard
-  library and its dependencies already built: `core` for Zane, and for Go and
-  Zig a small program built first into a fresh cache. Zig compiles the parts
-  of its standard library a program uses as part of that program, so its
-  build time includes them.
+  library already built where the compiler can reuse one: for Go and Zig, the
+  harness first builds a small program into a fresh cache. Zig compiles the
+  parts of its standard library a program uses as part of that program, and
+  `zane build` compiles a program and the `std` packages it imports from
+  source as one unit, so the build times of both include library code. One
+  untimed `zane build` runs first; it fetches `std` and fills the compiler's
+  cache of parsed files.
 - **Folding.** Each test declares a fold profile: `static` reads no input,
   `setup` has a fixed part that needs none, and `input` reads its size first.
   `zane inspect cgt` supplies raw loop counts for the plain and optimized
@@ -95,8 +100,11 @@ parent transfers both children into it, matching the owning pointers in C++
 and Rust; checking a tree borrows it. `treecopy` intentionally uses value
 types, because copying the complete tree is the work that test measures.
 
-The project builds with compiler v0.20
-([`4c93b70`](https://github.com/zane-lang/compiler/commit/4c93b70555d4bc08587c6d21d0868c60388f8a3a))
-and `core` v0.5. The pinned 2026-10-24 run used both, with every language and
-test above, and was measured on an Intel Core Ultra 9 285K machine under WSL2
-with zane CLI v0.11; `explanations.txt` describes that run.
+The project builds with compiler v0.73
+([`c1b5c75`](https://github.com/zane-lang/compiler/commit/c1b5c753573187212b2ab11af51b83d99443c615))
+and `std` v0.28. The pinned run is older than both: it was measured on
+2026-10-24 with compiler v0.20, `core` v0.5, zane CLI v0.11 and clang 19.1.7,
+on an Intel Core Ultra 9 285K machine under WSL2. It covers every language and
+test above except the comptime variant of `primes` in Zane, and its Zane build
+times leave out `core`, which that CLI built beforehand. `explanations.txt`
+describes that run.

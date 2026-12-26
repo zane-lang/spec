@@ -248,7 +248,7 @@ const DATA = {
   {
    "id": "primes",
    "title": "Sieve of Eratosthenes, fixed bound",
-   "summary": "Counts and sums the primes below 20,000 with a sieve. Nothing it computes depends on input, so it measures how much of a program each compiler finishes on its own. The comptime rows ask the compiler to run the sieve while it compiles: constexpr and consteval in C++, a const fn in Rust, an enum initializer in D and comptime in Zig. C, Go and OCaml have no way to ask.",
+   "summary": "Counts and sums the primes below 20,000 with a sieve. Nothing it computes depends on input, so it measures how much of a program each compiler finishes on its own. The comptime rows ask the compiler to run the sieve while it compiles: a comptime call in Zane, constexpr and consteval in C++, a const fn in Rust, an enum initializer in D and comptime in Zig. C, Go and OCaml have no way to ask.",
    "args": [],
    "profile": "static",
    "profileText": "Reads no input: an optimized build may compute the whole program while it compiles.",
@@ -2077,7 +2077,7 @@ function renderAbout() {
     add("date", run.date);
     add("machine", run.machine.cpu + " · " + run.machine.os);
     add("Zane release", run.zane.version + " · compiler " + (run.zane.compiler_commit || "?").slice(0, 10) +
-        " · core " + (run.zane.core_commit || "?").slice(0, 10));
+        " · std " + (run.zane.std_commit || run.zane.core_commit || "?").slice(0, 10));
     add("runs", run.config.warmup + " untimed, then " + run.config.runs + " timed" + (run.config.quick ? " · quick sizes" : ""));
   }
   Object.entries(DATA.languages).forEach(([lang, l]) => {

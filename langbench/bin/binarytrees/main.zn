@@ -4,7 +4,7 @@
 /// completed subtrees when a parent is built.
 package binarytrees;
 
-import core$;
+import std.core$;
 import bench$;
 
 type Tree = #variant {
@@ -33,10 +33,8 @@ Int check(tree Tree) => match (tree) {
 	p node => Int(1) + check(p.left) + check(p.right);
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	n Int = size(runtime, Int(10));
+Unit main(console Console, arguments Arguments) {
+	n Int = size(arguments, Int(10));
 	maxDepth Int = n;
 	if(maxDepth < 6) {
 		maxDepth = Int(6);
@@ -46,12 +44,10 @@ Unit main() {
 	longLived Tree = make(maxDepth);
 	depth Int = Int(4);
 	rounds Int = (maxDepth - Int(4)) / 2 + 1;
-	r Int = Int(1);
-	r!to(rounds) {
+	loop(rounds) {
 		iterations Int = power(maxDepth - depth + 4);
 		total Int = Int(0);
-		i Int = Int(1);
-		i!to(iterations) {
+		loop(iterations) {
 			total = total + check(make(depth));
 		}
 		console!print(String(iterations) + " " + String(depth) + " " + String(total));

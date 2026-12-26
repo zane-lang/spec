@@ -1,0 +1,42 @@
+/// The primes below a fixed bound, counted and summed by a sieve the compiler
+/// must run while it compiles.
+package primesComptime;
+
+import std.core$;
+
+/// How many primes the sieve found, and their sum.
+type Totals = struct {
+	count Int;
+	sum Int;
+}
+
+/// Counts and sums the primes below `bound`.
+Totals.primesBelow(bound Int) {
+	composite List[Bool] = List(Bool);
+	loop(bound) {
+		composite!push(Bool(false));
+	}
+	count Int = Int(0);
+	sum Int = Int(0);
+	loop(2, bound - Int(1)) {
+		(p);
+		if(~composite[p]) {
+			count = count + 1;
+			sum = sum + p;
+			start Int = p * p;
+			if(start < bound) {
+				loop(0, (bound - Int(1) - start) / p) {
+					(j);
+					composite[start + j * p] = Bool(true);
+				}
+			}
+		}
+	}
+	return init{ count; sum; }
+}
+
+Unit main(console Console) {
+	totals Totals = comptime Totals.primesBelow(20000);
+	console!print(String(totals.count) + " " + String(totals.sum));
+	return Unit();
+}

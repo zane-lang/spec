@@ -10,7 +10,7 @@ page opens on each row's run time net of its language's baseline, with the
 raw run time one toggle away.
 
 Layout:
-    zane.coda, zane-lock.coda   the Zane project: the pinned compiler and core
+    zane.coda, zane-lock.coda   the Zane project: the pinned compiler and std
     bin/<test>/, lib/bench/     the Zane programs and what they share
     c/ cpp/ rust/ go/ d/ zig/ ocaml/
                                 the other languages, one file per program
@@ -142,24 +142,26 @@ def zane(args, what):
     return result.stdout
 
 
-def build_zane(test_id):
-    """Build one Zane program optimized, with its dependencies already built.
+def build_zane(program):
+    """Build one Zane program optimized, returning (seconds, binary).
 
-    zane build builds a program's dependencies into out/deps/ and the program
-    into out/host/; removing the program alone makes the next build compile
-    it again while reusing the dependencies.
+    zane build compiles the program and every package it imports, std's
+    included, from source as one unit into out/host/. Removing the binary
+    first makes sure the build writes a new one.
     """
-    binary = os.path.join(SCRIPT_DIR, "out", "host", test_id)
+    binary = os.path.join(SCRIPT_DIR, "out", "host", program)
     if os.path.exists(binary):
         os.unlink(binary)
     start = time.perf_counter()
-    zane(["build", test_id], f"zane build {test_id}")
+    zane(["build", program], f"zane build {program}")
     return time.perf_counter() - start, binary
 
 
 def build_all(selected, scratch):
     """Build every program, returning {test id: [row]} with each row's binary."""
-    print("Building the Zane programs' dependencies ...")
+    # An untimed build fetches std and fills the compiler's cache of parsed
+    # files, so no timed build pays for either.
+    print("Building the Zane programs once, untimed ...")
     zane(["build"], "zane build")
 
     toolchains = {}
@@ -167,9 +169,10 @@ def build_all(selected, scratch):
     for test in selected:
         test_rows = []
         print(f"Building {test['id']} ...")
-        seconds, binary = build_zane(test["id"])
-        test_rows.append({"lang": "zane", "variant": "plain", "binary": binary,
-                          "build_s": round(seconds, 4)})
+        for variant, program in [("plain", test["id"])] + test["variants"].get("zane", []):
+            seconds, binary = build_zane(program)
+            test_rows.append({"lang": "zane", "variant": variant, "binary": binary,
+                              "build_s": round(seconds, 4)})
         for lang in tests.LANGUAGE_ORDER[1:]:
             if lang not in toolchains:
                 toolchains[lang] = Toolchain(lang, scratch)
@@ -290,7 +293,7 @@ def provenance():
         "date": datetime.date.today().isoformat(),
         "machine": {"cpu": cpu_model(), "os": platform.platform()},
         "zane": {"version": zane_version(), "compiler_commit": commits.get("compiler"),
-                 "core_commit": commits["dependencies"].get("core")},
+                 "std_commit": commits["dependencies"].get("std")},
         "toolchains": {lang: first_line(tests.LANGUAGES[lang]["version"])
                        for lang in tests.LANGUAGE_ORDER},
         "flags": {lang: tests.LANGUAGES[lang]["flags"] for lang in tests.LANGUAGE_ORDER},

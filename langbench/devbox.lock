@@ -1,51 +1,51 @@
 {
   "lockfile_version": "1",
   "packages": {
-    "clang_19@19.1.7": {
-      "last_modified": "2026-10-07T01:26:01Z",
-      "resolved": "github:NixOS/nixpkgs/7dd199b0e2993e37b4775ed66b1c291699608c9f#clang_19",
+    "clang_21@21.1.8": {
+      "last_modified": "2026-12-24T13:03:40Z",
+      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2#clang_21",
       "source": "devbox-search",
-      "version": "19.1.7",
+      "version": "21.1.8",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/5wqw138sc2m4qyqm0b9b0fwn0hyrq3jf-clang-wrapper-19.1.7",
+              "path": "/nix/store/an2sfrfpbs7982sk2w66j1cm4nq9k9n2-clang-wrapper-21.1.8",
               "default": true
             }
           ],
-          "store_path": "/nix/store/5wqw138sc2m4qyqm0b9b0fwn0hyrq3jf-clang-wrapper-19.1.7"
+          "store_path": "/nix/store/an2sfrfpbs7982sk2w66j1cm4nq9k9n2-clang-wrapper-21.1.8"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/i0jqwh1cqbbvww5crk2497pql77d73df-clang-wrapper-19.1.7",
+              "path": "/nix/store/cd8rxxp4f8l9s5gzm5kv47b46a115wph-clang-wrapper-21.1.8",
               "default": true
             }
           ],
-          "store_path": "/nix/store/i0jqwh1cqbbvww5crk2497pql77d73df-clang-wrapper-19.1.7"
+          "store_path": "/nix/store/cd8rxxp4f8l9s5gzm5kv47b46a115wph-clang-wrapper-21.1.8"
         },
         "x86_64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/rfawibd0vpk8ki2vp42a7x63iqlxqcvz-clang-wrapper-19.1.7",
+              "path": "/nix/store/alrw24xi4yd248iw6kpziybqz91qmwkb-clang-wrapper-21.1.8",
               "default": true
             }
           ],
-          "store_path": "/nix/store/rfawibd0vpk8ki2vp42a7x63iqlxqcvz-clang-wrapper-19.1.7"
+          "store_path": "/nix/store/alrw24xi4yd248iw6kpziybqz91qmwkb-clang-wrapper-21.1.8"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/y14d132zxsda5rcj57r60r49fnz428ag-clang-wrapper-19.1.7",
+              "path": "/nix/store/szfkbi1zphw56kg5pw5wzz7wpch8ln00-clang-wrapper-21.1.8",
               "default": true
             }
           ],
-          "store_path": "/nix/store/y14d132zxsda5rcj57r60r49fnz428ag-clang-wrapper-19.1.7"
+          "store_path": "/nix/store/szfkbi1zphw56kg5pw5wzz7wpch8ln00-clang-wrapper-21.1.8"
         }
       }
     },

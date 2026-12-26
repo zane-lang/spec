@@ -2,7 +2,7 @@
 /// checked and dropped. N is the program's first argument.
 package treecopy;
 
-import core$;
+import std.core$;
 import bench$;
 
 type Tree = variant {
@@ -34,14 +34,11 @@ Int sum(tree Tree) => match (tree) {
 	b node => b.value + sum(b.left) + sum(b.right);
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	depth Int = size(runtime, Int(12));
+Unit main(console Console, arguments Arguments) {
+	depth Int = size(arguments, Int(12));
 	original Tree = make(depth, Int(1));
 	total Int = Int(0);
-	round Int = Int(1);
-	round!to(Int(20)) {
+	loop(20) {
 		copy Tree = original;
 		total = total + sum(copy);
 	}

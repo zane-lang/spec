@@ -4,8 +4,8 @@
 # A note may quote numbers only from the pinned run in
 # langbench_results.json, and must be revised when a new run is pinned.
 # The pinned run: 2026-10-24, an Intel Core Ultra 9 285K machine under
-# WSL2, Zane compiler v0.20 with core v0.5, zane CLI v0.11, and the other
-# compilers devbox.json pins. Run times are medians of five runs after one
+# WSL2, Zane compiler v0.20 with core v0.5, zane CLI v0.11, clang 19.1.7,
+# and the other compilers devbox.json pins. Run times are medians of five runs after one
 # warmup. Build times come from one build per row.
 # Compiler commit: 4c93b70555d4bc08587c6d21d0868c60388f8a3a.
 #
