@@ -11,7 +11,7 @@ measures what a released Zane compiler actually produces.
 | --- | --- |
 | `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `std`, the library that holds `core` and `math` |
 | `devbox.json`, `devbox.lock` | the other languages' compilers, pinned |
-| `bin/<test>/main.zn` | each test's Zane program, and `primesComptime`, the comptime variant of `primes` |
+| `bin/<test>/main.zn` | each test's Zane program, and the variants `primesComptime` and `gameloopIndexed` |
 | `lib/bench/` | code the Zane programs share: reading the size from the arguments, and the random numbers |
 | `c/`, `cpp/`, `rust/`, `go/`, `d/`, `zig/`, `ocaml/` | the other languages, one file per program |
 | `tests.py` | each test's size, reference output and fold profile, and each language's build command |
@@ -84,6 +84,11 @@ marked the same way, but code in these languages rarely marks setup for
 compile-time evaluation, so those tests have no such variant. `gameloop`
 removes one entity at a time in every language, even where a language could
 remove a range in one call, because it measures ordered single-entry removal.
+It has two Zane programs. The standard program keeps its entities in a list of
+owners, which stores them inline, so each removal shifts whole entities. The
+`indexed` variant is for a programmer who chooses the data structure for
+this workload: it stores the entities in reusable slots and removes slot
+numbers from an ordered list, so each removal shifts integers.
 The Zig programs allocate through
 `std.heap.smp_allocator`, because in ReleaseSafe the allocator `main` is
 handed is the leak-checking debug allocator.
@@ -105,6 +110,6 @@ The project builds with compiler v0.73
 and `std` v0.28. The pinned run is older than both: it was measured on
 2026-10-24 with compiler v0.20, `core` v0.5, zane CLI v0.11 and clang 19.1.7,
 on an Intel Core Ultra 9 285K machine under WSL2. It covers every language and
-test above except the comptime variant of `primes` in Zane, and its Zane build
+test above except the Zane variants of `primes` and `gameloop`, and its Zane build
 times leave out `core`, which that CLI built beforehand. `explanations.txt`
 describes that run.

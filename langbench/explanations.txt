@@ -85,7 +85,7 @@ The random removal order frees a million small objects out of allocation order e
 [gameloop]
 C is fastest at 0.166 s, followed by Rust at 0.235 s, Go at 0.275 s and Zig at 0.364 s. Zane takes 0.575 s, 3.46 times as long as C, and C++ takes 0.727 s, 1.26 times as long as Zane; their sample ranges do not overlap. D takes 1.10 s and OCaml 3.37 s.
 
-Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C moves those pointers with one memmove, and so does the ordered remove the Zane compiler emits inline, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time.
+Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C's array holds 8-byte pointers and moves them with one memmove. Zane's list stores the 32-byte entities inline, so the ordered remove the Zane compiler emits inline moves four times as many bytes, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time.
 
 [particles]
 Zane is fastest at 0.0664 s, followed by C at 0.0864 s and C++ at 0.0889 s. Zig takes 0.100 s, Go 0.107 s, Rust 0.117 s, D 0.130 s and OCaml 0.470 s. C takes 1.30 times as long as Zane, and Zane's slowest sample, 0.0682 s, is below every other row's fastest.

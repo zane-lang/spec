@@ -1610,7 +1610,7 @@ const DATA = {
   {
    "id": "gameloop",
    "title": "Game loop",
-   "summary": "Runs F frames of a game loop: each frame spawns 30 entities, kills the 20 oldest, and updates the rest, removing those whose hit points run out. Entities are separate objects in a list that keeps them in spawn order, so every removal shifts the ones after it. Every language removes one entity at a time, even where it could remove a range in one call, so the test measures ordered single-entry removal. memorybench's Test 7.",
+   "summary": "Runs F frames of a game loop: each frame spawns 30 entities, kills the 20 oldest, and updates the rest, removing those whose hit points run out. A list keeps the entities in spawn order, so every removal shifts the entries after it. Zane's list holds whole 32-byte entities, and the other languages' lists hold pointers or references to them. The indexed Zane row keeps the entities in slots that never move and shifts a list of their 8-byte slot numbers. Every language removes one entity at a time, even where it could remove a range in one call, so the test measures ordered single-entry removal. memorybench's Test 7.",
    "args": [
     "50000"
    ],
@@ -1714,7 +1714,7 @@ const DATA = {
    "hasNet": true,
    "note": [
     "C is fastest at 0.166 s, followed by Rust at 0.235 s, Go at 0.275 s and Zig at 0.364 s. Zane takes 0.575 s, 3.46 times as long as C, and C++ takes 0.727 s, 1.26 times as long as Zane; their sample ranges do not overlap. D takes 1.10 s and OCaml 3.37 s.",
-    "Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C moves those pointers with one memmove, and so does the ordered remove the Zane compiler emits inline, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time."
+    "Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C's array holds 8-byte pointers and moves them with one memmove. Zane's list stores the 32-byte entities inline, so the ordered remove the Zane compiler emits inline moves four times as many bytes, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time."
    ]
   },
   {

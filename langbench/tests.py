@@ -323,9 +323,13 @@ TESTS = [
         "profile": "input",
         "summary": "Runs F frames of a game loop: each frame spawns 30 "
                    "entities, kills the 20 oldest, and updates the rest, "
-                   "removing those whose hit points run out. Entities are "
-                   "separate objects in a list that keeps them in spawn "
-                   "order, so every removal shifts the ones after it. "
+                   "removing those whose hit points run out. A list keeps the "
+                   "entities in spawn order, so every removal shifts the "
+                   "entries after it. Zane's list holds whole 32-byte "
+                   "entities, and the other languages' lists hold pointers "
+                   "or references to them. The indexed Zane row keeps the "
+                   "entities in slots that never move and shifts a list of "
+                   "their 8-byte slot numbers. "
                    "Every language removes one entity at a time, even where "
                    "it could remove a range in one call, so the test "
                    "measures ordered single-entry removal. "
@@ -334,7 +338,7 @@ TESTS = [
         "expected": "50000 1863 4019734260\n",
         "check_args": ["500"],
         "check_expected": "500 1871 34449268\n",
-        "variants": {},
+        "variants": {"zane": [("indexed", "gameloopIndexed")]},
     },
     {
         "id": "particles",
