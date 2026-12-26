@@ -262,9 +262,10 @@ A type argument **MUST** satisfy the kind of its parameter (§3.3, §3.12), and 
 
 - A value mould holds only value types ([`memory.md`](memory.md) §2.10), so a parameter of a value mould that reaches one of its fields **MUST** have a kind within `Type`. A `List` is a value type, so its parameter is `T Type` (§8.3).
 - An `&T` takes only a reference type ([`memory.md`](memory.md) §2.4), so the parameter under an `&` **MUST** have a kind within `#Type`.
+- A `^` marks an owner, and only a reference type has one ([`memory.md`](memory.md) §2.9), so the parameter under a `^` **MUST NOT** have a kind within `Type`. A kind that both sides may satisfy, such as `Either`, is legal there: `^T` takes an owner when `T` is a reference type, and is a borrow when `T` is a value type.
 - A parameter passed on to another parameter **MUST** satisfy the kind of the other (§3.12). An associated alias reached through a parameter is passed on the same way, and is of whatever kind its requirement names (§3.11): under `alias AppKind.Params = Type;`, `List[App.Params]` is legal.
 
-Each of these is a compile-time error at the declaration that writes it, whether or not anything applies the type, since the declaration is wrong for some type that satisfies the kind of its parameter. A reference mould holds either kind of type:
+Each of these is a compile-time error at the declaration that writes it, whether or not anything applies the type. A `^` over a parameter of a kind within `Type` marks no owner for any type that can fill the parameter, and each of the other declarations is wrong for some type that can. A reference mould holds either kind of type:
 
 ```zane
 type Box[T Either] = #struct {
@@ -277,6 +278,7 @@ b Box(Int(3));           // legal: and a value type
 
 type Loose[T Either] = struct { first T; }   // ILLEGAL: a value mould's field takes only Type
 Unit aim(at &T Either) { ... }               // ILLEGAL: an & takes only #Type
+Unit keep(value ^T Type) { ... }             // ILLEGAL: a ^ takes no kind within Type
 ```
 
 A concept type ([`syntax.md`](syntax.md) §2.8) is in `Type`, so it fills a type parameter like any other value type. A concept type is never storage, so an instance in which one reaches the type of a local, a field, a return type, an abort type, or an element of a storage type is ill-formed. A concept type may reach a parameter's type, the element type of a `@concepts$Array`, and the key or value type of a `@concepts$Map`:
@@ -305,6 +307,7 @@ r wrap(MainCharacter());           // error at MainCharacter(), not inside wrap
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-wrong-kind-type-argument-is-reported-at-its-origin) — "A wrong-kind type argument is reported at its origin".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
+> **Story:** [`stories/generics.md`](../stories/generics.md#no--stands-over-a-type-parameter-of-a-kind-within-type) — "No `^` stands over a type parameter of a kind within `Type`".
 
 ### 3.7 A method's subject may be a type parameter
 
@@ -384,7 +387,7 @@ A kind's requirements are therefore the whole interface between a generic body a
 
 A value type and a reference type obey different memory rules ([`memory.md`](memory.md) §2.3, §2.9), and the kind of a type parameter (§3.3) determines which rules a body obeys when it uses the parameter. The compiler checks a generic body once for each side of the value/reference axis on which the kind of a parameter holds a type, at the declaration, whether or not any call instantiates it:
 
-- **Under `Type`**, a veiled value obeys the value rules. A bare `x T` and a `^T` parameter are both borrows, and storing, binding, or returning through one copies the value.
+- **Under `Type`**, a veiled value obeys the value rules. A bare `x T` is a borrow, and so is a `^T` parameter, which only a kind that both sides may satisfy allows (§3.6). Storing, binding, or returning through either one copies the value.
 - **Under `#Type`**, a veiled value obeys the owner rules. A bare `x T` is a borrow that is never stored, returned, or moved; a `^T` parameter is taken and moved at most once; and nothing moves out of a field of a borrow.
 - **Under a kind that both sides may satisfy**, such as `Either`, both checks apply, and the body is legal only if it is legal under each.
 
@@ -854,7 +857,7 @@ Its elements are fixed storage: they are all present from construction and never
 
 `@primitives$ListRef[T @kinds$Either]` is a reference-type storage primitive with `List`'s layout (§8.3). `T` is a value type, a `^` type, or an `&` type (§3.10): a list of owners is written `ListRef[^Enemy]`, and a list of references `ListRef[&Enemy]`. A list never holds a settled owner, so a bare reference type, as in `ListRef[Enemy]`, is a compile-time error reported at the type argument. The primitive checks the mark wherever an argument reaches it, through any number of headers that pass it on (§3.10). `core` declares `ListRef[T]` over it as a `#` reference type. A `ListRef` is built empty from its element type, a `^` or `&` type included (§8.6), or from an array literal by `@primitives$ListRef`, `ListRef.roaming`, or `ListRef.refs`. Each passes the literal's elements in the mode its `ArrayRef` namesake writes (§8.4), and pushes them in written order, so `ListRef.roaming` over owners builds a `ListRef[^T]`, and `ListRef.refs` a `ListRef[&T]`.
 
-A `ListRef` grows by `push` (§8.6). A `ListRef[T]` of values and a `ListRef[^T]` of owners take each new element through a `^T` parameter: a value is copied in, and an owner moves in. A `ListRef[&T]` takes each through an `&T` parameter, so each new element is a reference minted from a settled place or copied from an existing one, and comes to rest in the list: each push compares its owner's scope with the list's ([`lifetimes.md`](lifetimes.md) §1.11). Its elements are dynamic storage: they come and go while the list lives, so each is roaming whatever the list's state, and none may be referenced ([`memory.md`](memory.md) §2.8.1). Reading an `&` element copies the reference it holds, and overwriting one repoints it.
+A `ListRef` grows by `push` (§8.6). A `ListRef[T]` of values takes each new element through a bare `T` parameter, which copies the value in. A `ListRef[^T]` of owners takes each through a `^T` parameter, which moves the owner in. A `ListRef[&T]` takes each through an `&T` parameter, so each new element is a reference minted from a settled place or copied from an existing one, and comes to rest in the list: each push compares its owner's scope with the list's ([`lifetimes.md`](lifetimes.md) §1.11). Its elements are dynamic storage: they come and go while the list lives, so each is roaming whatever the list's state, and none may be referenced ([`memory.md`](memory.md) §2.8.1). Reading an `&` element copies the reference it holds, and overwriting one repoints it.
 
 ```zane
 squad ListRef(^Enemy);
@@ -892,22 +895,23 @@ A position outside the container stops the program ([`control-flow.md`](control-
 `@primitives$List(T Type)` and `@primitives$ListRef(T Type)` each build an empty list of values of type `T`, as in `@primitives$List(@primitives$I64)`. `@primitives$ListRef(^T #Type)` builds an empty list of owners, as in `@primitives$ListRef(^Enemy)`, and `@primitives$ListRef(&T #Type)` an empty list of references, as in `@primitives$ListRef(&Enemy)`; the literal constructors of §8.3 and §8.5 build one holding a literal's elements. A list grows and shrinks through four methods. Each has one overload whose subject is a `List` and three whose subject is a `ListRef`, and this section writes the `List` forms:
 
 ```zane
-@primitives$Unit push(this @primitives$List[T Type], value ^T) mut
+@primitives$Unit push(this @primitives$List[T Type], value T) mut
 @primitives$I64 size(this @primitives$List[T Type])
-^T remove(this @primitives$List[T Type], index @primitives$I64) mut
-^T swapRemove(this @primitives$List[T Type], index @primitives$I64) mut
+T remove(this @primitives$List[T Type], index @primitives$I64) mut
+T swapRemove(this @primitives$List[T Type], index @primitives$I64) mut
 ```
 
-The `ListRef` forms write `ListRef[T Type]` or `ListRef[^T #Type]` for `List[T Type]`, and the forms for references write `ListRef[&T #Type]` and pass the element as `&T` where the others write `^T`:
+The `ListRef` forms for values write `ListRef[T Type]` for `List[T Type]`. The forms for owners write `ListRef[^T #Type]` and take or return the element as `^T`, and the forms for references write `ListRef[&T #Type]` and take or return the element as `&T`:
 
 ```zane
-@primitives$Unit push(this @primitives$ListRef[T Type], value ^T) mut
+@primitives$Unit push(this @primitives$ListRef[T Type], value T) mut
 @primitives$Unit push(this @primitives$ListRef[^T #Type], value ^T) mut
 @primitives$Unit push(this @primitives$ListRef[&T #Type], value &T) mut
+^T remove(this @primitives$ListRef[^T #Type], index @primitives$I64) mut
 &T remove(this @primitives$ListRef[&T #Type], index @primitives$I64) mut
 ```
 
-- **`push`** adds `value` after the last element. Through a `^T` parameter an owner of a reference type moves in and a value is copied in; through an `&T` parameter `value` is a reference, minted or copied ([`memory.md`](memory.md) §2.9).
+- **`push`** adds `value` after the last element. Through a bare `T` parameter a value is copied in, and through a `^T` parameter an owner moves in. Through an `&T` parameter `value` is a reference, minted or copied ([`memory.md`](memory.md) §2.9).
 - **`size`** gives the number of elements.
 - **`remove`** moves the element at `index` out of the list and returns it. The later elements each move down one position and keep their order.
 - **`swapRemove`** moves the element at `index` out and returns it as `remove` does, then moves the last element into the freed position. Only one element moves, so `swapRemove` does not keep the order of the elements.
@@ -1055,7 +1059,7 @@ The following are intentionally not specified in this version:
 | Veiled value | A value whose type is a type parameter; a generic body holds it under the memory rules of the kind of `T`, passes it to a verb when `T` satisfies the kind of each parameter it fills, and applies the requirements of the kind of `T`: verbs, constructors, and associated members, variant cases included and enum members excluded; an associated alias reached through `T` is of whatever kind its requirement names; anything else, a field read, enum map read, `match`, or call as a function value among them, is an error where the body writes it; the body is checked once, and an instance never fails for a use the body makes |
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `^T #Type` and `&T #Type` take a `^` or `&` type (`ListRef(^Enemy)`, `ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
-| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter (for a header's `&X` or `^X`, an `X` that does not), or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
+| Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, a `^` parameter within `Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter (for a header's `&X` or `^X`, an `X` that does not), or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
 | `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
 | `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `ArrayRef[^X, n]` is `ArrayRef[X, n]`; `core` declares `ArrayRef` over it |
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
