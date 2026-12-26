@@ -464,6 +464,7 @@ def page_data(doc, explanations, notes_pinned):
             "id": result["id"],
             "title": meta.get("title", result["id"]),
             "summary": meta.get("summary", ""),
+            "memorybench": meta.get("memorybench"),
             "args": result["args"],
             "profile": result["profile"],
             "profileText": tests.PROFILES.get(result["profile"], ""),

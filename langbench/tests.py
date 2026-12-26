@@ -79,20 +79,19 @@ LANGUAGES = {
 # The order rows appear in on the page.
 LANGUAGE_ORDER = ["zane", "c", "cpp", "rust", "go", "d", "zig", "ocaml"]
 
-# The definition of each fold profile, shown beside each test.
+# What each fold profile leaves for the compiler, shown beside each test.
 PROFILES = {
-    "static": "Reads no input: an optimized build may compute the whole "
-              "program while it compiles.",
-    "setup":  "A fixed setup may be computed while compiling; the work its "
-              "input drives runs when the program does.",
-    "input":  "Reads its size first, so nothing it computes is known while "
-              "compiling.",
+    "static": "the whole program, because it reads no input",
+    "setup":  "the fixed setup, but not the work that depends on the input",
+    "input":  "nothing of the measured work, because the program reads its "
+              "size first",
 }
 
 # Each test: the programs, the size the bench runs it at, and the output every
 # language must print at that size. "check" is a small size for --quick.
 # "variants" lists the extra programs of a language beyond its plain one, as
-# (variant, file stem). The test marked "baseline" is the startup baseline:
+# (variant, file stem). "memorybench" numbers the memorybench tests of
+# the same workload. The test marked "baseline" is the startup baseline:
 # each other row's net run time is its median minus its language's baseline
 # median.
 TESTS = [
@@ -101,13 +100,12 @@ TESTS = [
         "title": "Startup baseline",
         "profile": "static",
         "baseline": True,
-        "summary": "Prints one fixed number and exits, so its run time is "
-                   "what starting and stopping a program costs in each "
-                   "language: loading it, initializing the runtime, one "
-                   "write and exit. Every other test's run time contains the "
-                   "same cost, and its net run time is its median less this "
-                   "test's median in the same language. A net run time is "
-                   "negative when a row's median is below this test's.",
+        "summary": "Prints one number and exits. The run time is therefore "
+                   "the cost of starting and stopping a program in each "
+                   "language: loading it, initializing its runtime and "
+                   "writing one line. Every other test pays the same cost, "
+                   "so the page subtracts a language's startup time to get "
+                   "its net run time.",
         "args": [],
         "expected": "0\n",
         "check_args": [],
@@ -116,16 +114,16 @@ TESTS = [
     },
     {
         "id": "primes",
-        "title": "Sieve of Eratosthenes, fixed bound",
+        "title": "Prime sieve with a fixed size",
         "profile": "static",
         "summary": "Counts and sums the primes below 20,000 with a sieve. "
-                   "Nothing it computes depends on input, so it measures how "
-                   "much of a program each compiler finishes on its own. The "
-                   "comptime rows ask the compiler to run the sieve while it "
-                   "compiles: a comptime call in Zane, constexpr and consteval "
-                   "in C++, a const fn in Rust, an enum initializer in D and "
-                   "comptime in Zig. C, "
-                   "Go and OCaml have no way to ask.",
+                   "The program reads no input, so a compiler may compute "
+                   "the whole result in advance, and the run time "
+                   "shows how much work it left for the program. In the comptime rows the source requests "
+                   "that evaluation: with a comptime call in Zane, constexpr "
+                   "and consteval in C++, a const fn in Rust, an enum "
+                   "initializer in D and comptime in Zig. C, Go and OCaml "
+                   "have no such request.",
         "args": [],
         "expected": "2262 21171191\n",
         "check_args": [],
@@ -140,13 +138,13 @@ TESTS = [
     },
     {
         "id": "trialdiv",
-        "title": "Trial division against a prime table",
+        "title": "Counting primes by trial division",
         "profile": "setup",
-        "summary": "Builds a table of the primes below 4,000 with a sieve, "
-                   "then counts the primes up to N by trial division against "
-                   "it. The table needs no input, so it may be computed while "
-                   "compiling; the count depends on N, the program's argument. "
-                   "Integer division and remainder dominate.",
+        "summary": "Builds a table of the primes below 4,000, then counts "
+                   "the primes up to N by dividing each number by the primes "
+                   "in the table. Integer division takes most of the time. "
+                   "The table is the same in every run, so a compiler may "
+                   "build it in advance.",
         "args": ["10000000"],
         "expected": "10000000 664579\n",
         "check_args": ["100000"],
@@ -157,13 +155,14 @@ TESTS = [
         "id": "binarytrees",
         "title": "Binary trees (Benchmarks Game)",
         "profile": "input",
-        "summary": "The Benchmarks Game's binary-trees at depth N: builds, "
-                   "walks and tears down perfect binary trees, many short-lived "
-                   "ones and one that lives through the run. It measures "
-                   "allocating and freeing many small owned objects. C, C++, "
-                   "Rust and Zig free each tree as it goes; Go, D and OCaml "
-                   "leave theirs to a garbage collector; Zane's reference nodes "
-                   "own their children and transfer ownership into each parent.",
+        "summary": "Builds, walks and discards many short-lived perfect "
+                   "binary trees of depth up to N, while one large tree "
+                   "stays alive. It measures allocating and releasing many "
+                   "small objects. C, C++, Rust and Zig free each tree "
+                   "explicitly or when its owner goes out of scope. Go, D "
+                   "and OCaml use a garbage collector. In Zane each node "
+                   "owns its children, and the scope that holds a tree "
+                   "releases it.",
         "args": ["16"],
         "expected": None,
         "check_args": ["10"],
@@ -172,15 +171,15 @@ TESTS = [
     },
     {
         "id": "mandelbrot",
-        "title": "Mandelbrot set, counted",
+        "title": "Counting points in the Mandelbrot set",
         "profile": "input",
-        "summary": "Iterates z = z² + c for every point of an N by N grid and "
-                   "counts the points that stay within radius 2 for 50 "
-                   "iterations. Floating-point arithmetic in a tight loop "
-                   "with an early exit; every language does the same "
-                   "operations in the same order, so all count the same "
-                   "points. The Benchmarks Game version writes a bitmap; "
-                   "this one prints the count.",
+        "summary": "Repeats z = z² + c up to 50 times for every point of an "
+                   "N by N grid, and counts the points that stay within "
+                   "radius 2. It measures floating-point arithmetic in a "
+                   "tight loop that can stop early. Every language does the "
+                   "same operations in the same order. The Benchmarks Game "
+                   "version writes a bitmap, and this one prints only the "
+                   "count.",
         "args": ["3000"],
         "expected": "3000 3572354\n",
         "check_args": ["200"],
@@ -191,13 +190,12 @@ TESTS = [
         "id": "fannkuch",
         "title": "Fannkuch-redux (Benchmarks Game)",
         "profile": "input",
-        "summary": "Visits every permutation of N items and flips each one, "
-                   "reversing its first k + 1 items while its first item k "
-                   "is not 0, then prints a checksum and the most flips any "
-                   "permutation took. Small integer lists, indexed and "
-                   "rewritten in place. Zane has no while loop, so its "
-                   "version counts the N! permutations with a bounded loop "
-                   "and flips by recursion.",
+        "summary": "Visits every permutation of N items. For each one, it "
+                   "reverses the first k + 1 items, where k is the first "
+                   "item, until the first item is 0. It measures reading and "
+                   "rewriting short integer lists in place. Zane has no "
+                   "while loop, so the Zane program flips by recursion and "
+                   "visits the N! permutations in a counted loop.",
         "args": ["10"],
         "expected": "73196 38\n",
         "check_args": ["7"],
@@ -206,14 +204,15 @@ TESTS = [
     },
     {
         "id": "entities",
-        "title": "Scanning entities held inline",
+        "title": "Scanning a list of entities",
         "profile": "input",
-        "summary": "Fills a list with N entities of four 8-byte fields each, "
-                   "held inline, then sums one field over all of them 100 "
-                   "times. A read-only scan over contiguous storage, the "
-                   "inline layout of memorybench's Test 4. An OCaml record "
-                   "that mixes ints and floats is a block of its own, so "
-                   "OCaml's array holds pointers to them.",
+        "memorybench": "4",
+        "summary": "Fills a list with N entities of four 8-byte fields, then "
+                   "sums one field over the whole list 100 times. It "
+                   "measures reading memory in order. Every language except "
+                   "OCaml stores the entities side by side in the list. An "
+                   "OCaml record that mixes integers and floats is a "
+                   "separate heap block, so the OCaml array holds pointers.",
         "args": ["3000000"],
         "expected": "3000000 149999950000000\n",
         "check_args": ["100000"],
@@ -224,11 +223,12 @@ TESTS = [
         "id": "listgrowth",
         "title": "Growing a list by appending",
         "profile": "input",
-        "summary": "Appends N entities to an empty list one at a time, then "
-                   "drops it, 20 times over. It measures how a growable list "
-                   "reallocates as it fills, as memorybench's Test 5 does "
-                   "for Zane's backing stores. Every language starts from "
-                   "an empty list and lets its own growth policy run.",
+        "memorybench": "5",
+        "summary": "Appends N entities one at a time to an empty list, "
+                   "discards the list, and repeats this 20 times. It "
+                   "measures how a list reallocates its storage as it fills. "
+                   "No program reserves space in advance, so each language's "
+                   "own growth policy applies.",
         "args": ["2000000"],
         "expected": "2000000 53333320\n",
         "check_args": ["100000"],
@@ -237,14 +237,14 @@ TESTS = [
     },
     {
         "id": "ntree",
-        "title": "Building and tearing down a tree of lists",
+        "title": "Building and releasing a tree of lists",
         "profile": "input",
-        "summary": "Builds a complete four-way tree N levels deep in which "
-                   "every node owns a growable list of its children, counts "
-                   "its nodes, and drops it, 10 times over. Teardown walks "
-                   "every node and frees every child list, the cascade of "
-                   "memorybench's Test 10. Go, D and OCaml leave the work to "
-                   "their garbage collectors.",
+        "memorybench": "10",
+        "summary": "Builds a complete four-way tree N levels deep, counts "
+                   "its nodes and releases it, 10 times over. Every node "
+                   "holds a growable list of its children, so a release has "
+                   "to reach every node and every child list. In Go, D and "
+                   "OCaml the garbage collector does that work.",
         "args": ["10"],
         "expected": "10 13981010\n",
         "check_args": ["6"],
@@ -253,15 +253,15 @@ TESTS = [
     },
     {
         "id": "treecopy",
-        "title": "Deep-copying a tree",
+        "title": "Copying a whole tree",
         "profile": "input",
-        "summary": "Builds a perfect binary tree N levels deep once, then "
-                   "copies it whole 20 times, summing and dropping each "
-                   "copy. In Zane the tree is a value with boxed members, so "
-                   "an ordinary assignment copies all of it, the deep copy "
-                   "of memorybench's Test 14; the other languages call a "
-                   "clone written for the purpose or derived by the "
-                   "compiler.",
+        "memorybench": "14",
+        "summary": "Builds a perfect binary tree N levels deep, then 20 "
+                   "times copies it, sums the copy and discards it. It "
+                   "measures allocating and copying nested data. The Zane "
+                   "tree is a value type, so an ordinary assignment copies "
+                   "all of it. The other languages call a clone function, "
+                   "written by hand or derived by the compiler.",
         "args": ["18"],
         "expected": "18 2748773826560 137438691328\n",
         "check_args": ["12"],
@@ -270,14 +270,14 @@ TESTS = [
     },
     {
         "id": "nbody",
-        "title": "N-body (Benchmarks Game)",
+        "title": "N-body simulation (Benchmarks Game)",
         "profile": "setup",
-        "summary": "The Benchmarks Game's n-body: the Sun and the four gas "
-                   "giants, advanced N steps, with the system's energy "
-                   "printed before and after, in billionths, truncated. "
-                   "Floating-point arithmetic with a square root in the inner "
-                   "loop, over a few bodies held inline. The starting energy "
-                   "needs no input, so it may be computed while compiling.",
+        "summary": "Simulates the Sun and the four gas giants for N steps, "
+                   "and prints the system's energy before and after in "
+                   "billionths. It measures floating-point arithmetic, with "
+                   "a square root in the inner loop, over five bodies. The "
+                   "starting positions are fixed, so a compiler may compute "
+                   "the starting energy in advance.",
         "args": ["5000000"],
         "expected": "5000000 -169075163 -169083133\n",
         "check_args": ["1000"],
@@ -288,12 +288,12 @@ TESTS = [
         "id": "spectralnorm",
         "title": "Spectral norm (Benchmarks Game)",
         "profile": "input",
-        "summary": "The Benchmarks Game's spectral-norm: 10 rounds of the "
-                   "power method on the N by N corner of an infinite matrix, "
-                   "each entry computed where it is used, then the square "
-                   "root of a ratio of dot products, in billionths, "
-                   "truncated. Repeated matrix-vector products over lists of "
-                   "floats, run on one thread.",
+        "summary": "Approximates the largest singular value of an infinite "
+                   "matrix from its N by N corner, with 10 rounds of the "
+                   "power method. The program computes each matrix entry "
+                   "when it needs one instead of storing it. It measures "
+                   "floating-point division and multiplication over lists, "
+                   "on one thread.",
         "args": ["2000"],
         "expected": "2000 1274224152\n",
         "check_args": ["100"],
@@ -302,15 +302,15 @@ TESTS = [
     },
     {
         "id": "allocfree",
-        "title": "Allocating and releasing in random order",
+        "title": "Allocating objects and releasing them in random order",
         "profile": "input",
-        "summary": "Allocates N objects of four 8-byte fields one at a time "
-                   "into a list, then releases them in random order, each "
-                   "taken out by moving the last one into its slot, 10 times "
-                   "over. It measures the allocator's small-object path and "
-                   "freeing out of order, memorybench's Tests 1 and 2. Go, D "
-                   "and OCaml leave the releasing to their garbage "
-                   "collectors.",
+        "memorybench": "1 and 2",
+        "summary": "Allocates N small objects into a list, then removes them "
+                   "in random order by moving the last object into each gap, "
+                   "10 times over. It measures how an allocator handles "
+                   "small objects that are not freed in the order they were "
+                   "allocated. In Go, D and OCaml the garbage collector "
+                   "decides when to reclaim the removed objects.",
         "args": ["1000000"],
         "expected": "1000000 92416104\n",
         "check_args": ["10000"],
@@ -319,21 +319,19 @@ TESTS = [
     },
     {
         "id": "gameloop",
-        "title": "Game loop",
+        "title": "Game loop with ordered removal",
         "profile": "input",
-        "summary": "Runs F frames of a game loop: each frame spawns 30 "
-                   "entities, kills the 20 oldest, and updates the rest, "
-                   "removing those whose hit points run out. A list keeps the "
-                   "entities in spawn order, so every removal shifts the "
-                   "entries after it. Zane's list holds whole 32-byte "
-                   "entities, and the other languages' lists hold pointers "
-                   "or references to them. The indexed Zane row keeps the "
-                   "entities in slots that never move and shifts a list of "
-                   "their 4-byte slot numbers. "
-                   "Every language removes one entity at a time, even where "
-                   "it could remove a range in one call, so the test "
-                   "measures ordered single-entry removal. "
-                   "memorybench's Test 7.",
+        "memorybench": "7",
+        "summary": "Runs F frames of a game. Each frame adds 30 entities, "
+                   "removes the 20 oldest, updates the rest and removes "
+                   "those with no hit points left. The list stays in spawn "
+                   "order, so each removal shifts every later entry. Every "
+                   "program removes one entity at a time. The standard Zane "
+                   "program shifts whole 32-byte entities, because its list "
+                   "stores them inline; the other languages shift 8-byte "
+                   "pointers or references. The indexed Zane row keeps the "
+                   "entities in fixed slots and shifts a list of 4-byte slot "
+                   "numbers.",
         "args": ["50000"],
         "expected": "50000 1863 4019734260\n",
         "check_args": ["500"],
@@ -344,11 +342,13 @@ TESTS = [
         "id": "particles",
         "title": "Particle system",
         "profile": "input",
-        "summary": "Runs F frames of a particle system: each frame spawns a "
-                   "burst of 60 particles with 10 to 30 frames to live, "
-                   "moves the living and expires the rest. Order does not "
-                   "matter, so an expired particle's slot takes the last "
-                   "one. Short-lived separate objects, memorybench's Test 8.",
+        "memorybench": "8",
+        "summary": "Runs F frames of a particle system. Each frame adds 60 "
+                   "particles that live for 10 to 30 frames, moves the "
+                   "living ones and removes the expired ones. Order does not "
+                   "matter, so the last particle fills the gap an expired "
+                   "one leaves. It measures creating, updating and releasing "
+                   "short-lived objects.",
         "args": ["50000"],
         "expected": "50000 1164 22784086869\n",
         "check_args": ["500"],
@@ -357,17 +357,16 @@ TESTS = [
     },
     {
         "id": "concscan",
-        "title": "Concurrent scan",
+        "title": "Scanning a list on four threads",
         "profile": "input",
-        "summary": "Fills a list with N entities held inline, then sums one "
-                   "field over four shards of it, each shard on its own "
-                   "thread, 100 times over. Every language starts four "
-                   "concurrent calls per pass and waits for all four: Zane "
-                   "with spawn, Go with goroutines, D with tasks in new "
-                   "threads, Zig with Io.concurrent, OCaml with domains, "
-                   "and C, C++ and Rust with threads. OCaml's records are "
-                   "blocks of their own rather than inline. memorybench's "
-                   "Test 12.",
+        "memorybench": "12",
+        "summary": "Fills a list with N entities, then sums one field 100 "
+                   "times, each time splitting the list between four "
+                   "concurrent calls and waiting for all four. It measures "
+                   "starting concurrent work as well as reading memory. Zane "
+                   "uses spawn, Go goroutines, D tasks in new threads, Zig "
+                   "Io.concurrent, OCaml domains, and C, C++ and Rust "
+                   "threads. The OCaml array holds pointers to the entities.",
         "args": ["3000000"],
         "expected": "3000000 15150000000\n",
         "check_args": ["100000"],

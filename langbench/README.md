@@ -45,6 +45,10 @@ in `explanations.txt` can describe, and update those notes in the same change.
 
 ## What is measured
 
+The page opens on an overview of every test, with each language's median run
+time as a multiple of the fastest language's. Each test has a page of its own
+with its description, its chart and the notes on its results.
+
 - **Output.** Every program prints its result, and each must print exactly
   the reference output that `tests.py` records for the test's size before it is
   timed.
@@ -55,9 +59,10 @@ in `explanations.txt` can describe, and update those notes in the same change.
   selection, `--only` included. A row's net run time is its median less its
   language's `startup` median, negative when the row's median is the lower.
   The page marks no row fastest and gives none a multiple while a test has a
-  net at or below zero. Comptime rows use their language's plain `startup`. The page opens on net run time, and shows run time on a
-  test without a `startup` row for each of its rows: `startup` itself, or a
-  run pinned without it.
+  net at or below zero. Comptime and indexed rows use their
+  language's plain `startup`. A test's page opens on net run time, and shows
+  run time when some row's language has no `startup` time to subtract, as in
+  `startup` itself.
 - **Build time.** Each program built once, with its language's standard
   library already built where the compiler can reuse one: for Go and Zig, the
   harness first builds a small program into a fresh cache. Zig compiles the
