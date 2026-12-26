@@ -480,11 +480,11 @@ def about(doc):
     zane_run, machine, config = doc["zane"], doc["machine"], doc["config"]
     library = "std" if "std_commit" in zane_run else "core"
     commit = zane_run.get(f"{library}_commit") or "?"
-    build_times = ("A Zig build also compiles the parts of Zig's own standard library that the "
-                   "program uses. The other languages mostly link standard libraries that were "
+    build_times = ("Compiling a Zig program also compiles the parts of Zig's own standard library "
+                   "that it uses. The other languages mostly link standard libraries that were "
                    "compiled beforehand.")
     if library == "std":
-        build_times = ("A Zane build also compiles the std packages the program imports. "
+        build_times = ("Compiling a Zane program also compiles the std packages it imports. "
                        + build_times)
     pairs = [
         ["Date", doc["date"]],
