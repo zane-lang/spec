@@ -88,7 +88,7 @@ It has two Zane programs. The standard program keeps its entities in a list of
 owners, which stores them inline, so each removal shifts whole entities. The
 `indexed` variant is for a programmer who chooses the data structure for
 this workload: it stores the entities in reusable slots and removes slot
-numbers from an ordered list, so each removal shifts integers.
+numbers from an ordered list of `I32`, so each removal shifts 4-byte integers.
 The Zig programs allocate through
 `std.heap.smp_allocator`, because in ReleaseSafe the allocator `main` is
 handed is the leak-checking debug allocator.

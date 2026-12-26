@@ -329,7 +329,7 @@ TESTS = [
                    "entities, and the other languages' lists hold pointers "
                    "or references to them. The indexed Zane row keeps the "
                    "entities in slots that never move and shifts a list of "
-                   "their 8-byte slot numbers. "
+                   "their 4-byte slot numbers. "
                    "Every language removes one entity at a time, even where "
                    "it could remove a range in one call, so the test "
                    "measures ordered single-entry removal. "

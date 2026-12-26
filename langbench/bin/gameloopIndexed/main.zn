@@ -1,7 +1,7 @@
 /// The game loop of `gameloop` with the entities in slots that never move:
-/// the list that keeps the spawn order holds each entity's slot number, so
-/// an ordered removal shifts numbers instead of whole entities. F is the
-/// program's first argument.
+/// the list that keeps the spawn order holds each entity's slot number as an
+/// `I32`, so an ordered removal shifts 4-byte numbers instead of whole
+/// entities. F is the program's first argument.
 package gameloopIndexed;
 
 import std.core$;
@@ -75,7 +75,7 @@ Unit main(console Console, arguments Arguments) {
 	frames Int = size(arguments, Int(500));
 	rng Rng = Rng(Int(42));
 	store Store = Store();
-	order List[Int] = List(Int);
+	order List[I32] = List(I32);
 	total Int = Int(0);
 	loop(frames) {
 		loop(30) {
@@ -83,20 +83,20 @@ Unit main(console Console, arguments Arguments) {
 			y Float = Float(rng!below(Int(1000)));
 			id Int = rng!below(Int(100));
 			hp Int = Int(50) + rng!below(Int(50));
-			order!push(store!add(Entity(id, x, y, hp)));
+			order!push(I32.wrap(store!add(Entity(id, x, y, hp))));
 		}
 		kills Int = Int(20);
 		if(order:size() < kills) {
 			kills = order:size();
 		}
 		loop(kills) {
-			store!release(order!remove(Int(1)));
+			store!release(Int(order!remove(Int(1))));
 		}
 		k Int = Int(1);
 		loop(order:size()) {
-			hp Int = store!update(order[k]);
+			hp Int = store!update(Int(order[k]));
 			expired Bool = if(hp < 1) {
-				store!release(order!remove(k));
+				store!release(Int(order!remove(k)));
 			}
 			expired:else() {
 				total = total + hp;
