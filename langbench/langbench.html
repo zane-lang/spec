@@ -3,1980 +3,4437 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zane Language Benchmark</title>
+<title>Zane benchmarks</title>
 <style>
   :root {
     color-scheme:dark;
     --bg:#0d0f12;--border:#2a2f39;--text:#e8eaf0;--muted:#8f96a5;--prose:#ccd1dc;
     --accent:#7c6ff7;--accent-text:#a79dfb;--bar:#566072;--track:#151a22;--panel:#131820;--on:#242a35;--good:#4cc48a;
-    --mono:'JetBrains Mono','Fira Code','Cascadia Code',ui-monospace,monospace;
     --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--bg);color:var(--text);font:13px/1.6 var(--mono);padding:40px 16px 60px;max-width:1012px;margin:0 auto;}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);padding:40px 16px 60px;max-width:1012px;margin:0 auto;}
   a{color:var(--accent-text);}
   button{font:inherit;color:var(--muted);background:none;border:none;cursor:pointer;}
   button:hover{color:var(--text);}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-  h1{font-size:20px;font-weight:600;letter-spacing:-0.02em;margin-bottom:6px;}
-  h2{font-size:16px;font-weight:600;margin-bottom:8px;}
-  h3{font-size:13px;font-weight:600;margin-bottom:10px;}
-  .prose{font:15px/1.65 var(--sans);color:var(--prose);max-width:72ch;}
+  h1{font-size:24px;font-weight:650;letter-spacing:-0.015em;line-height:1.3;margin-bottom:6px;}
+  h2{font-size:19px;font-weight:620;letter-spacing:-0.01em;margin-bottom:6px;}
+  h3{font-size:15px;font-weight:600;margin-bottom:8px;}
+  code,.code{font-family:var(--mono);font-size:.92em;}
+  .prose{font-size:15px;line-height:1.65;color:var(--prose);max-width:70ch;}
   .prose + .prose{margin-top:12px;}
-  .small{font-size:12px;color:var(--muted);}
-  section{margin-top:32px;padding-top:22px;border-top:1px solid var(--border);}
-  .banner{border:1px dashed var(--border);border-radius:6px;padding:12px 16px;margin-top:20px;}
+  .small{font-size:13px;color:var(--muted);}
+  section{margin-top:28px;}
+  .banner{border:1px dashed var(--border);border-radius:6px;padding:10px 14px;margin-top:16px;font-size:13px;color:var(--prose);}
 
-  nav{display:flex;flex-wrap:wrap;gap:4px;margin:24px 0;}
-  nav button{padding:5px 10px;font-size:12px;border-radius:4px;border:1px solid var(--border);white-space:nowrap;}
+  nav{display:flex;flex-wrap:wrap;gap:5px;margin:22px 0 26px;}
+  nav button{padding:4px 10px;font-size:13px;border-radius:5px;border:1px solid var(--border);white-space:nowrap;}
   button[aria-pressed=true]{background:var(--on);color:var(--text);}
   nav button[aria-pressed=true]{border-color:var(--accent);}
 
-  .facts{display:grid;grid-template-columns:max-content 1fr;gap:3px 16px;margin-top:14px;font-size:12px;color:var(--prose);}
-  .facts dt{color:var(--muted);}
+  .links{display:grid;gap:12px;margin-top:26px;}
+  .links a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:16px 18px;color:inherit;text-decoration:none;}
+  .links a:hover{border-color:var(--accent);}
+  .links .code{color:var(--accent-text);}
 
-  .chart-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px;gap:10px 16px;flex-wrap:wrap;}
-  .toggle{display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;}
-  .toggle button{padding:4px 11px;font-size:12px;}
+  .chart-head{display:flex;align-items:center;flex-wrap:wrap;margin:20px 0 12px;gap:8px 14px;}
+  .toggle{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+  .toggle button{padding:3px 11px;font-size:13px;}
   .toggle button:focus-visible{outline-offset:-2px;}
-  .chart{display:flex;flex-direction:column;gap:6px;}
-  .row{display:grid;grid-template-columns:112px 1fr 70px 62px 150px;gap:12px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;}
-  .row > *{white-space:nowrap;}
-  .name{color:var(--prose);}
+  .chart{display:grid;gap:6px;}
+  .row{display:grid;grid-template-columns:var(--names) 1fr 66px 58px 140px;gap:12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;}
+  .name{color:var(--prose);line-height:1.35;}
   .zane .name{color:var(--accent-text);font-weight:600;}
-  .track{position:relative;height:20px;background:var(--track);border-radius:0 4px 4px 0;}
+  .track{position:relative;height:20px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden;}
   .bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;min-width:2px;background:var(--bar);}
   .zane .bar{background:var(--accent);}
   .range{position:absolute;top:6px;height:8px;border:solid var(--text);border-width:0 1px;opacity:.75;}
   .range::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--text);}
-  .range.below{border-left-width:0;}   /* the slowest-to-fastest line continues below zero */
+  .range.from-below{border-left-width:0;}
+  .range.goes-on{border-right-width:0;}
+  .range.goes-on::before{border-top-style:dashed;}
+  .instead{grid-column:2/-1;color:var(--muted);}
+  .value,.times,.spread{white-space:nowrap;}
   .value,.times{text-align:right;}
   .times,.spread{color:var(--muted);}
   .fastest .times{color:var(--good);}
 
-  .scroll{overflow-x:auto;margin-top:18px;}
-  table{border-collapse:collapse;font-size:12px;width:100%;}
+  .facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin-top:22px;font-size:13px;color:var(--prose);}
+  .facts dt{color:var(--muted);}
+
+  .scroll{overflow-x:auto;margin-top:16px;}
+  table{border-collapse:collapse;font-size:13px;width:100%;}
   .grid{font-variant-numeric:tabular-nums;}
   .grid th,.grid td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);}
   .grid th{color:var(--muted);font-weight:500;}
   .grid td{color:var(--prose);}
-  .grid th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);}
-  .grid th button{color:var(--text);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
+  .grid th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);padding-left:0;}
+  .grid th button{color:var(--text);text-align:left;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px;}
   .grid .z{background:var(--panel);color:var(--text);font-weight:600;}
   .grid thead .z{color:var(--accent-text);}
   .grid td.best{color:var(--good);font-weight:600;}
 
-  .about td{padding:3px 16px 3px 0;vertical-align:top;color:var(--prose);overflow-wrap:anywhere;}
-  .about td:first-child{color:var(--muted);white-space:nowrap;}
-  footer{margin-top:28px;}
+  details{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);}
+  summary{cursor:pointer;font-weight:600;}
+  details table{margin-top:10px;}
+  details td{padding:3px 18px 3px 0;vertical-align:top;color:var(--prose);overflow-wrap:anywhere;}
+  details td:first-child{color:var(--muted);white-space:nowrap;}
+  footer{margin-top:24px;}
 
   @media (max-width:760px){
     .row{grid-template-columns:1fr auto auto;gap:2px 12px;margin-bottom:8px;}
     .track{grid-column:1/-1;grid-row:2;height:14px;}
     .range{top:3px;}
     .spread{display:none;}
-    .facts{grid-template-columns:1fr;}
-    .facts dd{margin-bottom:6px;}
+    .instead{grid-column:1/-1;}
+    .facts{grid-template-columns:1fr;gap:0;}
+    .facts dd{margin-bottom:8px;}
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>Zane Language Benchmark</h1>
-  <p class="prose" id="intro"></p>
-</header>
-<div id="banner"></div>
+<header id="head"></header>
 <nav id="tabs" aria-label="Tests"></nav>
 <main id="main"></main>
-<section class="about" id="about"></section>
-<footer class="small">Source: <a href="https://github.com/zane-lang/spec/tree/main/langbench">zane-lang/spec, langbench/</a></footer>
+<div id="about"></div>
+<footer class="small" id="foot"></footer>
 
 <script>
-const DATA = {
- "pinned": true,
- "run": {
-  "date": "2026-10-24",
-  "machine": {
-   "cpu": "Intel(R) Core(TM) Ultra 9 285K",
-   "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
-  },
-  "zane": {
-   "version": "v0.20",
-   "compiler_commit": "4c93b70555d4bc08587c6d21d0868c60388f8a3a",
-   "core_commit": "1165f90953a8db5b59f050fad158edf151083112"
-  },
-  "toolchains": {
-   "zane": "zane v0.11",
-   "c": "clang version 19.1.7",
-   "cpp": "clang version 19.1.7",
-   "rust": "rustc 1.98.1 (48a229cea 2026-09-01) (built from a source tarball)",
-   "go": "go version go1.27.2 linux/amd64",
-   "d": "LDC - the LLVM D compiler (1.42.0)",
-   "zig": "0.16.0",
-   "ocaml": "5.5.0"
-  },
-  "config": {
-   "runs": 5,
-   "warmup": 1,
-   "quick": false
-  }
+const PAGE = {
+ "title": "Zane language benchmark",
+ "code": true,
+ "source": "langbench",
+ "intro": "The same programs in Zane, C, C++, Rust, Go, D, Zig and OCaml, built by each language's release compiler and timed as whole processes.",
+ "overview": {
+  "intro": "Median run time as a multiple of the fastest language's: ×1.00 is the fastest, and ×2.00 took twice as long. In startup and primes, starting the process takes most of the time.",
+  "columns": [
+   {
+    "label": "Zane",
+    "zane": true
+   },
+   {
+    "label": "C",
+    "zane": false
+   },
+   {
+    "label": "C++",
+    "zane": false
+   },
+   {
+    "label": "Rust",
+    "zane": false
+   },
+   {
+    "label": "Go",
+    "zane": false
+   },
+   {
+    "label": "D",
+    "zane": false
+   },
+   {
+    "label": "Zig",
+    "zane": false
+   },
+   {
+    "label": "OCaml",
+    "zane": false
+   },
+   {
+    "label": "Fastest time"
+   }
+  ],
+  "rows": [
+   {
+    "id": "startup",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.79",
+      "best": false
+     },
+     {
+      "text": "×1.06",
+      "best": false
+     },
+     {
+      "text": "×2.00",
+      "best": false
+     },
+     {
+      "text": "×1.94",
+      "best": false
+     },
+     {
+      "text": "×1.16",
+      "best": false
+     },
+     {
+      "text": "×1.40",
+      "best": false
+     },
+     {
+      "time": 0.000477
+     }
+    ]
+   },
+   {
+    "id": "primes",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.25",
+      "best": false
+     },
+     {
+      "text": "×1.78",
+      "best": false
+     },
+     {
+      "text": "×1.15",
+      "best": false
+     },
+     {
+      "text": "×2.43",
+      "best": false
+     },
+     {
+      "text": "×1.55",
+      "best": false
+     },
+     {
+      "text": "×1.42",
+      "best": false
+     },
+     {
+      "text": "×1.70",
+      "best": false
+     },
+     {
+      "time": 0.000486
+     }
+    ]
+   },
+   {
+    "id": "trialdiv",
+    "cells": [
+     {
+      "text": "×1.03",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.00",
+      "best": false
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.73",
+      "best": false
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×1.74",
+      "best": false
+     },
+     {
+      "time": 0.336131
+     }
+    ]
+   },
+   {
+    "id": "binarytrees",
+    "cells": [
+     {
+      "text": "×1.29",
+      "best": false
+     },
+     {
+      "text": "×4.61",
+      "best": false
+     },
+     {
+      "text": "×5.87",
+      "best": false
+     },
+     {
+      "text": "×5.78",
+      "best": false
+     },
+     {
+      "text": "×4.30",
+      "best": false
+     },
+     {
+      "text": "×7.11",
+      "best": false
+     },
+     {
+      "text": "×7.92",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "time": 0.035894
+     }
+    ]
+   },
+   {
+    "id": "mandelbrot",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×1.06",
+      "best": false
+     },
+     {
+      "text": "×1.06",
+      "best": false
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.08",
+      "best": false
+     },
+     {
+      "text": "×2.11",
+      "best": false
+     },
+     {
+      "time": 0.295439
+     }
+    ]
+   },
+   {
+    "id": "fannkuch",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.13",
+      "best": false
+     },
+     {
+      "text": "×1.12",
+      "best": false
+     },
+     {
+      "text": "×1.21",
+      "best": false
+     },
+     {
+      "text": "×1.12",
+      "best": false
+     },
+     {
+      "text": "×1.17",
+      "best": false
+     },
+     {
+      "text": "×1.46",
+      "best": false
+     },
+     {
+      "text": "×1.18",
+      "best": false
+     },
+     {
+      "time": 0.11532
+     }
+    ]
+   },
+   {
+    "id": "entities",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×1.09",
+      "best": false
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×1.15",
+      "best": false
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×1.13",
+      "best": false
+     },
+     {
+      "text": "×2.74",
+      "best": false
+     },
+     {
+      "time": 0.445747
+     }
+    ]
+   },
+   {
+    "id": "listgrowth",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.08",
+      "best": false
+     },
+     {
+      "text": "×2.15",
+      "best": false
+     },
+     {
+      "text": "×1.06",
+      "best": false
+     },
+     {
+      "text": "×4.67",
+      "best": false
+     },
+     {
+      "text": "×1.82",
+      "best": false
+     },
+     {
+      "text": "×1.32",
+      "best": false
+     },
+     {
+      "text": "×6.14",
+      "best": false
+     },
+     {
+      "time": 0.408458
+     }
+    ]
+   },
+   {
+    "id": "ntree",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×2.60",
+      "best": false
+     },
+     {
+      "text": "×4.21",
+      "best": false
+     },
+     {
+      "text": "×1.93",
+      "best": false
+     },
+     {
+      "text": "×2.67",
+      "best": false
+     },
+     {
+      "text": "×7.56",
+      "best": false
+     },
+     {
+      "text": "×5.91",
+      "best": false
+     },
+     {
+      "text": "×7.84",
+      "best": false
+     },
+     {
+      "time": 0.133017
+     }
+    ]
+   },
+   {
+    "id": "treecopy",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.95",
+      "best": false
+     },
+     {
+      "text": "×2.27",
+      "best": false
+     },
+     {
+      "text": "×3.36",
+      "best": false
+     },
+     {
+      "text": "×2.22",
+      "best": false
+     },
+     {
+      "text": "×3.91",
+      "best": false
+     },
+     {
+      "text": "×2.93",
+      "best": false
+     },
+     {
+      "text": "×2.62",
+      "best": false
+     },
+     {
+      "time": 0.081376
+     }
+    ]
+   },
+   {
+    "id": "nbody",
+    "cells": [
+     {
+      "text": "×1.32",
+      "best": false
+     },
+     {
+      "text": "×1.33",
+      "best": false
+     },
+     {
+      "text": "×1.35",
+      "best": false
+     },
+     {
+      "text": "×1.35",
+      "best": false
+     },
+     {
+      "text": "×1.91",
+      "best": false
+     },
+     {
+      "text": "×1.33",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.41",
+      "best": false
+     },
+     {
+      "time": 0.111225
+     }
+    ]
+   },
+   {
+    "id": "spectralnorm",
+    "cells": [
+     {
+      "text": "×1.01",
+      "best": false
+     },
+     {
+      "text": "×1.05",
+      "best": false
+     },
+     {
+      "text": "×1.03",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.05",
+      "best": false
+     },
+     {
+      "text": "×1.01",
+      "best": false
+     },
+     {
+      "text": "×1.04",
+      "best": false
+     },
+     {
+      "text": "×2.74",
+      "best": false
+     },
+     {
+      "time": 0.10744
+     }
+    ]
+   },
+   {
+    "id": "allocfree",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×3.76",
+      "best": false
+     },
+     {
+      "text": "×4.09",
+      "best": false
+     },
+     {
+      "text": "×3.87",
+      "best": false
+     },
+     {
+      "text": "×1.99",
+      "best": false
+     },
+     {
+      "text": "×1.73",
+      "best": false
+     },
+     {
+      "text": "×3.35",
+      "best": false
+     },
+     {
+      "text": "×5.64",
+      "best": false
+     },
+     {
+      "time": 0.221731
+     }
+    ]
+   },
+   {
+    "id": "gameloop",
+    "cells": [
+     {
+      "text": "×3.46",
+      "best": false
+     },
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×4.38",
+      "best": false
+     },
+     {
+      "text": "×1.41",
+      "best": false
+     },
+     {
+      "text": "×1.66",
+      "best": false
+     },
+     {
+      "text": "×6.61",
+      "best": false
+     },
+     {
+      "text": "×2.19",
+      "best": false
+     },
+     {
+      "text": "×20.28",
+      "best": false
+     },
+     {
+      "time": 0.165989
+     }
+    ]
+   },
+   {
+    "id": "particles",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.30",
+      "best": false
+     },
+     {
+      "text": "×1.34",
+      "best": false
+     },
+     {
+      "text": "×1.77",
+      "best": false
+     },
+     {
+      "text": "×1.61",
+      "best": false
+     },
+     {
+      "text": "×1.96",
+      "best": false
+     },
+     {
+      "text": "×1.51",
+      "best": false
+     },
+     {
+      "text": "×7.08",
+      "best": false
+     },
+     {
+      "time": 0.066426
+     }
+    ]
+   },
+   {
+    "id": "concscan",
+    "cells": [
+     {
+      "text": "×1.00",
+      "best": true
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.02",
+      "best": false
+     },
+     {
+      "text": "×1.11",
+      "best": false
+     },
+     {
+      "text": "×1.09",
+      "best": false
+     },
+     {
+      "text": "×1.16",
+      "best": false
+     },
+     {
+      "text": "×3.06",
+      "best": false
+     },
+     {
+      "time": 0.18772
+     }
+    ]
+   }
+  ]
  },
- "languages": {
-  "zane": {
-   "name": "Zane",
-   "flags": "zane build (zanec --optimize)"
-  },
-  "c": {
-   "name": "C",
-   "flags": "clang -O2"
-  },
-  "cpp": {
-   "name": "C++",
-   "flags": "clang++ -O2 -std=c++20"
-  },
-  "rust": {
-   "name": "Rust",
-   "flags": "rustc -C opt-level=2"
-  },
-  "go": {
-   "name": "Go",
-   "flags": "go build"
-  },
-  "d": {
-   "name": "D",
-   "flags": "ldc2 -O2"
-  },
-  "zig": {
-   "name": "Zig",
-   "flags": "zig build-exe -O ReleaseSafe"
-  },
-  "ocaml": {
-   "name": "OCaml",
-   "flags": "ocamlopt"
-  }
- },
+ "about": [
+  [
+   "Date",
+   "2026-10-24"
+  ],
+  [
+   "Machine",
+   "Intel(R) Core(TM) Ultra 9 285K · Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39. Times do not compare across machines."
+  ],
+  [
+   "Runs",
+   "1 untimed, then 5 timed"
+  ],
+  [
+   "Zane release",
+   "v0.20 · compiler 4c93b70555 · core 1165f90953"
+  ],
+  [
+   "Build times",
+   "Zig's include the parts of its standard library a program uses. Other libraries are built beforehand."
+  ],
+  [
+   "Zane",
+   "zane build (zanec --optimize) · zane v0.11"
+  ],
+  [
+   "C",
+   "clang -O2 · clang version 19.1.7"
+  ],
+  [
+   "C++",
+   "clang++ -O2 -std=c++20 · clang version 19.1.7"
+  ],
+  [
+   "Rust",
+   "rustc -C opt-level=2 · rustc 1.98.1 (48a229cea 2026-09-01) (built from a source tarball)"
+  ],
+  [
+   "Go",
+   "go build · go version go1.27.2 linux/amd64"
+  ],
+  [
+   "D",
+   "ldc2 -O2 · LDC - the LLVM D compiler (1.42.0)"
+  ],
+  [
+   "Zig",
+   "zig build-exe -O ReleaseSafe · 0.16.0"
+  ],
+  [
+   "OCaml",
+   "ocamlopt · 5.5.0"
+  ]
+ ],
  "tests": [
   {
    "id": "startup",
+   "name": "startup",
    "title": "Startup baseline",
-   "summary": "Prints one number and exits. The run time is therefore the cost of starting and stopping a program in each language: loading it, initializing its runtime and writing one line. Every other test pays the same cost, so the page subtracts a language's startup time to get its net run time.",
-   "memorybench": null,
-   "args": [],
-   "profile": "static",
-   "profileText": "the whole program, because it reads no input",
-   "fold": {
-    "plain_loops": 0,
-    "optimized_loops": 0,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Prints one number and exits, so it measures the cost of starting and stopping a program. Every other test pays the same cost, and its net run time subtracts it.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.000479,
-     "min": 0.000461,
-     "max": 0.000497,
-     "build": 0.2652
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.000477,
+       "low": 0.000406,
+       "high": 0.000507
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.000479,
+       "low": 0.000461,
+       "high": 0.000497
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.000508,
+       "low": 0.000471,
+       "high": 0.000619
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.000552,
+       "low": 0.000487,
+       "high": 0.000643
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.000669,
+       "low": 0.000594,
+       "high": 0.001104
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.000852,
+       "low": 0.000783,
+       "high": 0.001302
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.000923,
+       "low": 0.000704,
+       "high": 0.001348
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.000956,
+       "low": 0.000879,
+       "high": 0.001103
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.000477,
-     "min": 0.000406,
-     "max": 0.000507,
-     "build": 0.3852
-    },
-    {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.000852,
-     "min": 0.000783,
-     "max": 0.001302,
-     "build": 0.1647
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.000508,
-     "min": 0.000471,
-     "max": 0.000619,
-     "build": 0.545
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.000956,
-     "min": 0.000879,
-     "max": 0.001103,
-     "build": 0.1035
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.000923,
-     "min": 0.000704,
-     "max": 0.001348,
-     "build": 0.4568
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.000552,
-     "min": 0.000487,
-     "max": 0.000643,
-     "build": 7.4481
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.000669,
-     "min": 0.000594,
-     "max": 0.001104,
-     "build": 0.2708
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1035,
+       "low": 0.1035,
+       "high": 0.1035
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.1647,
+       "low": 0.1647,
+       "high": 0.1647
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.2652,
+       "low": 0.2652,
+       "high": 0.2652
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2708,
+       "low": 0.2708,
+       "high": 0.2708
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.3852,
+       "low": 0.3852,
+       "high": 0.3852
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4568,
+       "low": 0.4568,
+       "high": 0.4568
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.545,
+       "low": 0.545,
+       "high": 0.545
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.4481,
+       "low": 7.4481,
+       "high": 7.4481
+      }
+     ]
     }
    ],
-   "hasNet": false,
-   "note": [
-    "C starts, prints and exits fastest, at 0.477 ms. Zane takes 0.479 ms, 2 \u00b5s more, and its samples overlap C's, Rust's and Zig's. Rust takes 0.508 ms, Zig 0.552 ms, OCaml 0.669 ms, C++ 0.852 ms, D 0.923 ms and Go 0.956 ms.",
+   "facts": [
+    {
+     "label": "Input",
+     "text": "none"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "the whole program, because it reads no input"
+    }
+   ],
+   "notes": [
+    "C starts, prints and exits fastest, at 0.477 ms. Zane takes 0.479 ms, 2 µs more, and its samples overlap C's, Rust's and Zig's. Rust takes 0.508 ms, Zig 0.552 ms, OCaml 0.669 ms, C++ 0.852 ms, D 0.923 ms and Go 0.956 ms.",
     "Before main runs, Zane's runtime sizes its output buffer from stdout, installs fault handlers on an alternate stack, reads /proc/self/maps, and reserves its 256 MiB fixed region without committing it; the first write to the region faults, and the handler makes its first MiB writable. Go starts its scheduler and garbage collector, and OCaml and D initialize their runtimes and collectors. Every other test's run time contains its language's cost here, and the page's net run times subtract it."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "primes",
+   "name": "primes",
    "title": "Prime sieve with a fixed size",
-   "summary": "Counts and sums the primes below 20,000 with a sieve. The program reads no input, so a compiler may compute the whole result in advance, and the run time shows how much work it left for the program. In the comptime rows the source requests that evaluation: with a comptime call in Zane, constexpr and consteval in C++, a const fn in Rust, an enum initializer in D and comptime in Zig. C, Go and OCaml have no such request.",
-   "memorybench": null,
-   "args": [],
-   "profile": "static",
-   "profileText": "the whole program, because it reads no input",
-   "fold": {
-    "plain_loops": 3,
-    "optimized_loops": 0,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Counts and sums the primes below 20,000 with a sieve. The program reads no input, so a compiler may compute the result in advance. In the comptime rows the source requests that.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.000486,
-     "min": 0.00046,
-     "max": 0.00052,
-     "build": 0.2993,
-     "startup": 0.000479,
-     "net": 7.0000000000000075e-06
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run. A net time at or below zero is within the noise, so the rows show no multiples.",
+     "multiples": false,
+     "rows": [
+      {
+       "name": "D",
+       "zane": false,
+       "value": -0.00017199999999999995,
+       "low": -0.00025299999999999997,
+       "high": 0.000583
+      },
+      {
+       "name": "D comptime",
+       "zane": false,
+       "value": -0.00017,
+       "low": -0.00026500000000000004,
+       "high": -1.299999999999999e-05
+      },
+      {
+       "name": "C++ comptime",
+       "zane": false,
+       "value": -9.199999999999996e-05,
+       "low": -0.00014900000000000004,
+       "high": -4.699999999999995e-05
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 7.0000000000000075e-06,
+       "low": -1.8999999999999974e-05,
+       "high": 4.0999999999999967e-05
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 1.1999999999999966e-05,
+       "low": -3.300000000000004e-05,
+       "high": 0.0005080000000000001
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 5.199999999999996e-05,
+       "low": 1.8000000000000004e-05,
+       "high": 0.000214
+      },
+      {
+       "name": "Rust comptime",
+       "zane": false,
+       "value": 7.099999999999999e-05,
+       "low": -2.7000000000000006e-05,
+       "high": 0.00014999999999999996
+      },
+      {
+       "name": "Zig comptime",
+       "zane": false,
+       "value": 8.300000000000007e-05,
+       "low": 3.0999999999999995e-05,
+       "high": 0.00025600000000000004
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.00013000000000000002,
+       "low": -2.599999999999998e-05,
+       "high": 0.000549
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.00013700000000000008,
+       "low": 4.6000000000000034e-05,
+       "high": 0.00025700000000000007
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.000156,
+       "low": 8.200000000000004e-05,
+       "high": 0.0010600000000000002
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.0002229999999999999,
+       "low": -1.9000000000000028e-05,
+       "high": 0.000516
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.000607,
-     "min": 0.000451,
-     "max": 0.001026,
-     "build": 0.1546,
-     "startup": 0.000477,
-     "net": 0.00013000000000000002
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.000486,
+       "low": 0.00046,
+       "high": 0.00052
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.00056,
+       "low": 0.000526,
+       "high": 0.000722
+      },
+      {
+       "name": "Rust comptime",
+       "zane": false,
+       "value": 0.000579,
+       "low": 0.000481,
+       "high": 0.000658
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.000607,
+       "low": 0.000451,
+       "high": 0.001026
+      },
+      {
+       "name": "Zig comptime",
+       "zane": false,
+       "value": 0.000635,
+       "low": 0.000583,
+       "high": 0.000808
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.000689,
+       "low": 0.000598,
+       "high": 0.000809
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.000751,
+       "low": 0.00067,
+       "high": 0.001506
+      },
+      {
+       "name": "D comptime",
+       "zane": false,
+       "value": 0.000753,
+       "low": 0.000658,
+       "high": 0.00091
+      },
+      {
+       "name": "C++ comptime",
+       "zane": false,
+       "value": 0.00076,
+       "low": 0.000703,
+       "high": 0.000805
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.000825,
+       "low": 0.000751,
+       "high": 0.001729
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.000864,
+       "low": 0.000819,
+       "high": 0.00136
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.001179,
+       "low": 0.000937,
+       "high": 0.001472
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.000864,
-     "min": 0.000819,
-     "max": 0.00136,
-     "build": 0.2907,
-     "startup": 0.000852,
-     "net": 1.1999999999999966e-05
-    },
-    {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "comptime",
-     "median": 0.00076,
-     "min": 0.000703,
-     "max": 0.000805,
-     "build": 0.437,
-     "startup": 0.000852,
-     "net": -9.199999999999996e-05
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.00056,
-     "min": 0.000526,
-     "max": 0.000722,
-     "build": 0.2359,
-     "startup": 0.000508,
-     "net": 5.199999999999996e-05
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "comptime",
-     "median": 0.000579,
-     "min": 0.000481,
-     "max": 0.000658,
-     "build": 0.2458,
-     "startup": 0.000508,
-     "net": 7.099999999999999e-05
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.001179,
-     "min": 0.000937,
-     "max": 0.001472,
-     "build": 0.1175,
-     "startup": 0.000956,
-     "net": 0.0002229999999999999
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.000751,
-     "min": 0.00067,
-     "max": 0.001506,
-     "build": 0.3528,
-     "startup": 0.000923,
-     "net": -0.00017199999999999995
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "comptime",
-     "median": 0.000753,
-     "min": 0.000658,
-     "max": 0.00091,
-     "build": 0.3762,
-     "startup": 0.000923,
-     "net": -0.00017
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.000689,
-     "min": 0.000598,
-     "max": 0.000809,
-     "build": 7.5922,
-     "startup": 0.000552,
-     "net": 0.00013700000000000008
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "comptime",
-     "median": 0.000635,
-     "min": 0.000583,
-     "max": 0.000808,
-     "build": 9.8411,
-     "startup": 0.000552,
-     "net": 8.300000000000007e-05
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.000825,
-     "min": 0.000751,
-     "max": 0.001729,
-     "build": 0.22,
-     "startup": 0.000669,
-     "net": 0.000156
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1175,
+       "low": 0.1175,
+       "high": 0.1175
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1546,
+       "low": 0.1546,
+       "high": 0.1546
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.22,
+       "low": 0.22,
+       "high": 0.22
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2359,
+       "low": 0.2359,
+       "high": 0.2359
+      },
+      {
+       "name": "Rust comptime",
+       "zane": false,
+       "value": 0.2458,
+       "low": 0.2458,
+       "high": 0.2458
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.2907,
+       "low": 0.2907,
+       "high": 0.2907
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.2993,
+       "low": 0.2993,
+       "high": 0.2993
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.3528,
+       "low": 0.3528,
+       "high": 0.3528
+      },
+      {
+       "name": "D comptime",
+       "zane": false,
+       "value": 0.3762,
+       "low": 0.3762,
+       "high": 0.3762
+      },
+      {
+       "name": "C++ comptime",
+       "zane": false,
+       "value": 0.437,
+       "low": 0.437,
+       "high": 0.437
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.5922,
+       "low": 7.5922,
+       "high": 7.5922
+      },
+      {
+       "name": "Zig comptime",
+       "zane": false,
+       "value": 9.8411,
+       "low": 9.8411,
+       "high": 9.8411
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "none"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "the whole program, because it reads no input"
+    },
+    {
+     "label": "Language differences",
+     "text": "The comptime rows use a comptime call in Zane, constexpr and consteval in C++, a const fn in Rust, an enum initializer in D and comptime in Zig. C, Go and OCaml have no such request."
+    }
+   ],
+   "notes": [
     "This fixed-bound sieve reads no input, so it is eligible for compile-time evaluation. The plain CGT contains three loops and the optimized CGT contains none. That shows loop elimination at the CGT stage, including the imported dependency bodies present in the optimized tree. It does not by itself establish that every operation was evaluated while compiling.",
-    "Every row's median is within 0.23 ms of its own language's startup median. Zane's, 0.486 ms, is the lowest of any row, and Rust's, 0.560 ms, the next; Zane's samples overlap those of comptime Rust and C. D's median is 172 \u00b5s, comptime D's 170 \u00b5s and comptime C++'s 92 \u00b5s below their own startup median, so those three net times are negative. The other rows take 7 \u00b5s (Zane), 12 \u00b5s (C++), 52 \u00b5s (Rust), 71 \u00b5s (comptime Rust), 83 \u00b5s (comptime Zig), 130 \u00b5s (C), 137 \u00b5s (Zig), 156 \u00b5s (OCaml) and 223 \u00b5s (Go) more than their startup. Differences this small sit inside the run's noise: D's own startup samples run from 0.704 to 1.35 ms. The single build measurements are 0.299 s for Zane, 0.291 s and 0.437 s for plain and comptime C++, and 7.59 s and 9.84 s for plain and comptime Zig."
-   ]
+    "Every row's median is within 0.23 ms of its own language's startup median. Zane's, 0.486 ms, is the lowest of any row, and Rust's, 0.560 ms, the next; Zane's samples overlap those of comptime Rust and C. D's median is 172 µs, comptime D's 170 µs and comptime C++'s 92 µs below their own startup median, so those three net times are negative. The other rows take 7 µs (Zane), 12 µs (C++), 52 µs (Rust), 71 µs (comptime Rust), 83 µs (comptime Zig), 130 µs (C), 137 µs (Zig), 156 µs (OCaml) and 223 µs (Go) more than their startup. Differences this small sit inside the run's noise: D's own startup samples run from 0.704 to 1.35 ms. The single build measurements are 0.299 s for Zane, 0.291 s and 0.437 s for plain and comptime C++, and 7.59 s and 9.84 s for plain and comptime Zig."
+   ],
+   "notes_stale": false
   },
   {
    "id": "trialdiv",
+   "name": "trialdiv",
    "title": "Counting primes by trial division",
-   "summary": "Builds a table of the primes below 4,000, then counts the primes up to N by dividing each number by the primes in the table. Integer division takes most of the time. The table is the same in every run, so a compiler may build it in advance.",
-   "memorybench": null,
-   "args": [
-    "10000000"
-   ],
-   "profile": "setup",
-   "profileText": "the fixed setup, but not the work that depends on the input",
-   "fold": {
-    "plain_loops": 6,
-    "optimized_loops": 6,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Counts the primes up to N by dividing each number by the primes below 4,000. It measures integer division.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.347765,
-     "min": 0.345036,
-     "max": 0.351735,
-     "build": 4.8043,
-     "startup": 0.000479,
-     "net": 0.347286
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.335654,
+       "low": 0.334859,
+       "high": 0.345908
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.335941,
+       "low": 0.334624,
+       "high": 0.33951299999999995
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.34221,
+       "low": 0.339215,
+       "high": 0.345535
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.34232799999999997,
+       "low": 0.33705799999999997,
+       "high": 0.34618899999999997
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.347286,
+       "low": 0.344557,
+       "high": 0.351256
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.350566,
+       "low": 0.342081,
+       "high": 0.353045
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.582214,
+       "low": 0.578899,
+       "high": 0.587335
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.5843999999999999,
+       "low": 0.578653,
+       "high": 0.599687
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.336131,
-     "min": 0.335336,
-     "max": 0.346385,
-     "build": 0.1624,
-     "startup": 0.000477,
-     "net": 0.335654
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.336131,
+       "low": 0.335336,
+       "high": 0.346385
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.336793,
+       "low": 0.335476,
+       "high": 0.340365
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.342836,
+       "low": 0.337566,
+       "high": 0.346697
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.343133,
+       "low": 0.340138,
+       "high": 0.346458
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.347765,
+       "low": 0.345036,
+       "high": 0.351735
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.351118,
+       "low": 0.342633,
+       "high": 0.353597
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.58317,
+       "low": 0.579855,
+       "high": 0.588291
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.585069,
+       "low": 0.579322,
+       "high": 0.600356
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.336793,
-     "min": 0.335476,
-     "max": 0.340365,
-     "build": 0.2935,
-     "startup": 0.000852,
-     "net": 0.335941
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.342836,
-     "min": 0.337566,
-     "max": 0.346697,
-     "build": 0.2707,
-     "startup": 0.000508,
-     "net": 0.34232799999999997
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.58317,
-     "min": 0.579855,
-     "max": 0.588291,
-     "build": 0.1028,
-     "startup": 0.000956,
-     "net": 0.582214
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.343133,
-     "min": 0.340138,
-     "max": 0.346458,
-     "build": 0.4402,
-     "startup": 0.000923,
-     "net": 0.34221
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.351118,
-     "min": 0.342633,
-     "max": 0.353597,
-     "build": 7.602,
-     "startup": 0.000552,
-     "net": 0.350566
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.585069,
-     "min": 0.579322,
-     "max": 0.600356,
-     "build": 0.2305,
-     "startup": 0.000669,
-     "net": 0.5843999999999999
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1028,
+       "low": 0.1028,
+       "high": 0.1028
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1624,
+       "low": 0.1624,
+       "high": 0.1624
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2305,
+       "low": 0.2305,
+       "high": 0.2305
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2707,
+       "low": 0.2707,
+       "high": 0.2707
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.2935,
+       "low": 0.2935,
+       "high": 0.2935
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4402,
+       "low": 0.4402,
+       "high": 0.4402
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 4.8043,
+       "low": 4.8043,
+       "high": 4.8043
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.602,
+       "low": 7.602,
+       "high": 7.602
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 10000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "the fixed setup, but not the work that depends on the input"
+    }
+   ],
+   "notes": [
     "The count reads N, while its prime-table setup has a fixed bound. The whole-tree CGT loop counts do not identify how much of that setup was evaluated while compiling. The compiler can evaluate and inline calls across core's package boundary, so those calls are not necessarily opaque.",
     "C, C++, Rust, D, Zane and Zig finish within 5% of each other, from 0.336 to 0.351 s. C's median is the lowest, and Zane's, 0.348 s, is 1.03 times as long; Zane's samples overlap those of C, Rust, D and Zig, so this run does not rank those five, and only C++'s row lies wholly below Zane's. Go takes 0.583 s and OCaml 0.585 s, both 1.68 times as long as Zane. Integer division dominates the loop. Zane's `/` gives zero for a zero divisor and wraps the one quotient that overflows, and the compiler tests for those two divisors on a branch marked unlikely, so the division itself is a bare `sdiv`."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "binarytrees",
+   "name": "binarytrees",
    "title": "Binary trees (Benchmarks Game)",
-   "summary": "Builds, walks and discards many short-lived perfect binary trees of depth up to N, while one large tree stays alive. It measures allocating and releasing many small objects. C, C++, Rust and Zig free each tree explicitly or when its owner goes out of scope. Go, D and OCaml use a garbage collector. In Zane each node owns its children, and the scope that holds a tree releases it.",
-   "memorybench": null,
-   "args": [
-    "16"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Builds, walks and discards many short-lived binary trees while one large tree stays alive. It measures allocating and releasing many small objects.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.046155,
-     "min": 0.045004,
-     "max": 0.047929,
-     "build": 0.3666,
-     "startup": 0.000479,
-     "net": 0.045676
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.035225,
+       "low": 0.034816,
+       "high": 0.035383
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.045676,
+       "low": 0.044525,
+       "high": 0.04745
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.153254,
+       "low": 0.151855,
+       "high": 0.159516
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.164913,
+       "low": 0.161605,
+       "high": 0.167869
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.206842,
+       "low": 0.202816,
+       "high": 0.21090299999999998
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.20972100000000002,
+       "low": 0.20613800000000002,
+       "high": 0.212569
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.254229,
+       "low": 0.24834299999999998,
+       "high": 0.26499
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.28375,
+       "low": 0.278687,
+       "high": 0.286214
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.16539,
-     "min": 0.162082,
-     "max": 0.168346,
-     "build": 0.1512,
-     "startup": 0.000477,
-     "net": 0.164913
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.035894,
+       "low": 0.035485,
+       "high": 0.036052
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.046155,
+       "low": 0.045004,
+       "high": 0.047929
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.15421,
+       "low": 0.152811,
+       "high": 0.160472
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.16539,
+       "low": 0.162082,
+       "high": 0.168346
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.20735,
+       "low": 0.203324,
+       "high": 0.211411
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.210573,
+       "low": 0.20699,
+       "high": 0.213421
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.255152,
+       "low": 0.249266,
+       "high": 0.265913
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.284302,
+       "low": 0.279239,
+       "high": 0.286766
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.210573,
-     "min": 0.20699,
-     "max": 0.213421,
-     "build": 0.4199,
-     "startup": 0.000852,
-     "net": 0.20972100000000002
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.20735,
-     "min": 0.203324,
-     "max": 0.211411,
-     "build": 0.2263,
-     "startup": 0.000508,
-     "net": 0.206842
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.15421,
-     "min": 0.152811,
-     "max": 0.160472,
-     "build": 0.1058,
-     "startup": 0.000956,
-     "net": 0.153254
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.255152,
-     "min": 0.249266,
-     "max": 0.265913,
-     "build": 0.4161,
-     "startup": 0.000923,
-     "net": 0.254229
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.284302,
-     "min": 0.279239,
-     "max": 0.286766,
-     "build": 7.8055,
-     "startup": 0.000552,
-     "net": 0.28375
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.035894,
-     "min": 0.035485,
-     "max": 0.036052,
-     "build": 0.2211,
-     "startup": 0.000669,
-     "net": 0.035225
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1058,
+       "low": 0.1058,
+       "high": 0.1058
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1512,
+       "low": 0.1512,
+       "high": 0.1512
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2211,
+       "low": 0.2211,
+       "high": 0.2211
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2263,
+       "low": 0.2263,
+       "high": 0.2263
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3666,
+       "low": 0.3666,
+       "high": 0.3666
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4161,
+       "low": 0.4161,
+       "high": 0.4161
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4199,
+       "low": 0.4199,
+       "high": 0.4199
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.8055,
+       "low": 7.8055,
+       "high": 7.8055
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 16"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "Go, D and OCaml use a garbage collector. In Zane the scope that holds a tree releases it, and in the others an owner or an explicit call does."
+    }
+   ],
+   "notes": [
     "This test measures a reference-based Zane program. Each reference node owns its children, parent construction takes both children rather than deep-copying completed subtrees, and checking a tree borrows it. This matches the ownership transfer of child pointers in C++ and Rust.",
     "OCaml is fastest at 0.0359 s, and Zane follows at 0.0462 s, 1.29 times as long. The rest are well behind: Go takes 0.154 s, C 0.165 s, Rust 0.207 s, C++ 0.211 s, D 0.255 s and Zig 0.284 s. Go, the next row after Zane, takes 3.34 times as long as Zane; C++ takes 4.56 times as long. Zane's slowest sample, 0.0479 s, is below the fastest of every row except OCaml.",
     "OCaml allocates the short-lived trees in its minor heap and collects them generationally; Go and D leave trees to their garbage collectors, while C, C++, Rust and Zig free them explicitly. Zane uses scope-based storage and teardown. These are whole-program results for different allocation and reclamation strategies; they do not isolate the cost of allocating, traversing, relocating or dropping a node."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "mandelbrot",
+   "name": "mandelbrot",
    "title": "Counting points in the Mandelbrot set",
-   "summary": "Repeats z = z\u00b2 + c up to 50 times for every point of an N by N grid, and counts the points that stay within radius 2. It measures floating-point arithmetic in a tight loop that can stop early. Every language does the same operations in the same order. The Benchmarks Game version writes a bitmap, and this one prints only the count.",
-   "memorybench": null,
-   "args": [
-    "3000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Counts the points of an N by N grid that stay within radius 2 for 50 rounds of z = z² + c. It measures floating-point arithmetic in a tight loop that can stop early.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.295439,
-     "min": 0.291604,
-     "max": 0.295625,
-     "build": 0.3343,
-     "startup": 0.000479,
-     "net": 0.29496
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.29496,
+       "low": 0.29112499999999997,
+       "high": 0.295146
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.299903,
+       "low": 0.298389,
+       "high": 0.312391
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.301095,
+       "low": 0.300377,
+       "high": 0.30211499999999997
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.3065,
+       "low": 0.297145,
+       "high": 0.309735
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.31283099999999997,
+       "low": 0.309521,
+       "high": 0.315988
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.31349,
+       "low": 0.31065899999999996,
+       "high": 0.324269
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.317923,
+       "low": 0.314765,
+       "high": 0.31939
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.6240979999999999,
+       "low": 0.607648,
+       "high": 0.6288039999999999
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.30038,
-     "min": 0.298866,
-     "max": 0.312868,
-     "build": 0.1479,
-     "startup": 0.000477,
-     "net": 0.299903
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.295439,
+       "low": 0.291604,
+       "high": 0.295625
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.30038,
+       "low": 0.298866,
+       "high": 0.312868
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.302018,
+       "low": 0.3013,
+       "high": 0.303038
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.307352,
+       "low": 0.297997,
+       "high": 0.310587
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.313339,
+       "low": 0.310029,
+       "high": 0.316496
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.314446,
+       "low": 0.311615,
+       "high": 0.325225
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.318475,
+       "low": 0.315317,
+       "high": 0.319942
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.624767,
+       "low": 0.608317,
+       "high": 0.629473
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.307352,
-     "min": 0.297997,
-     "max": 0.310587,
-     "build": 0.1777,
-     "startup": 0.000852,
-     "net": 0.3065
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.313339,
-     "min": 0.310029,
-     "max": 0.316496,
-     "build": 0.2124,
-     "startup": 0.000508,
-     "net": 0.31283099999999997
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.314446,
-     "min": 0.311615,
-     "max": 0.325225,
-     "build": 0.1059,
-     "startup": 0.000956,
-     "net": 0.31349
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.302018,
-     "min": 0.3013,
-     "max": 0.303038,
-     "build": 0.4162,
-     "startup": 0.000923,
-     "net": 0.301095
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.318475,
-     "min": 0.315317,
-     "max": 0.319942,
-     "build": 7.6604,
-     "startup": 0.000552,
-     "net": 0.317923
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.624767,
-     "min": 0.608317,
-     "max": 0.629473,
-     "build": 0.2142,
-     "startup": 0.000669,
-     "net": 0.6240979999999999
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1059,
+       "low": 0.1059,
+       "high": 0.1059
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1479,
+       "low": 0.1479,
+       "high": 0.1479
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.1777,
+       "low": 0.1777,
+       "high": 0.1777
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2124,
+       "low": 0.2124,
+       "high": 0.2124
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2142,
+       "low": 0.2142,
+       "high": 0.2142
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3343,
+       "low": 0.3343,
+       "high": 0.3343
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4162,
+       "low": 0.4162,
+       "high": 0.4162
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.6604,
+       "low": 7.6604,
+       "high": 7.6604
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 3000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    }
+   ],
+   "notes": [
     "The arithmetic workload uses no dynamic collections. Zane is fastest at 0.295 s, and its slowest sample, 0.296 s, is below every other row's fastest. C takes 0.300 s, 1.02 times as long, D 0.302 s, C++ 0.307 s, Rust 0.313 s, Go 0.314 s, Zig 0.318 s and OCaml 0.625 s, 2.11 times as long as Zane.",
     "Optimized builds expose core's arithmetic bodies to LLVM, so arithmetic does not remain an out-of-line call into a separately compiled object. The programs are not identical in how they express the inner loop."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "fannkuch",
+   "name": "fannkuch",
    "title": "Fannkuch-redux (Benchmarks Game)",
-   "summary": "Visits every permutation of N items. For each one, it reverses the first k + 1 items, where k is the first item, until the first item is 0. It measures reading and rewriting short integer lists in place. Zane has no while loop, so the Zane program flips by recursion and visits the N! permutations in a counted loop.",
-   "memorybench": null,
-   "args": [
-    "10"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 9,
-    "optimized_loops": 9,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Visits every permutation of N items and reverses its first items, over and over, until item 0 comes first. It measures reading and rewriting short integer lists in place.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.11532,
-     "min": 0.113991,
-     "max": 0.115711,
-     "build": 0.3558,
-     "startup": 0.000479,
-     "net": 0.11484100000000001
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.11484100000000001,
+       "low": 0.113512,
+       "high": 0.115232
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.12847099999999997,
+       "low": 0.12542299999999998,
+       "high": 0.130106
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.128555,
+       "low": 0.12806900000000002,
+       "high": 0.131505
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.129475,
+       "low": 0.127243,
+       "high": 0.131354
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.134062,
+       "low": 0.13206199999999998,
+       "high": 0.137181
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.134872,
+       "low": 0.133885,
+       "high": 0.136469
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.13907799999999998,
+       "low": 0.138629,
+       "high": 0.14194099999999998
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.167666,
+       "low": 0.165032,
+       "high": 0.171566
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.129952,
-     "min": 0.12772,
-     "max": 0.131831,
-     "build": 0.1578,
-     "startup": 0.000477,
-     "net": 0.129475
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.11532,
+       "low": 0.113991,
+       "high": 0.115711
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.129407,
+       "low": 0.128921,
+       "high": 0.132357
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.129427,
+       "low": 0.126379,
+       "high": 0.131062
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.129952,
+       "low": 0.12772,
+       "high": 0.131831
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.134985,
+       "low": 0.132985,
+       "high": 0.138104
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.135541,
+       "low": 0.134554,
+       "high": 0.137138
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.139586,
+       "low": 0.139137,
+       "high": 0.142449
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.168218,
+       "low": 0.165584,
+       "high": 0.172118
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.129407,
-     "min": 0.128921,
-     "max": 0.132357,
-     "build": 0.3397,
-     "startup": 0.000852,
-     "net": 0.128555
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.139586,
-     "min": 0.139137,
-     "max": 0.142449,
-     "build": 0.2625,
-     "startup": 0.000508,
-     "net": 0.13907799999999998
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.129427,
-     "min": 0.126379,
-     "max": 0.131062,
-     "build": 0.1079,
-     "startup": 0.000956,
-     "net": 0.12847099999999997
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.134985,
-     "min": 0.132985,
-     "max": 0.138104,
-     "build": 0.4477,
-     "startup": 0.000923,
-     "net": 0.134062
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.168218,
-     "min": 0.165584,
-     "max": 0.172118,
-     "build": 7.5567,
-     "startup": 0.000552,
-     "net": 0.167666
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.135541,
-     "min": 0.134554,
-     "max": 0.137138,
-     "build": 0.2085,
-     "startup": 0.000669,
-     "net": 0.134872
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1079,
+       "low": 0.1079,
+       "high": 0.1079
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1578,
+       "low": 0.1578,
+       "high": 0.1578
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2085,
+       "low": 0.2085,
+       "high": 0.2085
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2625,
+       "low": 0.2625,
+       "high": 0.2625
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.3397,
+       "low": 0.3397,
+       "high": 0.3397
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3558,
+       "low": 0.3558,
+       "high": 0.3558
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4477,
+       "low": 0.4477,
+       "high": 0.4477
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.5567,
+       "low": 7.5567,
+       "high": 7.5567
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 10"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "Zane has no while loop, so its program flips by recursion."
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.115 s, followed by C++ and Go at 0.129 s and C at 0.130 s. D takes 0.135 s, OCaml 0.136 s, Rust 0.140 s and Zig 0.168 s. C++ and Go take 1.12 times as long as Zane and C 1.13 times as long. Zane's slowest sample, 0.116 s, is below every other row's fastest.",
     "The Zane program indexes and rewrites small lists in place. Its shape also differs: flips are counted by recursion and the next permutation is found in a bounded loop that returns early. Those source differences make this a comparison of whole programs; this timing run does not isolate the cost of the list operations."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "entities",
+   "name": "entities",
    "title": "Scanning a list of entities",
-   "summary": "Fills a list with N entities of four 8-byte fields, then sums one field over the whole list 100 times. It measures reading memory in order. Every language except OCaml stores the entities side by side in the list. An OCaml record that mixes integers and floats is a separate heap block, so the OCaml array holds pointers.",
-   "memorybench": "4",
-   "args": [
-    "3000000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Fills a list with N entities of 32 bytes, then sums one field over the whole list 100 times. It measures reading memory in order.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.445747,
-     "min": 0.444263,
-     "max": 0.447806,
-     "build": 0.315,
-     "startup": 0.000479,
-     "net": 0.445268
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.445268,
+       "low": 0.443784,
+       "high": 0.447327
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.46154,
+       "low": 0.45783799999999997,
+       "high": 0.46499
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.462708,
+       "low": 0.460708,
+       "high": 0.463486
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.46404,
+       "low": 0.462802,
+       "high": 0.466265
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.48556499999999997,
+       "low": 0.480145,
+       "high": 0.509841
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.502511,
+       "low": 0.498242,
+       "high": 0.507718
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.5112840000000001,
+       "low": 0.507818,
+       "high": 0.5139790000000001
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.220269,
+       "low": 1.204707,
+       "high": 1.232289
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.463185,
-     "min": 0.461185,
-     "max": 0.463963,
-     "build": 0.1503,
-     "startup": 0.000477,
-     "net": 0.462708
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.445747,
+       "low": 0.444263,
+       "high": 0.447806
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.462048,
+       "low": 0.458346,
+       "high": 0.465498
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.463185,
+       "low": 0.461185,
+       "high": 0.463963
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.464963,
+       "low": 0.463725,
+       "high": 0.467188
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.486417,
+       "low": 0.480997,
+       "high": 0.510693
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.503063,
+       "low": 0.498794,
+       "high": 0.50827
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.51224,
+       "low": 0.508774,
+       "high": 0.514935
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.220938,
+       "low": 1.205376,
+       "high": 1.232958
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.486417,
-     "min": 0.480997,
-     "max": 0.510693,
-     "build": 0.2798,
-     "startup": 0.000852,
-     "net": 0.48556499999999997
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.462048,
-     "min": 0.458346,
-     "max": 0.465498,
-     "build": 0.251,
-     "startup": 0.000508,
-     "net": 0.46154
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.51224,
-     "min": 0.508774,
-     "max": 0.514935,
-     "build": 0.1043,
-     "startup": 0.000956,
-     "net": 0.5112840000000001
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.464963,
-     "min": 0.463725,
-     "max": 0.467188,
-     "build": 0.4113,
-     "startup": 0.000923,
-     "net": 0.46404
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.503063,
-     "min": 0.498794,
-     "max": 0.50827,
-     "build": 7.4455,
-     "startup": 0.000552,
-     "net": 0.502511
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 1.220938,
-     "min": 1.205376,
-     "max": 1.232958,
-     "build": 0.2241,
-     "startup": 0.000669,
-     "net": 1.220269
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1043,
+       "low": 0.1043,
+       "high": 0.1043
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1503,
+       "low": 0.1503,
+       "high": 0.1503
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2241,
+       "low": 0.2241,
+       "high": 0.2241
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.251,
+       "low": 0.251,
+       "high": 0.251
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.2798,
+       "low": 0.2798,
+       "high": 0.2798
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.315,
+       "low": 0.315,
+       "high": 0.315
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4113,
+       "low": 0.4113,
+       "high": 0.4113
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.4455,
+       "low": 7.4455,
+       "high": 7.4455
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 3000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "OCaml's array holds pointers to the entities. The others store them side by side."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T4",
+       "href": "../memorybench/#t4"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Each version except OCaml stores entities inline and scans 96 MB of entity data. OCaml's array holds pointers to records, and a record mixing ints and floats boxes each float, so it reads more memory through more indirection. Zane is fastest at 0.446 s, and its slowest sample, 0.448 s, is below every other row's fastest. Rust takes 0.462 s, C 0.463 s and D 0.465 s, each 1.04 times as long as Zane. C++ takes 0.486 s, 1.09 times as long, Zig 0.503 s, Go 0.512 s and OCaml 1.22 s.",
     "Zane's scan compiles to the same loop as C's: four entities per iteration, each hp added into one running total. Allocation, initialization and scanning all contribute to the whole-process measurement, which does not separate them."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "listgrowth",
+   "name": "listgrowth",
    "title": "Growing a list by appending",
-   "summary": "Appends N entities one at a time to an empty list, discards the list, and repeats this 20 times. It measures how a list reallocates its storage as it fills. No program reserves space in advance, so each language's own growth policy applies.",
-   "memorybench": "5",
-   "args": [
-    "2000000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 3,
-    "optimized_loops": 3,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Appends N entities one at a time to an empty list and discards it, 20 times over. It measures how a list reallocates its storage as it fills, because no program reserves space in advance.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.408458,
-     "min": 0.405486,
-     "max": 0.418651,
-     "build": 0.3316,
-     "startup": 0.000479,
-     "net": 0.407979
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.407979,
+       "low": 0.405007,
+       "high": 0.418172
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.43178,
+       "low": 0.424047,
+       "high": 0.432411
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.441725,
+       "low": 0.435711,
+       "high": 0.443111
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.540079,
+       "low": 0.536131,
+       "high": 0.550855
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.743972,
+       "low": 0.739235,
+       "high": 0.75222
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.8761,
+       "low": 0.870417,
+       "high": 0.8865620000000001
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 1.907855,
+       "low": 1.81833,
+       "high": 1.92184
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 2.5076460000000003,
+       "low": 2.4879040000000003,
+       "high": 2.601868
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.442202,
-     "min": 0.436188,
-     "max": 0.443588,
-     "build": 0.1571,
-     "startup": 0.000477,
-     "net": 0.441725
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.408458,
+       "low": 0.405486,
+       "high": 0.418651
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.432288,
+       "low": 0.424555,
+       "high": 0.432919
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.442202,
+       "low": 0.436188,
+       "high": 0.443588
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.540631,
+       "low": 0.536683,
+       "high": 0.551407
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.744895,
+       "low": 0.740158,
+       "high": 0.753143
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.876952,
+       "low": 0.871269,
+       "high": 0.887414
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 1.908811,
+       "low": 1.819286,
+       "high": 1.922796
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 2.508315,
+       "low": 2.488573,
+       "high": 2.602537
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.876952,
-     "min": 0.871269,
-     "max": 0.887414,
-     "build": 0.2648,
-     "startup": 0.000852,
-     "net": 0.8761
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.432288,
-     "min": 0.424555,
-     "max": 0.432919,
-     "build": 0.2161,
-     "startup": 0.000508,
-     "net": 0.43178
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 1.908811,
-     "min": 1.819286,
-     "max": 1.922796,
-     "build": 0.1072,
-     "startup": 0.000956,
-     "net": 1.907855
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.744895,
-     "min": 0.740158,
-     "max": 0.753143,
-     "build": 0.4168,
-     "startup": 0.000923,
-     "net": 0.743972
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.540631,
-     "min": 0.536683,
-     "max": 0.551407,
-     "build": 7.5065,
-     "startup": 0.000552,
-     "net": 0.540079
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 2.508315,
-     "min": 2.488573,
-     "max": 2.602537,
-     "build": 0.2265,
-     "startup": 0.000669,
-     "net": 2.5076460000000003
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1072,
+       "low": 0.1072,
+       "high": 0.1072
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1571,
+       "low": 0.1571,
+       "high": 0.1571
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2161,
+       "low": 0.2161,
+       "high": 0.2161
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2265,
+       "low": 0.2265,
+       "high": 0.2265
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.2648,
+       "low": 0.2648,
+       "high": 0.2648
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3316,
+       "low": 0.3316,
+       "high": 0.3316
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4168,
+       "low": 0.4168,
+       "high": 0.4168
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.5065,
+       "low": 7.5065,
+       "high": 7.5065
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 2000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T5",
+       "href": "../memorybench/#t5"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.408 s, followed by Rust at 0.432 s and C at 0.442 s, 1.06 and 1.08 times as long. Zane's slowest sample, 0.419 s, is below every other row's fastest. Zig takes 0.541 s, D 0.745 s, C++ 0.877 s, Go 1.91 s and OCaml 2.51 s.",
-    "Each language grows its list by its own policy. Zane's backing store starts at a 128-byte block and doubles (memory.md \u00a73.6); C doubles from four elements through realloc. Each round reads only the final entity's hp and the list's size into a checksum; there is no full-list sum. The measurement includes appending, initialization, growth and teardown, and does not separate allocation costs from indexing or arithmetic."
-   ]
+    "Each language grows its list by its own policy. Zane's backing store starts at a 128-byte block and doubles (memory.md §3.6); C doubles from four elements through realloc. Each round reads only the final entity's hp and the list's size into a checksum; there is no full-list sum. The measurement includes appending, initialization, growth and teardown, and does not separate allocation costs from indexing or arithmetic."
+   ],
+   "notes_stale": false
   },
   {
    "id": "ntree",
+   "name": "ntree",
    "title": "Building and releasing a tree of lists",
-   "summary": "Builds a complete four-way tree N levels deep, counts its nodes and releases it, 10 times over. Every node holds a growable list of its children, so a release has to reach every node and every child list. In Go, D and OCaml the garbage collector does that work.",
-   "memorybench": "10",
-   "args": [
-    "10"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Builds a four-way tree N levels deep, counts its nodes and releases it, 10 times over. Every node holds a growable list of its children.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.133017,
-     "min": 0.129785,
-     "max": 0.170923,
-     "build": 0.3243,
-     "startup": 0.000479,
-     "net": 0.132538
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.132538,
+       "low": 0.129306,
+       "high": 0.17044399999999998
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.255751,
+       "low": 0.254116,
+       "high": 0.259009
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.34549399999999997,
+       "low": 0.338181,
+       "high": 0.36423099999999997
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.354226,
+       "low": 0.339544,
+       "high": 0.374458
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.559153,
+       "low": 0.5484260000000001,
+       "high": 0.567543
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.786119,
+       "low": 0.773465,
+       "high": 0.801796
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 1.004571,
+       "low": 0.991944,
+       "high": 1.017532
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.042533,
+       "low": 1.036212,
+       "high": 1.056082
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.345971,
-     "min": 0.338658,
-     "max": 0.364708,
-     "build": 0.1585,
-     "startup": 0.000477,
-     "net": 0.34549399999999997
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.133017,
+       "low": 0.129785,
+       "high": 0.170923
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.256259,
+       "low": 0.254624,
+       "high": 0.259517
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.345971,
+       "low": 0.338658,
+       "high": 0.364708
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.355182,
+       "low": 0.3405,
+       "high": 0.375414
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.560005,
+       "low": 0.549278,
+       "high": 0.568395
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.786671,
+       "low": 0.774017,
+       "high": 0.802348
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 1.005494,
+       "low": 0.992867,
+       "high": 1.018455
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.043202,
+       "low": 1.036881,
+       "high": 1.056751
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.560005,
-     "min": 0.549278,
-     "max": 0.568395,
-     "build": 0.4223,
-     "startup": 0.000852,
-     "net": 0.559153
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.256259,
-     "min": 0.254624,
-     "max": 0.259517,
-     "build": 0.2258,
-     "startup": 0.000508,
-     "net": 0.255751
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.355182,
-     "min": 0.3405,
-     "max": 0.375414,
-     "build": 0.0974,
-     "startup": 0.000956,
-     "net": 0.354226
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 1.005494,
-     "min": 0.992867,
-     "max": 1.018455,
-     "build": 0.4116,
-     "startup": 0.000923,
-     "net": 1.004571
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.786671,
-     "min": 0.774017,
-     "max": 0.802348,
-     "build": 7.5448,
-     "startup": 0.000552,
-     "net": 0.786119
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 1.043202,
-     "min": 1.036881,
-     "max": 1.056751,
-     "build": 0.2192,
-     "startup": 0.000669,
-     "net": 1.042533
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.0974,
+       "low": 0.0974,
+       "high": 0.0974
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1585,
+       "low": 0.1585,
+       "high": 0.1585
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2192,
+       "low": 0.2192,
+       "high": 0.2192
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2258,
+       "low": 0.2258,
+       "high": 0.2258
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3243,
+       "low": 0.3243,
+       "high": 0.3243
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4116,
+       "low": 0.4116,
+       "high": 0.4116
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4223,
+       "low": 0.4223,
+       "high": 0.4223
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.5448,
+       "low": 7.5448,
+       "high": 7.5448
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 10"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "Go, D and OCaml leave the release to the garbage collector."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T10",
+       "href": "../memorybench/#t10"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.133 s, followed by Rust at 0.256 s, C at 0.346 s and Go at 0.355 s. C++ takes 0.560 s, Zig 0.787 s, D 1.01 s and OCaml 1.04 s. Rust takes 1.93 times as long as Zane and C++ takes 4.21 times as long. Zane's slowest sample, 0.171 s, is below every other row's fastest.",
     "Rust's Vec\u003cNode> stores children inline, allocating once per internal node. The other versions allocate nodes separately and retain references or pointers to them, so the representations do different allocation work. Zane's nodes own lists of child references; constructing and dropping the tree includes both node and child-list storage. In Go, D and OCaml the collector handles reclamation at times of its own choosing."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "treecopy",
+   "name": "treecopy",
    "title": "Copying a whole tree",
-   "summary": "Builds a perfect binary tree N levels deep, then 20 times copies it, sums the copy and discards it. It measures allocating and copying nested data. The Zane tree is a value type, so an ordinary assignment copies all of it. The other languages call a clone function, written by hand or derived by the compiler.",
-   "memorybench": "14",
-   "args": [
-    "18"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 2,
-    "optimized_loops": 2,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Builds a binary tree N levels deep, then 20 times copies it, sums the copy and discards it. It measures allocating and copying nested data.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.081376,
-     "min": 0.080672,
-     "max": 0.088163,
-     "build": 0.3519,
-     "startup": 0.000479,
-     "net": 0.08089700000000001
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.08089700000000001,
+       "low": 0.080193,
+       "high": 0.08768400000000001
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.15823299999999998,
+       "low": 0.153894,
+       "high": 0.160678
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.179729,
+       "low": 0.177286,
+       "high": 0.182824
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.18355200000000002,
+       "low": 0.180769,
+       "high": 0.19340200000000002
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.212938,
+       "low": 0.208786,
+       "high": 0.216469
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.23810900000000002,
+       "low": 0.235477,
+       "high": 0.24196700000000002
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.272902,
+       "low": 0.26988,
+       "high": 0.276062
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.31765,
+       "low": 0.314057,
+       "high": 0.354964
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.15871,
-     "min": 0.154371,
-     "max": 0.161155,
-     "build": 0.1627,
-     "startup": 0.000477,
-     "net": 0.15823299999999998
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.081376,
+       "low": 0.080672,
+       "high": 0.088163
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.15871,
+       "low": 0.154371,
+       "high": 0.161155
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.180685,
+       "low": 0.178242,
+       "high": 0.18378
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.184404,
+       "low": 0.181621,
+       "high": 0.194254
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.213607,
+       "low": 0.209455,
+       "high": 0.217138
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.238661,
+       "low": 0.236029,
+       "high": 0.242519
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.27341,
+       "low": 0.270388,
+       "high": 0.27657
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.318573,
+       "low": 0.31498,
+       "high": 0.355887
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.184404,
-     "min": 0.181621,
-     "max": 0.194254,
-     "build": 0.3694,
-     "startup": 0.000852,
-     "net": 0.18355200000000002
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.27341,
-     "min": 0.270388,
-     "max": 0.27657,
-     "build": 0.2213,
-     "startup": 0.000508,
-     "net": 0.272902
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.180685,
-     "min": 0.178242,
-     "max": 0.18378,
-     "build": 0.1084,
-     "startup": 0.000956,
-     "net": 0.179729
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.318573,
-     "min": 0.31498,
-     "max": 0.355887,
-     "build": 0.413,
-     "startup": 0.000923,
-     "net": 0.31765
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.238661,
-     "min": 0.236029,
-     "max": 0.242519,
-     "build": 7.58,
-     "startup": 0.000552,
-     "net": 0.23810900000000002
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.213607,
-     "min": 0.209455,
-     "max": 0.217138,
-     "build": 0.217,
-     "startup": 0.000669,
-     "net": 0.212938
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1084,
+       "low": 0.1084,
+       "high": 0.1084
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1627,
+       "low": 0.1627,
+       "high": 0.1627
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.217,
+       "low": 0.217,
+       "high": 0.217
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2213,
+       "low": 0.2213,
+       "high": 0.2213
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3519,
+       "low": 0.3519,
+       "high": 0.3519
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.3694,
+       "low": 0.3694,
+       "high": 0.3694
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.413,
+       "low": 0.413,
+       "high": 0.413
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.58,
+       "low": 7.58,
+       "high": 7.58
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 18"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "The Zane tree is a value type, so an assignment copies all of it. The others call a clone function."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T14",
+       "href": "../memorybench/#t14"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.0814 s, compared with 0.159 s for C, 0.181 s for Go, 0.184 s for C++, 0.214 s for OCaml, 0.239 s for Zig, 0.273 s for Rust and 0.319 s for D. C takes 1.95 times as long as Zane and C++ takes 2.27 times as long. Zane's slowest sample, 0.0882 s, is below every other row's fastest.",
-    "Unlike binarytrees, this test deliberately retains value types and full-tree copying. A Zane value copy allocates every boxed payload afresh, so the two trees share nothing (memory.md \u00a72.3); the other languages clone the tree as well. The original is read after the last copy, so replacing that copy with a move would change the workload. Allocation and deep-copy work remain even when calls across core's package boundary can be optimized."
-   ]
+    "Unlike binarytrees, this test deliberately retains value types and full-tree copying. A Zane value copy allocates every boxed payload afresh, so the two trees share nothing (memory.md §2.3); the other languages clone the tree as well. The original is read after the last copy, so replacing that copy with a move would change the workload. Allocation and deep-copy work remain even when calls across core's package boundary can be optimized."
+   ],
+   "notes_stale": false
   },
   {
    "id": "nbody",
+   "name": "nbody",
    "title": "N-body simulation (Benchmarks Game)",
-   "summary": "Simulates the Sun and the four gas giants for N steps, and prints the system's energy before and after in billionths. It measures floating-point arithmetic, with a square root in the inner loop, over five bodies. The starting positions are fixed, so a compiler may compute the starting energy in advance.",
-   "memorybench": null,
-   "args": [
-    "5000000"
-   ],
-   "profile": "setup",
-   "profileText": "the fixed setup, but not the work that depends on the input",
-   "fold": {
-    "plain_loops": 8,
-    "optimized_loops": 8,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Simulates the Sun and the four gas giants for N steps. It measures floating-point arithmetic, with a square root in the inner loop, over five bodies.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.146466,
-     "min": 0.143128,
-     "max": 0.147559,
-     "build": 0.3447,
-     "startup": 0.000479,
-     "net": 0.145987
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.11067300000000001,
+       "low": 0.108141,
+       "high": 0.11407
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.145987,
+       "low": 0.142649,
+       "high": 0.14708
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.146618,
+       "low": 0.14432,
+       "high": 0.148371
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.147391,
+       "low": 0.145643,
+       "high": 0.150624
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.14914,
+       "low": 0.148341,
+       "high": 0.153809
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.149648,
+       "low": 0.149367,
+       "high": 0.151437
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.156129,
+       "low": 0.155633,
+       "high": 0.157941
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.211863,
+       "low": 0.21062499999999998,
+       "high": 0.22078699999999998
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.147868,
-     "min": 0.14612,
-     "max": 0.151101,
-     "build": 0.1684,
-     "startup": 0.000477,
-     "net": 0.147391
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.111225,
+       "low": 0.108693,
+       "high": 0.114622
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.146466,
+       "low": 0.143128,
+       "high": 0.147559
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.147541,
+       "low": 0.145243,
+       "high": 0.149294
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.147868,
+       "low": 0.14612,
+       "high": 0.151101
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.149992,
+       "low": 0.149193,
+       "high": 0.154661
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.150156,
+       "low": 0.149875,
+       "high": 0.151945
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.156798,
+       "low": 0.156302,
+       "high": 0.15861
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.212819,
+       "low": 0.211581,
+       "high": 0.221743
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.149992,
-     "min": 0.149193,
-     "max": 0.154661,
-     "build": 0.2625,
-     "startup": 0.000852,
-     "net": 0.14914
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.150156,
-     "min": 0.149875,
-     "max": 0.151945,
-     "build": 0.2533,
-     "startup": 0.000508,
-     "net": 0.149648
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.212819,
-     "min": 0.211581,
-     "max": 0.221743,
-     "build": 0.1097,
-     "startup": 0.000956,
-     "net": 0.211863
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.147541,
-     "min": 0.145243,
-     "max": 0.149294,
-     "build": 0.4254,
-     "startup": 0.000923,
-     "net": 0.146618
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.111225,
-     "min": 0.108693,
-     "max": 0.114622,
-     "build": 7.6318,
-     "startup": 0.000552,
-     "net": 0.11067300000000001
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.156798,
-     "min": 0.156302,
-     "max": 0.15861,
-     "build": 0.2247,
-     "startup": 0.000669,
-     "net": 0.156129
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1097,
+       "low": 0.1097,
+       "high": 0.1097
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1684,
+       "low": 0.1684,
+       "high": 0.1684
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2247,
+       "low": 0.2247,
+       "high": 0.2247
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2533,
+       "low": 0.2533,
+       "high": 0.2533
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.2625,
+       "low": 0.2625,
+       "high": 0.2625
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3447,
+       "low": 0.3447,
+       "high": 0.3447
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4254,
+       "low": 0.4254,
+       "high": 0.4254
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.6318,
+       "low": 7.6318,
+       "high": 7.6318
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 5000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "the fixed setup, but not the work that depends on the input"
+    }
+   ],
+   "notes": [
     "The five bodies' starting state is fixed and only the step count is read, so the setup is eligible for compile-time evaluation; the whole-tree CGT loop counts do not show how much of it was. Every version does the same floating-point operations in the same order and prints the same energies.",
     "Zig is fastest at 0.111 s, well ahead of the rest. Zane follows at 0.146 s, 1.32 times as long as Zig, and D and C at 0.148 s; Zane's samples overlap D's and C's, so this run does not rank the three. C++ and Rust take 0.150 s, OCaml 0.157 s and Go 0.213 s, and those four rows lie wholly above Zane's. The timing does not identify what Zig's build does differently in the pair loop."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "spectralnorm",
+   "name": "spectralnorm",
    "title": "Spectral norm (Benchmarks Game)",
-   "summary": "Approximates the largest singular value of an infinite matrix from its N by N corner, with 10 rounds of the power method. The program computes each matrix entry when it needs one instead of storing it. It measures floating-point division and multiplication over lists, on one thread.",
-   "memorybench": null,
-   "args": [
-    "2000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 8,
-    "optimized_loops": 8,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Approximates the largest singular value of an infinite matrix from its N by N corner. It measures floating- point division and multiplication over lists, on one thread.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.10811,
-     "min": 0.106701,
-     "max": 0.110541,
-     "build": 0.356,
-     "startup": 0.000479,
-     "net": 0.107631
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.106932,
+       "low": 0.106214,
+       "high": 0.11049700000000001
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.107631,
+       "low": 0.10622200000000001,
+       "high": 0.11006200000000001
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.107809,
+       "low": 0.105283,
+       "high": 0.10985400000000001
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.10979,
+       "low": 0.109373,
+       "high": 0.11147299999999999
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.111694,
+       "low": 0.111237,
+       "high": 0.112952
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.11198799999999999,
+       "low": 0.10968699999999999,
+       "high": 0.113455
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.112277,
+       "low": 0.110024,
+       "high": 0.114088
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.293729,
+       "low": 0.291895,
+       "high": 0.306061
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.112465,
-     "min": 0.110164,
-     "max": 0.113932,
-     "build": 0.169,
-     "startup": 0.000477,
-     "net": 0.11198799999999999
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.10744,
+       "low": 0.106722,
+       "high": 0.111005
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.10811,
+       "low": 0.106701,
+       "high": 0.110541
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.108732,
+       "low": 0.106206,
+       "high": 0.110777
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.110642,
+       "low": 0.110225,
+       "high": 0.112325
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.112246,
+       "low": 0.111789,
+       "high": 0.113504
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.112465,
+       "low": 0.110164,
+       "high": 0.113932
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.113233,
+       "low": 0.11098,
+       "high": 0.115044
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.294398,
+       "low": 0.292564,
+       "high": 0.30673
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.110642,
-     "min": 0.110225,
-     "max": 0.112325,
-     "build": 0.3204,
-     "startup": 0.000852,
-     "net": 0.10979
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.10744,
-     "min": 0.106722,
-     "max": 0.111005,
-     "build": 0.2594,
-     "startup": 0.000508,
-     "net": 0.106932
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.113233,
-     "min": 0.11098,
-     "max": 0.115044,
-     "build": 0.1028,
-     "startup": 0.000956,
-     "net": 0.112277
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.108732,
-     "min": 0.106206,
-     "max": 0.110777,
-     "build": 0.4222,
-     "startup": 0.000923,
-     "net": 0.107809
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.112246,
-     "min": 0.111789,
-     "max": 0.113504,
-     "build": 7.5574,
-     "startup": 0.000552,
-     "net": 0.111694
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.294398,
-     "min": 0.292564,
-     "max": 0.30673,
-     "build": 0.2175,
-     "startup": 0.000669,
-     "net": 0.293729
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1028,
+       "low": 0.1028,
+       "high": 0.1028
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.169,
+       "low": 0.169,
+       "high": 0.169
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2175,
+       "low": 0.2175,
+       "high": 0.2175
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2594,
+       "low": 0.2594,
+       "high": 0.2594
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.3204,
+       "low": 0.3204,
+       "high": 0.3204
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.356,
+       "low": 0.356,
+       "high": 0.356
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4222,
+       "low": 0.4222,
+       "high": 0.4222
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.5574,
+       "low": 7.5574,
+       "high": 7.5574
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 2000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    }
+   ],
+   "notes": [
     "Every row except OCaml finishes within 6% of the fastest, from Rust at 0.107 s to Go at 0.113 s. Zane takes 0.108 s, D 0.109 s, C++ 0.111 s, and Zig and C 0.112 s. Zane's samples overlap those of Rust, D, C++ and C, so this run does not rank the five; only Zig's and Go's rows lie wholly above Zane's. OCaml takes 0.294 s. The work is a dense matrix-vector product whose entries are computed on the fly, so it is dominated by floating-point division and multiplication rather than by memory."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "allocfree",
+   "name": "allocfree",
    "title": "Allocating objects and releasing them in random order",
-   "summary": "Allocates N small objects into a list, then removes them in random order by moving the last object into each gap, 10 times over. It measures how an allocator handles small objects that are not freed in the order they were allocated. In Go, D and OCaml the garbage collector decides when to reclaim the removed objects.",
-   "memorybench": "1 and 2",
-   "args": [
-    "1000000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Allocates N small objects, then releases them in random order, 10 times over. It measures how an allocator handles objects that are not freed in the order they were allocated.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.221731,
-     "min": 0.21596,
-     "max": 0.222814,
-     "build": 0.3149,
-     "startup": 0.000479,
-     "net": 0.221252
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.221252,
+       "low": 0.215481,
+       "high": 0.222335
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.382982,
+       "low": 0.378479,
+       "high": 0.389191
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.439332,
+       "low": 0.419373,
+       "high": 0.482137
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.742785,
+       "low": 0.7329600000000001,
+       "high": 0.748109
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.83355,
+       "low": 0.827199,
+       "high": 0.8371660000000001
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.856939,
+       "low": 0.852252,
+       "high": 0.867434
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.9049250000000001,
+       "low": 0.892511,
+       "high": 0.913101
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.249464,
+       "low": 1.246135,
+       "high": 1.2848359999999999
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.834027,
-     "min": 0.827676,
-     "max": 0.837643,
-     "build": 0.1527,
-     "startup": 0.000477,
-     "net": 0.83355
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.221731,
+       "low": 0.21596,
+       "high": 0.222814
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.383905,
+       "low": 0.379402,
+       "high": 0.390114
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.440288,
+       "low": 0.420329,
+       "high": 0.483093
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.743337,
+       "low": 0.733512,
+       "high": 0.748661
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.834027,
+       "low": 0.827676,
+       "high": 0.837643
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.857447,
+       "low": 0.85276,
+       "high": 0.867942
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.905777,
+       "low": 0.893363,
+       "high": 0.913953
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 1.250133,
+       "low": 1.246804,
+       "high": 1.285505
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.905777,
-     "min": 0.893363,
-     "max": 0.913953,
-     "build": 0.4117,
-     "startup": 0.000852,
-     "net": 0.9049250000000001
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.857447,
-     "min": 0.85276,
-     "max": 0.867942,
-     "build": 0.2349,
-     "startup": 0.000508,
-     "net": 0.856939
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.440288,
-     "min": 0.420329,
-     "max": 0.483093,
-     "build": 0.1096,
-     "startup": 0.000956,
-     "net": 0.439332
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.383905,
-     "min": 0.379402,
-     "max": 0.390114,
-     "build": 0.4292,
-     "startup": 0.000923,
-     "net": 0.382982
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.743337,
-     "min": 0.733512,
-     "max": 0.748661,
-     "build": 7.7202,
-     "startup": 0.000552,
-     "net": 0.742785
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 1.250133,
-     "min": 1.246804,
-     "max": 1.285505,
-     "build": 0.2269,
-     "startup": 0.000669,
-     "net": 1.249464
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1096,
+       "low": 0.1096,
+       "high": 0.1096
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1527,
+       "low": 0.1527,
+       "high": 0.1527
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2269,
+       "low": 0.2269,
+       "high": 0.2269
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2349,
+       "low": 0.2349,
+       "high": 0.2349
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3149,
+       "low": 0.3149,
+       "high": 0.3149
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4117,
+       "low": 0.4117,
+       "high": 0.4117
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4292,
+       "low": 0.4292,
+       "high": 0.4292
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.7202,
+       "low": 7.7202,
+       "high": 7.7202
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 1000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "In Go, D and OCaml the garbage collector decides when to reclaim the removed objects."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T1",
+       "href": "../memorybench/#t1"
+      },
+      {
+       "text": "memorybench T2",
+       "href": "../memorybench/#t2"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.222 s, followed by D at 0.384 s and Go at 0.440 s. Zig takes 0.743 s, C 0.834 s, Rust 0.857 s, C++ 0.906 s and OCaml 1.25 s. D takes 1.73 times as long as Zane and C 3.76 times as long. Zane's slowest sample, 0.223 s, is below every other row's fastest.",
     "The random removal order frees a million small objects out of allocation order every round. C, C++ and Rust release each item through the C allocator and Zig through its smp_allocator as it is removed; Zane drops each removed item when its loop iteration ends. Go and D leave the items to their collectors, which reclaim them at times of their own choosing. OCaml's item record mixes ints and floats, so each item is three heap blocks, not one; that is how OCaml represents such a record, and the cost is part of its result. These are whole-program results for different allocators, and they do not separate allocation from release."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "gameloop",
+   "name": "gameloop",
    "title": "Game loop with ordered removal",
-   "summary": "Runs F frames of a game. Each frame adds 30 entities, removes the 20 oldest, updates the rest and removes those with no hit points left. The list stays in spawn order, so each removal shifts every later entry. Every program removes one entity at a time. The standard Zane program shifts whole 32-byte entities, because its list stores them inline; the other languages shift 8-byte pointers or references. The indexed Zane row keeps the entities in fixed slots and shifts a list of 4-byte slot numbers.",
-   "memorybench": "7",
-   "args": [
-    "50000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 5,
-    "optimized_loops": 5,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Runs F frames that each add 30 entities, remove the 20 oldest and update the rest. The list stays in order, so every removal shifts the entries behind it. The indexed Zane row shifts 4-byte slot numbers instead of whole 32-byte entities.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.575065,
-     "min": 0.558928,
-     "max": 0.583996,
-     "build": 0.333,
-     "startup": 0.000479,
-     "net": 0.574586
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.165512,
+       "low": 0.15926099999999999,
+       "high": 0.168175
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.234035,
+       "low": 0.229688,
+       "high": 0.23751999999999998
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.274316,
+       "low": 0.273764,
+       "high": 0.275214
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.363106,
+       "low": 0.34505600000000003,
+       "high": 0.36925800000000003
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.574586,
+       "low": 0.558449,
+       "high": 0.583517
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.725978,
+       "low": 0.695597,
+       "high": 0.729422
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 1.095534,
+       "low": 0.969441,
+       "high": 1.106906
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 3.3659730000000003,
+       "low": 3.2597880000000004,
+       "high": 3.413679
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.165989,
-     "min": 0.159738,
-     "max": 0.168652,
-     "build": 0.1678,
-     "startup": 0.000477,
-     "net": 0.165512
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.165989,
+       "low": 0.159738,
+       "high": 0.168652
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.234543,
+       "low": 0.230196,
+       "high": 0.238028
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.275272,
+       "low": 0.27472,
+       "high": 0.27617
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.363658,
+       "low": 0.345608,
+       "high": 0.36981
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.575065,
+       "low": 0.558928,
+       "high": 0.583996
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.72683,
+       "low": 0.696449,
+       "high": 0.730274
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 1.096457,
+       "low": 0.970364,
+       "high": 1.107829
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 3.366642,
+       "low": 3.260457,
+       "high": 3.414348
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.72683,
-     "min": 0.696449,
-     "max": 0.730274,
-     "build": 0.4591,
-     "startup": 0.000852,
-     "net": 0.725978
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.234543,
-     "min": 0.230196,
-     "max": 0.238028,
-     "build": 0.2342,
-     "startup": 0.000508,
-     "net": 0.234035
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.275272,
-     "min": 0.27472,
-     "max": 0.27617,
-     "build": 0.1058,
-     "startup": 0.000956,
-     "net": 0.274316
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 1.096457,
-     "min": 0.970364,
-     "max": 1.107829,
-     "build": 0.4635,
-     "startup": 0.000923,
-     "net": 1.095534
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.363658,
-     "min": 0.345608,
-     "max": 0.36981,
-     "build": 7.563,
-     "startup": 0.000552,
-     "net": 0.363106
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 3.366642,
-     "min": 3.260457,
-     "max": 3.414348,
-     "build": 0.2236,
-     "startup": 0.000669,
-     "net": 3.3659730000000003
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1058,
+       "low": 0.1058,
+       "high": 0.1058
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1678,
+       "low": 0.1678,
+       "high": 0.1678
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2236,
+       "low": 0.2236,
+       "high": 0.2236
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2342,
+       "low": 0.2342,
+       "high": 0.2342
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.333,
+       "low": 0.333,
+       "high": 0.333
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4591,
+       "low": 0.4591,
+       "high": 0.4591
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4635,
+       "low": 0.4635,
+       "high": 0.4635
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.563,
+       "low": 7.563,
+       "high": 7.563
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "F = 50000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "The standard Zane list stores the entities inline, so it shifts 32 bytes per entry. The other languages shift 8-byte pointers or references."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T7",
+       "href": "../memorybench/#t7"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "C is fastest at 0.166 s, followed by Rust at 0.235 s, Go at 0.275 s and Zig at 0.364 s. Zane takes 0.575 s, 3.46 times as long as C, and C++ takes 0.727 s, 1.26 times as long as Zane; their sample ranges do not overlap. D takes 1.10 s and OCaml 3.37 s.",
     "Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C's array holds 8-byte pointers and moves them with one memmove. Zane's list stores the 32-byte entities inline, so the ordered remove the Zane compiler emits inline moves four times as many bytes, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "particles",
+   "name": "particles",
    "title": "Particle system",
-   "summary": "Runs F frames of a particle system. Each frame adds 60 particles that live for 10 to 30 frames, moves the living ones and removes the expired ones. Order does not matter, so the last particle fills the gap an expired one leaves. It measures creating, updating and releasing short-lived objects.",
-   "memorybench": "8",
-   "args": [
-    "50000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Runs F frames that each add 60 particles, move the living ones and remove the expired ones. Order does not matter, so the last particle fills each gap. It measures short-lived objects.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.066426,
-     "min": 0.065148,
-     "max": 0.068181,
-     "build": 0.3265,
-     "startup": 0.000479,
-     "net": 0.065947
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.065947,
+       "low": 0.064669,
+       "high": 0.06770200000000001
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.08594399999999999,
+       "low": 0.08369399999999999,
+       "high": 0.089768
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.08803799999999999,
+       "low": 0.085043,
+       "high": 0.09156299999999999
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.09963,
+       "low": 0.097112,
+       "high": 0.10420700000000001
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.106141,
+       "low": 0.105269,
+       "high": 0.110476
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.11676,
+       "low": 0.113946,
+       "high": 0.118841
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.12922899999999998,
+       "low": 0.11740800000000001,
+       "high": 0.142541
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.469824,
+       "low": 0.44935600000000003,
+       "high": 0.476387
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.086421,
-     "min": 0.084171,
-     "max": 0.090245,
-     "build": 0.1682,
-     "startup": 0.000477,
-     "net": 0.08594399999999999
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.066426,
+       "low": 0.065148,
+       "high": 0.068181
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.086421,
+       "low": 0.084171,
+       "high": 0.090245
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.08889,
+       "low": 0.085895,
+       "high": 0.092415
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.100182,
+       "low": 0.097664,
+       "high": 0.104759
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.107097,
+       "low": 0.106225,
+       "high": 0.111432
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.117268,
+       "low": 0.114454,
+       "high": 0.119349
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.130152,
+       "low": 0.118331,
+       "high": 0.143464
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.470493,
+       "low": 0.450025,
+       "high": 0.477056
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.08889,
-     "min": 0.085895,
-     "max": 0.092415,
-     "build": 0.4209,
-     "startup": 0.000852,
-     "net": 0.08803799999999999
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.117268,
-     "min": 0.114454,
-     "max": 0.119349,
-     "build": 0.2409,
-     "startup": 0.000508,
-     "net": 0.11676
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.107097,
-     "min": 0.106225,
-     "max": 0.111432,
-     "build": 0.1157,
-     "startup": 0.000956,
-     "net": 0.106141
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.130152,
-     "min": 0.118331,
-     "max": 0.143464,
-     "build": 0.4334,
-     "startup": 0.000923,
-     "net": 0.12922899999999998
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.100182,
-     "min": 0.097664,
-     "max": 0.104759,
-     "build": 7.4536,
-     "startup": 0.000552,
-     "net": 0.09963
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.470493,
-     "min": 0.450025,
-     "max": 0.477056,
-     "build": 0.2193,
-     "startup": 0.000669,
-     "net": 0.469824
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1157,
+       "low": 0.1157,
+       "high": 0.1157
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1682,
+       "low": 0.1682,
+       "high": 0.1682
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2193,
+       "low": 0.2193,
+       "high": 0.2193
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.2409,
+       "low": 0.2409,
+       "high": 0.2409
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3265,
+       "low": 0.3265,
+       "high": 0.3265
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4209,
+       "low": 0.4209,
+       "high": 0.4209
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.4334,
+       "low": 0.4334,
+       "high": 0.4334
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.4536,
+       "low": 7.4536,
+       "high": 7.4536
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "F = 50000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T8",
+       "href": "../memorybench/#t8"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.0664 s, followed by C at 0.0864 s and C++ at 0.0889 s. Zig takes 0.100 s, Go 0.107 s, Rust 0.117 s, D 0.130 s and OCaml 0.470 s. C takes 1.30 times as long as Zane, and Zane's slowest sample, 0.0682 s, is below every other row's fastest.",
     "Order does not matter here, so an expired particle's slot takes the last particle and no entries shift. About 1,160 particles are alive at the end. Each particle is its own object in every version, a reference type in Zane and a separate allocation elsewhere, so the run measures allocating, updating and releasing short-lived small objects; it does not separate the three."
-   ]
+   ],
+   "notes_stale": false
   },
   {
    "id": "concscan",
+   "name": "concscan",
    "title": "Scanning a list on four threads",
-   "summary": "Fills a list with N entities, then sums one field 100 times, each time splitting the list between four concurrent calls and waiting for all four. It measures starting concurrent work as well as reading memory. Zane uses spawn, Go goroutines, D tasks in new threads, Zig Io.concurrent, OCaml domains, and C, C++ and Rust threads. The OCaml array holds pointers to the entities.",
-   "memorybench": "12",
-   "args": [
-    "3000000"
-   ],
-   "profile": "input",
-   "profileText": "nothing of the measured work, because the program reads its size first",
-   "fold": {
-    "plain_loops": 4,
-    "optimized_loops": 4,
-    "observed": "not inferred"
-   },
-   "rows": [
+   "summary": "Sums one field over a list of N entities 100 times, each time split between four concurrent calls. It measures starting concurrent work as well as reading memory.",
+   "views": [
     {
-     "lang": "zane",
-     "name": "Zane",
-     "variant": "plain",
-     "median": 0.18772,
-     "min": 0.184082,
-     "max": 0.187875,
-     "build": 0.3297,
-     "startup": 0.000479,
-     "net": 0.187241
+     "id": "net",
+     "label": "Net run time",
+     "caption": "Median run time minus startup time. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.187241,
+       "low": 0.183603,
+       "high": 0.18739599999999998
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.189705,
+       "low": 0.18879800000000002,
+       "high": 0.190581
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.191103,
+       "low": 0.18928599999999998,
+       "high": 0.198714
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.19127,
+       "low": 0.190109,
+       "high": 0.19544
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.203546,
+       "low": 0.202421,
+       "high": 0.20871099999999998
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.207035,
+       "low": 0.20552099999999998,
+       "high": 0.20895899999999998
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.216899,
+       "low": 0.215162,
+       "high": 0.220063
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.572947,
+       "low": 0.570626,
+       "high": 0.6106119999999999
+      }
+     ]
     },
     {
-     "lang": "c",
-     "name": "C",
-     "variant": "plain",
-     "median": 0.191747,
-     "min": 0.190586,
-     "max": 0.195917,
-     "build": 0.1581,
-     "startup": 0.000477,
-     "net": 0.19127
+     "id": "run",
+     "label": "Run time",
+     "caption": "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.18772,
+       "low": 0.184082,
+       "high": 0.187875
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.190557,
+       "low": 0.18965,
+       "high": 0.191433
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.191611,
+       "low": 0.189794,
+       "high": 0.199222
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.191747,
+       "low": 0.190586,
+       "high": 0.195917
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.204469,
+       "low": 0.203344,
+       "high": 0.209634
+      },
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.207991,
+       "low": 0.206477,
+       "high": 0.209915
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 0.217451,
+       "low": 0.215714,
+       "high": 0.220615
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.573616,
+       "low": 0.571295,
+       "high": 0.611281
+      }
+     ]
     },
     {
-     "lang": "cpp",
-     "name": "C++",
-     "variant": "plain",
-     "median": 0.190557,
-     "min": 0.18965,
-     "max": 0.191433,
-     "build": 0.4938,
-     "startup": 0.000852,
-     "net": 0.189705
-    },
-    {
-     "lang": "rust",
-     "name": "Rust",
-     "variant": "plain",
-     "median": 0.191611,
-     "min": 0.189794,
-     "max": 0.199222,
-     "build": 0.3198,
-     "startup": 0.000508,
-     "net": 0.191103
-    },
-    {
-     "lang": "go",
-     "name": "Go",
-     "variant": "plain",
-     "median": 0.207991,
-     "min": 0.206477,
-     "max": 0.209915,
-     "build": 0.1106,
-     "startup": 0.000956,
-     "net": 0.207035
-    },
-    {
-     "lang": "d",
-     "name": "D",
-     "variant": "plain",
-     "median": 0.204469,
-     "min": 0.203344,
-     "max": 0.209634,
-     "build": 0.479,
-     "startup": 0.000923,
-     "net": 0.203546
-    },
-    {
-     "lang": "zig",
-     "name": "Zig",
-     "variant": "plain",
-     "median": 0.217451,
-     "min": 0.215714,
-     "max": 0.220615,
-     "build": 7.6368,
-     "startup": 0.000552,
-     "net": 0.216899
-    },
-    {
-     "lang": "ocaml",
-     "name": "OCaml",
-     "variant": "plain",
-     "median": 0.573616,
-     "min": 0.571295,
-     "max": 0.611281,
-     "build": 0.2172,
-     "startup": 0.000669,
-     "net": 0.572947
+     "id": "build",
+     "label": "Build time",
+     "caption": "Time of one build. Shorter is faster.",
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Go",
+       "zane": false,
+       "value": 0.1106,
+       "low": 0.1106,
+       "high": 0.1106
+      },
+      {
+       "name": "C",
+       "zane": false,
+       "value": 0.1581,
+       "low": 0.1581,
+       "high": 0.1581
+      },
+      {
+       "name": "OCaml",
+       "zane": false,
+       "value": 0.2172,
+       "low": 0.2172,
+       "high": 0.2172
+      },
+      {
+       "name": "Rust",
+       "zane": false,
+       "value": 0.3198,
+       "low": 0.3198,
+       "high": 0.3198
+      },
+      {
+       "name": "Zane",
+       "zane": true,
+       "value": 0.3297,
+       "low": 0.3297,
+       "high": 0.3297
+      },
+      {
+       "name": "D",
+       "zane": false,
+       "value": 0.479,
+       "low": 0.479,
+       "high": 0.479
+      },
+      {
+       "name": "C++",
+       "zane": false,
+       "value": 0.4938,
+       "low": 0.4938,
+       "high": 0.4938
+      },
+      {
+       "name": "Zig",
+       "zane": false,
+       "value": 7.6368,
+       "low": 7.6368,
+       "high": 7.6368
+      }
+     ]
     }
    ],
-   "hasNet": true,
-   "note": [
+   "facts": [
+    {
+     "label": "Input",
+     "text": "N = 3000000"
+    },
+    {
+     "label": "Compiler may precompute",
+     "text": "nothing of the measured work, because the program reads its size first"
+    },
+    {
+     "label": "Language differences",
+     "text": "Zane uses spawn, Go goroutines, D tasks in new threads, Zig Io.concurrent, OCaml domains, and C, C++ and Rust threads. OCaml's array holds pointers."
+    },
+    {
+     "label": "Related",
+     "links": [
+      {
+       "text": "memorybench T12",
+       "href": "../memorybench/#t12"
+      }
+     ]
+    }
+   ],
+   "notes": [
     "Zane is fastest at 0.188 s, and its slowest sample is below every other row's fastest. C++, Rust and C finish at 0.191 to 0.192 s, 1.02 times as long as Zane. D takes 0.204 s, Go 0.208 s and Zig 0.217 s, 1.09 to 1.16 times as long as Zane. OCaml takes 0.574 s; its array holds pointers to records, as in entities.",
     "Each pass splits the inline entities into four shards and sums each on its own thread, 100 passes in all, and the measurement also includes building the entities. Zane spawns a call per shard, Go a goroutine, OCaml a domain and the others a thread. This run does not separate the scan from how each language starts its threads."
-   ]
+   ],
+   "notes_stale": false
   }
  ]
 };
+const TESTS = PAGE.tests || [];
 
-// `chosen` is the view picked with the toggle; a test without net times shows
-// run time in its place. `current` is a test's id, or "" for the overview.
-let current = "", chosen = "net";
-
-const METRICS = {
-  net: {label: "net run time", key: "net",
-        caption: "Median run time minus the language's startup time. Shorter is faster. The thin line spans the fastest and slowest run."},
-  run: {label: "run time", key: "median",
-        caption: "Median time of the whole process. Shorter is faster. The thin line spans the fastest and slowest run."},
-  build: {label: "build time", key: "build",
-          caption: "Time of one build. Shorter is faster."},
-};
+// `current` is the open test's id, or "" for the overview. `chosen` is the
+// view picked with the toggle; a test without that view shows its first one.
+let current = "", chosen = "";
 
 function el(tag, cls, ...children) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
   node.append(...children);
   return node;
+}
+
+function link(text, href) {
+  const a = el("a", "", text);
+  a.href = href;
+  return a;
 }
 
 function button(label, pressed, onclick) {
@@ -1986,159 +4443,142 @@ function button(label, pressed, onclick) {
   return b;
 }
 
+const name = t => PAGE.code ? el("span", "code", t.name) : t.name;
+
 // Three significant digits, in the unit that keeps the number readable.
 function seconds(s) {
   if (s < 0) return "−" + seconds(-s);
-  const [value, unit] = s >= 1 ? [s, "s"] : s >= 0.001 ? [s * 1e3, "ms"] : [s * 1e6, "µs"];
+  const [value, unit] = s >= 1 ? [s, "s"] : s >= 1e-3 ? [s * 1e3, "ms"] :
+    s >= 1e-6 || s === 0 ? [s * 1e6, "µs"] : [s * 1e9, "ns"];
   return value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2) + " " + unit;
 }
 
-const times = x => "×" + x.toFixed(x >= 10 ? 1 : 2);
-const rowName = r => r.name + (r.variant === "plain" ? "" : " " + r.variant);
+const times = x => "×" + x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2);
 
-function languages() {
-  const names = Object.values(DATA.languages).map(l => l.name);
-  return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-}
-
-function renderBanner() {
-  const text = !DATA.run
-    ? "No run is pinned yet. The page fills in once langbench.py --save stores a run."
-    : DATA.pinned ? "" : "These measurements are not the pinned run. The notes below describe the pinned run.";
-  document.getElementById("banner").replaceChildren(...(text ? [el("div", "banner", text)] : []));
+function renderFrame() {
+  document.title = PAGE.title;
+  document.getElementById("head").append(el("h1", "", PAGE.title), el("p", "prose", PAGE.intro),
+    ...(PAGE.banner ? [el("p", "banner", PAGE.banner)] : []));
+  if (PAGE.about) {
+    document.getElementById("about").append(el("details", "", el("summary", "", "How it was run"),
+      el("table", "", ...PAGE.about.map(([label, text]) => el("tr", "", el("td", "", label), el("td", "", text))))));
+  }
+  const repo = "https://github.com/zane-lang/spec";
+  document.getElementById("foot").append(
+    ...(PAGE.links ? [] : [link("All benchmarks", "../"), " · "]),
+    link("Source", PAGE.source ? repo + "/tree/main/" + PAGE.source : repo));
 }
 
 function renderTabs() {
-  document.getElementById("tabs").replaceChildren(
-    button("overview", !current, () => go("")),
-    ...DATA.tests.map(t => button(t.id, t.id === current, () => go(t.id))));
+  const tabs = document.getElementById("tabs");
+  tabs.hidden = !TESTS.length;
+  tabs.style.display = TESTS.length ? "" : "none";
+  tabs.replaceChildren(button("Overview", !current, () => go("")),
+    ...TESTS.map(t => button(name(t), t.id === current, () => go(t.id))));
 }
 
-// Each language's standard program in every test, as a multiple of the
-// fastest one.
+function landing() {
+  return [el("div", "links", ...PAGE.links.map(l => {
+    const a = link(el("h3", "", el("span", "code", l.name), " · " + l.title), l.href);
+    a.append(el("p", "prose", l.text));
+    return a;
+  }))];
+}
+
 function overview() {
-  const langs = Object.entries(DATA.languages);
-  const cls = lang => lang === "zane" ? "z" : "";
-  const head = el("tr", "", el("th", "", "test"),
-    ...langs.map(([lang, l]) => el("th", cls(lang), l.name)), el("th", "", "fastest time"));
-  const body = DATA.tests.map(t => {
-    const plain = Object.fromEntries(t.rows.filter(r => r.variant === "plain").map(r => [r.lang, r.median]));
-    const best = Math.min(...Object.values(plain));
-    const link = el("button", "", t.id);
-    link.title = t.title;
-    link.onclick = () => go(t.id);
-    const name = el("th", "", link);
-    name.scope = "row";
-    return el("tr", "", name, ...langs.map(([lang]) =>
-      el("td", cls(lang) + (plain[lang] === best ? " best" : ""), lang in plain ? times(plain[lang] / best) : "–")),
-      el("td", "", seconds(best)));
+  const {intro, columns, rows} = PAGE.overview;
+  const cls = c => c.zane ? "z" : "";
+  const byId = Object.fromEntries(TESTS.map(t => [t.id, t]));
+  const body = rows.map(r => {
+    const open = el("button", "", name(byId[r.id]));
+    open.title = byId[r.id].title;
+    open.onclick = () => go(r.id);
+    const head = el("th", "", open);
+    head.scope = "row";
+    return el("tr", "", head, ...r.cells.map((c, i) =>
+      el("td", cls(columns[i]) + (c.best ? " best" : ""), c.text ?? seconds(c.time))));
   });
   return [
-    el("h2", "", "Overview"),
-    el("p", "prose", "Each number is a language's median run time as a multiple of the fastest language's, so ×1.00 is the fastest and ×2.00 took twice as long. " +
-      "The table compares each language's standard program; the comptime and indexed variants appear on their test's own page. " +
-      "In startup and primes, starting the process takes most of the time."),
-    el("div", "scroll", el("table", "grid", el("thead", "", head), el("tbody", "", ...body))),
+    el("p", "prose", intro),
+    el("div", "scroll", el("table", "grid",
+      el("thead", "", el("tr", "", el("th", "", "Test"), ...columns.map(c => el("th", cls(c), c.label)))),
+      el("tbody", "", ...body))),
   ];
 }
 
-function facts(t) {
-  const list = el("dl", "facts");
-  const add = (name, ...value) => list.append(el("dt", "", name), el("dd", "", ...value));
-  add("input", t.args.length ? (t.id === "gameloop" || t.id === "particles" ? "F = " : "N = ") + t.args.join(" ") : "none");
-  add("compiler may precompute", t.profileText);
-  add("loops in Zane's code tree", t.fold.plain_loops + " in a plain build, " + t.fold.optimized_loops +
-    " in an optimized build, which also counts imported code");
-  if (t.memorybench) {
-    const link = el("a", "", "memorybench");
-    link.href = "../memorybench/";
-    add("related", link, (t.memorybench.includes("and") ? " tests " : " test ") + t.memorybench);
-  }
-  return list;
+// The axis reaches the slowest sample, but stops at twice the slowest median,
+// so one outlier cannot flatten every bar. A range that runs past the axis is
+// dashed. A log axis starts a little below the fastest sample.
+function scale(rows, log) {
+  const medians = Math.max(...rows.map(r => r.value));
+  const highest = Math.max(...rows.map(r => r.high));
+  const top = medians > 0 ? Math.min(highest, 2 * medians) : Math.max(highest, 1e-9);
+  const clamp = x => Math.max(0, Math.min(100, x));
+  if (!log) return [top, v => clamp(100 * v / top)];
+  const from = Math.log(Math.min(...rows.map(r => r.low)) / 1.6), to = Math.log(top);
+  return [top, v => v > 0 ? clamp(100 * (Math.log(v) - from) / (to - from)) : 0];
 }
 
-// A net time is negative when a row's median is below its language's startup
-// median. It has no bar, and while a test has a net at or below zero, no row
-// is marked fastest and none gets a multiple.
-function chart(t, metric) {
-  const key = METRICS[metric].key;
-  const rows = [...t.rows].sort((a, b) => a[key] - b[key]);
-  const shift = r => metric === "net" ? r.startup : 0;
-  const top = Math.max(...rows.map(r => metric === "build" ? r.build : r.max - shift(r)), 1e-9);
-  const best = rows[0][key];
-  const percent = x => 100 * x / top + "%";
+function chart(view) {
+  const timed = view.rows.filter(r => !r.text);
+  const [top, percent] = scale(timed, view.log);
+  const best = Math.min(...timed.map(r => r.value));
   const box = el("div", "chart");
-  rows.forEach(r => {
-    const fastest = best > 0 && r[key] === best;
+  const longest = Math.max(...view.rows.map(r => r.name.length));
+  box.style.setProperty("--names", Math.min(250, Math.max(80, longest * 7.4)) + "px");
+  view.rows.forEach(r => {
+    const cls = "row" + (r.zane ? " zane" : "");
+    if (r.text) {
+      box.append(el("div", cls, el("div", "name", r.name), el("div", "instead", r.text)));
+      return;
+    }
     const track = el("div", "track");
-    if (r[key] > 0) {
+    if (r.value > 0) {
       const bar = el("div", "bar");
-      bar.style.width = percent(r[key]);
+      bar.style.width = percent(r.value) + "%";
       track.append(bar);
     }
-    const low = r.min - shift(r), high = r.max - shift(r);
-    if (metric !== "build" && high > 0) {
-      const range = el("div", low < 0 ? "range below" : "range");
-      range.style.left = percent(Math.max(0, low));
-      range.style.width = percent(high - Math.max(0, low));
+    if (r.high > r.low && r.high > 0) {
+      const range = el("div", "range" + (r.low < 0 ? " from-below" : "") + (r.high > top ? " goes-on" : ""));
+      range.style.left = percent(r.low) + "%";
+      range.style.width = percent(r.high) - percent(r.low) + "%";
       track.append(range);
     }
-    box.append(el("div", "row" + (r.lang === "zane" ? " zane" : "") + (fastest ? " fastest" : ""),
-      el("div", "name", rowName(r)), track,
-      el("div", "value", seconds(r[key])),
-      el("div", "times", best > 0 ? (fastest ? "fastest" : times(r[key] / best)) : ""),
-      el("div", "spread", metric === "build" ? "" : seconds(low) + " – " + seconds(high))));
+    const fastest = view.multiples && r.value === best;
+    box.append(el("div", cls + (fastest ? " fastest" : ""), el("div", "name", r.name), track,
+      el("div", "value", seconds(r.value)),
+      el("div", "times", fastest ? "fastest" : view.multiples ? times(r.value / best) : ""),
+      el("div", "spread", r.high > r.low ? seconds(r.low) + " – " + seconds(r.high) : "")));
   });
-  return [box, best > 0 ? "" : " At least one net time is zero or less, so the rows show no multiples."];
+  return box;
 }
 
 function testPage(t) {
-  const offered = Object.keys(METRICS).filter(m => m !== "net" || t.hasNet);
-  const metric = offered.includes(chosen) ? chosen : "run";
-  const [bars, remark] = chart(t, metric);
-  const toggle = el("div", "toggle", ...offered.map(m =>
-    button(METRICS[m].label, m === metric, () => { chosen = m; render(); })));
-  const page = [
-    el("h2", "", t.title), el("p", "prose", t.summary), facts(t),
-    el("div", "chart-head", toggle, el("p", "small", METRICS[metric].caption + remark)), bars,
-  ];
-  if (t.note.length) {
-    page.push(el("section", "", el("h3", "", "Reading the results"),
-      ...(DATA.pinned ? [] : [el("p", "small", "These notes describe the pinned run, not the measurements shown.")]),
-      ...t.note.map(p => el("p", "prose", p))));
+  const view = t.views.find(v => v.id === chosen) || t.views[0];
+  const head = el("div", "chart-head");
+  if (t.views.length > 1) {
+    head.append(el("div", "toggle", ...t.views.map(v =>
+      button(v.label, v === view, () => { chosen = v.id; render(); }))));
   }
+  head.append(el("p", "small", view.caption));
+  const page = [el("h2", "", t.title), el("p", "prose", t.summary),
+    ...(t.warnings || []).map(w => el("p", "banner", w)), head, chart(view)];
+  if (t.notes.length) {
+    page.push(el("section", "", el("h3", "", "Reading the results"),
+      ...(t.notes_stale ? [el("p", "small", "These notes describe the pinned run, not the measurements shown.")] : []),
+      ...t.notes.map(p => el("p", "prose", p))));
+  }
+  page.push(el("dl", "facts", ...t.facts.flatMap(f => [el("dt", "", f.label),
+    el("dd", "", f.text || "", ...(f.links || []).flatMap((l, i) => [i ? ", " : "", link(l.text, l.href)]))])));
   return page;
 }
 
-function renderAbout() {
-  const table = el("table");
-  const add = (name, value) => table.append(el("tr", "", el("td", "", name), el("td", "", value)));
-  const run = DATA.run;
-  if (run) {
-    const z = run.zane;
-    add("date", run.date);
-    add("machine", run.machine.cpu + " · " + run.machine.os);
-    add("runs", run.config.warmup + " untimed, then " + run.config.runs + " timed" + (run.config.quick ? ", at the small sizes" : ""));
-    add("Zane release", z.version + " · compiler " + (z.compiler_commit || "?").slice(0, 10) +
-        (z.std_commit ? " · std " : " · core ") + (z.std_commit || z.core_commit || "?").slice(0, 10));
-    add("build times", (z.std_commit
-      ? "Zane compiles the std packages a program imports with it, and Zig the parts of its standard library a program uses. "
-      : "Zig compiles the parts of its standard library a program uses with it. ") +
-      "Every other library is built beforehand.");
-  }
-  Object.entries(DATA.languages).forEach(([lang, l]) => {
-    const version = run && run.toolchains ? run.toolchains[lang] : "";
-    add(l.name, l.flags + (version ? " · " + version : ""));
-  });
-  document.getElementById("about").replaceChildren(el("h3", "", "How it was run"), table,
-    el("p", "small", "Absolute times do not compare across machines."));
-}
-
 function render() {
-  const t = DATA.tests.find(t => t.id === current);
+  const t = TESTS.find(t => t.id === current);
   if (!t) current = "";
   renderTabs();
-  document.getElementById("main").replaceChildren(...(t ? testPage(t) : DATA.tests.length ? overview() : []));
+  document.getElementById("main").replaceChildren(
+    ...(t ? testPage(t) : PAGE.links ? landing() : TESTS.length ? overview() : []));
 }
 
 // The address keeps the open test, so a link can lead to one.
@@ -2146,10 +4586,7 @@ function go(id) { location.hash = id; }
 function follow() { current = location.hash.slice(1); render(); }
 window.addEventListener("hashchange", follow);
 
-document.getElementById("intro").textContent = "The same programs written in " + languages() +
-  ". Each language's release compiler builds them, and every program must print the same result before its run is timed.";
-renderBanner();
-renderAbout();
+renderFrame();
 follow();
 </script>
 </body>

@@ -10,8 +10,8 @@ The harness emits JSON on stdout; nothing here parses formatted text.
 
 Layout:
     zane_bench.c              the harness
-    benchmeta.py              per-test metadata and chart colours
-    template.html             the page skeleton
+    benchmeta.py              per-test descriptions
+    ../site/benchpage.py      the page template both benchmarks share
     explanations.txt          result-interpretation notes, one block per test
     zane_bench_results.json   measurements (the pinned artifact)
     zane_bench_results.txt    generated from the JSON, for reading
@@ -32,7 +32,6 @@ Usage:
 import argparse
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -41,12 +40,15 @@ import tempfile
 import benchmeta
 
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "site"))
+
+import benchpage  # noqa: E402
+
 C_SOURCE     = os.path.join(SCRIPT_DIR, "zane_bench.c")
 BINARY       = os.path.join(SCRIPT_DIR, "zane_bench")
 RESULTS_JSON = os.path.join(SCRIPT_DIR, "zane_bench_results.json")
 RESULTS_TXT  = os.path.join(SCRIPT_DIR, "zane_bench_results.txt")
 EXPLANATIONS = os.path.join(SCRIPT_DIR, "explanations.txt")
-TEMPLATE     = os.path.join(SCRIPT_DIR, "template.html")
 HTML_OUT     = os.path.join(SCRIPT_DIR, "benchmark.html")
 
 COMPILE_CMD = ["gcc", "-O2", "-Wall", "-Wextra", "-std=c11", "-pthread"]
@@ -210,93 +212,113 @@ def render_text(doc, notes_pinned=True):
 
 
 # ─────────────────────────────────────────────────────────────
-# Explanations
-# ─────────────────────────────────────────────────────────────
-
-def parse_explanations(text):
-    """Parse explanations.txt into {"Test N": "note"}.
-
-    Format: one block per test, opened by a line "[Test N]", followed by the
-    note text. Lines starting with '#' are comments; blank lines separate
-    blocks. Each block's lines are joined into a single paragraph.
-    """
-    out, key, buf = {}, None, []
-    header_re = re.compile(r"^\[(Test \d+)\]$")
-    for line in text.splitlines():
-        stripped = line.strip()
-        m = header_re.match(stripped)
-        if m:
-            if key:
-                out[key] = " ".join(buf).strip()
-            key, buf = m.group(1), []
-        elif key is not None and stripped and not stripped.startswith("#"):
-            buf.append(stripped)
-    if key:
-        out[key] = " ".join(buf).strip()
-    return out
-
-
-def load_explanations():
-    """Read explanations.txt if present; return {} otherwise."""
-    if not os.path.exists(EXPLANATIONS):
-        return {}
-    with open(EXPLANATIONS) as f:
-        return parse_explanations(f.read())
-
-
-# ─────────────────────────────────────────────────────────────
 # HTML rendering
 # ─────────────────────────────────────────────────────────────
 
-def build_tests_json(doc, explanations, notes_pinned=True):
-    """Build the JS TESTS array from measurements + metadata + explanations.
+def page_id(test):
+    """A test's address on the page: "Test 5" becomes "t5"."""
+    return test["id"].replace("Test ", "t")
 
-    The notes in explanations.txt quote the pinned run's figures. When the
-    measurements being rendered are not that run, each note is flagged so the
-    page marks which run each note's figures come from rather than implying
-    these.
-    """
-    js_tests = []
+
+def test_views(test):
+    """The test's chart, on a linear and on a logarithmic axis."""
+    rows = []
+    for row in test["rows"]:
+        stats = row_stats(row)
+        if stats is not None:
+            median, low, high = (ns / 1e9 for ns in stats)
+            rows.append({"name": row["label"], "zane": benchmeta.is_zane(row["label"]),
+                         "value": median, "low": low, "high": high})
+    rows.sort(key=lambda row: row["value"])
+    # A row without work beats every timed row, so none of them is the fastest.
+    multiples = all(row_stats(row) is not None for row in test["rows"])
+    rows += [{"name": row["label"], "zane": benchmeta.is_zane(row["label"]),
+              "text": "No work to time: the compiler removes the loop"}
+             for row in test["rows"] if row_stats(row) is None]
+    caption = "Median time. Shorter is faster. The thin line spans the fastest and slowest run"
+    return [
+        {"id": "linear", "label": "Linear", "multiples": multiples, "rows": rows,
+         "caption": caption + ", and is dashed where it runs past the chart."},
+        {"id": "log", "label": "Logarithmic", "log": True, "multiples": multiples, "rows": rows,
+         "caption": caption + ". Bar lengths are logarithmic, so compare the numbers."},
+    ]
+
+
+def overview(doc):
+    """One Zane row per test beside malloc, the pool and the arena."""
+    rows = []
     for test in doc["tests"]:
-        key  = test["id"]
-        meta = benchmeta.TEST_META.get(key, {})
+        chosen = benchmeta.TEST_META.get(test["id"], {}).get("overview")
+        zane = [row for row in test["rows"]
+                if (row["label"] == chosen if chosen else benchmeta.is_zane(row["label"]))]
+        picks = zane[:1] or [None]
+        for _, prefixes in benchmeta.OTHERS:
+            picks.append(next((row for row in test["rows"]
+                               if row["label"].startswith(prefixes)), None))
+        cells = []
+        for row in picks:
+            stats = row and row_stats(row)
+            if stats:
+                cells.append({"time": stats[0] / 1e9})
+            else:
+                cells.append({"text": "no work" if row else "–"})
+        timed = [cell["time"] for cell in cells if "time" in cell]
+        if sum(row is not None for row in picks) > 1:
+            for cell in cells:
+                cell["best"] = cell.get("text") == "no work" or (
+                    "time" in cell and cell["time"] == min(timed)
+                    and not any(c.get("text") == "no work" for c in cells))
+        rows.append({"id": page_id(test), "cells": cells})
+    return {
+        "intro": "Median times, with the fastest of each test in green. Several leads are smaller "
+                 "than the spread between runs. The Zane column takes one row per test, and each "
+                 "test's page has the rest.",
+        "columns": [{"label": "Zane", "zane": True}]
+                   + [{"label": label} for label, _ in benchmeta.OTHERS],
+        "rows": rows,
+    }
 
-        timed = [(r, row_stats(r)) for r in test["rows"]]
-        timed = [(r, s) for r, s in timed if s is not None]
-        timed.sort(key=lambda pair: pair[1][0])
 
-        eliminated = [r["label"] for r in test["rows"] if r.get("eliminated")]
+def build_page(doc, notes, notes_pinned=True):
+    """The page's data, in the form benchpage.render takes.
 
-        js_tests.append({
-            "t":          meta.get("short", key),
-            "title":      meta.get("title", test["title"]),
-            "labels":     [r["label"] for r, _ in timed],
-            "data":       [round(s[0] / 1000.0, 3) for _, s in timed],
-            "mins":       [round(s[1] / 1000.0, 3) for _, s in timed],
-            "maxs":       [round(s[2] / 1000.0, 3) for _, s in timed],
-            "colors":     [benchmeta.get_color(r["label"]) for r, _ in timed],
-            "eliminated": eliminated,
-            "meta":       [{"label": k, "val": v} for k, v in meta.get("meta", [])]
-                          + [{"label": "Measurement status", "val": note}
-                             for note in measurement_notes(test, doc.get("config", {}))],
-            "setup":      meta.get("setup", ""),
-            "note":       explanations.get(key, ""),
-            "noteStale":  not notes_pinned,
+    The notes in explanations.txt quote the pinned run. When the measurements
+    are from another run, the page marks each note as such.
+    """
+    config = doc.get("config", {})
+    page = {
+        "title": "Zane memory model benchmark",
+        "intro": "A C program that models Zane's memory design and compares it with malloc, a "
+                 "pool and an arena. It does not run compiled Zane; langbench does.",
+        "source": "memorybench",
+        "overview": overview(doc),
+        "tests": [],
+        "about": [
+            ["Runs", f"{config.get('runs', '?')} per test, in one process. The median includes "
+                     "the first run, which is often the slowest."],
+            ["Compiler", " ".join(COMPILE_CMD)],
+            ["Machine", "not recorded. Times do not compare with those of another run."],
+        ],
+    }
+    if not notes_pinned:
+        page["banner"] = "These measurements are not the pinned run."
+    for test in doc["tests"]:
+        meta = benchmeta.TEST_META.get(test["id"], {})
+        warnings = measurement_notes(test, config)
+        if test.get("provenance_note"):
+            warnings.append(test["provenance_note"])
+        page["tests"].append({
+            "id": page_id(test),
+            "name": f"{page_id(test).upper()} {meta.get('short', '')}".strip(),
+            "title": meta.get("title", test["title"]),
+            "summary": meta.get("setup", ""),
+            "warnings": warnings,
+            "views": test_views(test),
+            "facts": [{"label": label, "text": text} for label, text in meta.get("facts", [])],
+            "notes": notes.get(test["id"], []),
+            "notes_stale": not notes_pinned,
         })
-
-    return json.dumps(js_tests, indent=2)
-
-
-def render_html(tests_json):
-    """Fill the page skeleton with the tests array."""
-    with open(TEMPLATE) as f:
-        template = f.read()
-    if "__TESTS_JSON__" not in template:
-        sys.exit(f"ERROR: {TEMPLATE} has no __TESTS_JSON__ placeholder")
-    # The array is embedded in an inline <script>. "<" never appears outside a
-    # JSON string, so escaping it globally touches only string contents, and it
-    # stops a label or title closing the script element.
-    return template.replace("__TESTS_JSON__", tests_json.replace("<", "\\u003c"))
+    return page
 
 
 # ─────────────────────────────────────────────────────────────
@@ -323,13 +345,6 @@ def report(doc, explanations):
     unknown = [t["id"] for t in doc["tests"] if t["id"] not in benchmeta.TEST_META]
     if unknown:
         print(f"Note: no metadata in benchmeta.py for: {', '.join(unknown)}")
-
-    grey = [(t["id"], r["label"]) for t in doc["tests"] for r in t["rows"]
-            if not r.get("eliminated") and benchmeta.get_color(r["label"]) == "#6b7280"]
-    if grey:
-        print("Warning: no colour rule matches these labels (they render grey):")
-        for key, label in grey:
-            print(f"  {key}: {label}")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -378,11 +393,11 @@ def main():
         f.write(render_text(doc, notes_pinned))
     print(f"Wrote {RESULTS_TXT}")
 
-    explanations = load_explanations()
+    explanations = benchpage.load_notes(EXPLANATIONS)
     report(doc, explanations)
 
     with open(HTML_OUT, "w") as f:
-        f.write(render_html(build_tests_json(doc, explanations, notes_pinned)))
+        f.write(benchpage.render(build_page(doc, explanations, notes_pinned)))
     print(f"Generated {HTML_OUT}")
 
 

@@ -51,6 +51,9 @@ docstring. Agent-only rules:
   to `record_test()`/`record_row()`. It prints JSON on stdout and nothing else.
 - `benchmeta.py` and `explanations.txt` hold the reader-facing prose.
   `zane_bench_results.txt` and `benchmark.html` are **generated**; never hand-edit.
+- The page comes from `site/template.html`, shared with `langbench/`. After
+  changing it, re-render all three pages: both harnesses with `--from-file`,
+  and `python3 site/benchpage.py` for `site/index.html`.
 - **Never `--save` from a container.** Pins come from the maintainer's machines,
   which differ (unchanged rows 1.9–5x apart), so compare rows within one run,
   never absolute figures across pins. `explanations.txt` quotes the pinned

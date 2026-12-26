@@ -21,7 +21,7 @@ stories/          design stories: how each part of the spec came to be
 contributing/     style guides for writing spec and stories documents
 memorybench/      a C harness that models the memory design
 langbench/        compiled Zane programs timed against the same programs in other languages
-site/             the page that publishes both benchmarks
+site/             the page template both benchmarks share, and the page that links them
 ```
 
 The benchmarks' pinned results are published at <https://zane-lang.github.io/spec/>. [`memorybench/`](memorybench/) measures a C model of the memory design ([`spec/memory.md`](spec/memory.md)); [`langbench/`](langbench/README.md) measures what a released compiler builds.

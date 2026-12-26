@@ -16,7 +16,7 @@ measures what a released Zane compiler actually produces.
 | `c/`, `cpp/`, `rust/`, `go/`, `d/`, `zig/`, `ocaml/` | the other languages, one file per program |
 | `tests.py` | each test's size, reference output and fold profile, and each language's build command |
 | `langbench.py` | builds, checks, times and renders |
-| `template.html` | the page skeleton |
+| `../site/benchpage.py`, `../site/template.html` | the page template, shared with `memorybench/` |
 | `explanations.txt` | notes on the pinned results, one block per test |
 | `langbench_results.json` | the pinned run |
 | `langbench.html` | generated; never hand-edited |
