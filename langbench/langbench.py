@@ -480,9 +480,12 @@ def about(doc):
     zane_run, machine, config = doc["zane"], doc["machine"], doc["config"]
     library = "std" if "std_commit" in zane_run else "core"
     commit = zane_run.get(f"{library}_commit") or "?"
-    built_with = ("Zane's include the std packages a program imports, and Zig's the parts of its "
-                  "standard library a program uses." if library == "std" else
-                  "Zig's include the parts of its standard library a program uses.")
+    build_times = ("A Zig build also compiles the parts of Zig's own standard library that the "
+                   "program uses. The other languages mostly link standard libraries that were "
+                   "compiled beforehand.")
+    if library == "std":
+        build_times = ("A Zane build also compiles the std packages the program imports. "
+                       + build_times)
     pairs = [
         ["Date", doc["date"]],
         ["Machine", f"{machine['cpu']} · {machine['os']}. Times do not compare across machines."],
@@ -490,7 +493,7 @@ def about(doc):
                  + (", at the small sizes" if config["quick"] else "")],
         ["Zane release", f"{zane_run['version']} · compiler {(zane_run['compiler_commit'] or '?')[:10]}"
                          f" · {library} {commit[:10]}"],
-        ["Build times", built_with + " Other libraries are built beforehand."],
+        ["Build times", build_times],
     ]
     # A run records the flags it used; one from before runs did falls back to
     # today's.
