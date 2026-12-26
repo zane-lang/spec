@@ -901,7 +901,7 @@ T remove(this @primitives$List[T Type], index @primitives$I64) mut
 T swapRemove(this @primitives$List[T Type], index @primitives$I64) mut
 ```
 
-The `ListRef` forms for values write `ListRef[T Type]` for `List[T Type]`. The forms for owners write `ListRef[^T #Type]` and pass the element as `^T`, and the forms for references write `ListRef[&T #Type]` and pass the element as `&T`:
+The `ListRef` forms for values write `ListRef[T Type]` for `List[T Type]`. The forms for owners write `ListRef[^T #Type]` and take or return the element as `^T`, and the forms for references write `ListRef[&T #Type]` and take or return the element as `&T`:
 
 ```zane
 @primitives$Unit push(this @primitives$ListRef[T Type], value T) mut
