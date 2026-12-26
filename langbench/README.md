@@ -76,7 +76,8 @@ with its description, its chart and the notes on its results.
   `zane inspect cgt` supplies raw loop counts for the plain and optimized
   CGT. Optimized builds now include imported dependency bodies that plain
   builds omit, so these whole-tree counts do not measure how much was
-  computed while compiling. The page reports them without a folding score.
+  computed while compiling. The results file records them, and the page
+  leaves them out.
 
 Every language builds at its level-2 optimization, keeps the safety checks it
 has by default, and is written the way that language is usually written.
@@ -112,9 +113,6 @@ types, because copying the complete tree is the work that test measures.
 
 The project builds with compiler v0.73
 ([`c1b5c75`](https://github.com/zane-lang/compiler/commit/c1b5c753573187212b2ab11af51b83d99443c615))
-and `std` v0.28. The pinned run is older than both: it was measured on
-2026-10-24 with compiler v0.20, `core` v0.5, zane CLI v0.11 and clang 19.1.7,
-on an Intel Core Ultra 9 285K machine under WSL2. It covers every language and
-test above except the Zane variants of `primes` and `gameloop`, and its Zane build
-times leave out `core`, which that CLI built beforehand. `explanations.txt`
-describes that run.
+and `std` v0.28. The pinned run was measured with both on 2026-12-26, with
+zane CLI v0.30 and clang 21.1.8, on an Intel Core i7-1355U laptop under WSL2.
+It covers every language, test and variant above.
