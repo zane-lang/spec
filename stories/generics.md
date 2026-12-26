@@ -547,7 +547,7 @@ The cost is that the author of a type no longer decides alone which kinds it sat
 
 ## No `^` stands over a type parameter of a kind within `Type`
 
-`core` declared `Array.fill` with `make [^T Type|Int]`, and a reader of that signature asked why `make` returned an owner. It did not. An `Array` holds only values, `T Type` admits only values, and a value has no owner to hand over, so the `^` had no effect for any type that could fill `T`. The next question was why the compiler accepted it, and we had no good answer.
+`core` declared `Array.fill` with `make [^T Type|Int]`, and a reader of that signature asked why `make` returned an owner. It did not. An `Array` holds only values, `T Type` admits only value types and concept types, and neither has an owner to hand over, so the `^` had no effect for any type that could fill `T`. The next question was why the compiler accepted it, and we had no good answer.
 
 The spelling was older than `Either` and `#Type`. When [the introduction first carried a marker](#a-type-parameters-introduction-carries-the-passing-mode-t-type-and-t-type), `Type` covered value types and reference types alike, so `^T Type` was the way to write "take the owner, or copy the value", and the `^` had to be harmless over a value. [Kinds](#kinds-split-type-parameters-into-value-and-reference) then narrowed `Type` to values and gave the old meaning to `Either`. That change made an `&` over anything but `#Type` an error at the declaration, and left the `^` alone, because a `^` over `Type` broke nothing. The spec's own `push` and `remove` on a list of values kept writing it.
 
