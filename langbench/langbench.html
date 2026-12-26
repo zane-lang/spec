@@ -2077,7 +2077,8 @@ function renderAbout() {
     add("date", run.date);
     add("machine", run.machine.cpu + " · " + run.machine.os);
     add("Zane release", run.zane.version + " · compiler " + (run.zane.compiler_commit || "?").slice(0, 10) +
-        " · std " + (run.zane.std_commit || run.zane.core_commit || "?").slice(0, 10));
+        (run.zane.std_commit ? " · std " : " · core ") +
+        (run.zane.std_commit || run.zane.core_commit || "?").slice(0, 10));
     add("runs", run.config.warmup + " untimed, then " + run.config.runs + " timed" + (run.config.quick ? " · quick sizes" : ""));
   }
   Object.entries(DATA.languages).forEach(([lang, l]) => {
