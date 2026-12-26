@@ -307,6 +307,7 @@ r wrap(MainCharacter());           // error at MainCharacter(), not inside wrap
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-wrong-kind-type-argument-is-reported-at-its-origin) — "A wrong-kind type argument is reported at its origin".
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-concept-type-fills-a-type-parameter-and-only-a-bare-t-converts) — "A concept type fills a type parameter, and only a bare `T` converts".
+> **Story:** [`stories/generics.md`](../stories/generics.md#no--stands-over-a-type-parameter-of-a-kind-within-type) — "No `^` stands over a type parameter of a kind within `Type`".
 
 ### 3.7 A method's subject may be a type parameter
 
