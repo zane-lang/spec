@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.17.2/.schema/devbox.schema.json",
   "packages": {
-    "clang_19": "19.1.7",
+    "clang_21": "21.1.8",
     "rustc": "1.98.1",
     "go": "1.27.2",
     "ldc": "1.42.0",

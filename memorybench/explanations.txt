@@ -25,150 +25,60 @@
 # workload or machine. Changes to the model and measurement protocol also
 # prevent attributing differences from older pins to a single design change.
 #
-# runbench.py renders each [Test N] block as that test's "Reading the result"
-# note. Configuration and checked invariants live in benchmeta.py.
+# runbench.py renders each [Test N] block as that test's "Reading the results"
+# section. Configuration and checked invariants live in benchmeta.py.
 # After changing these notes, re-render without measuring:
 #   python3 memorybench/runbench.py --from-file
 # After pinning a new full-suite run, update these notes from that run first.
 
 [Test 1]
-Four-owner scope frames take ~13.0us, versus ~17.2us for the per-object
-fixed bump, ~16.5us for the flat arena, ~274us for Pool and ~2.12ms for
-malloc/free. The frame row is nominally ~1.32x faster than per-object bumps,
-~1.27x faster than the arena, ~21.1x faster than Pool and ~163x faster
-than malloc. Its sample range overlaps both bump rows. It reserves one
-128-byte frame for every four owners and places them at fixed offsets, then
-resets the frontier after the batch. The per-object bump and the arena both
-bump once per object, and their medians differ by only ~4%, with overlapping
-ranges; malloc and Pool also perform per-object frees inside timing. The
-per-object bump's first pass (~435us) is ~25.3x its median.
-Placement alone is modeled: scope records, object initialization and
-first-touch faults in the fixed region are excluded. This is not a measurement
-of complete scope entry and exit or whole-program compiler performance.
+Zane's frames, the per-object bump and the arena all take 13–17 µs, and their ranges overlap. Pool needs about 274 µs and malloc about 2.12 ms, because both also do work for every object they free.
+
+The per-object bump's slowest run, about 25 times its median, is its first.
 
 [Test 2]
-Zane's row is an eliminated loop, not a measured zero-duration release.
-zm_own_release is empty, so there is no per-object release work to time.
-malloc (~954us) and Pool (~202us) return individual blocks to reusable
-storage, at roughly 9.5ns and 2.0ns per object. Arena has no separate
-per-object release row in this test; a bulk reset would be a different operation.
+Zane has no time to show, because releasing an object runs no code. malloc spends about 9.5 ns on each object and Pool about 2.0 ns, and both can then reuse the storage. The arena has no row, because it cannot free single objects.
 
 [Test 3]
-Four-owner scope frames take ~299us, close to the per-object bump's
-~296us: their medians differ by only ~1%, with overlapping sample ranges.
-malloc takes ~4.21ms (~14.1x the frame row) and Pool ~1.22ms (~4.1x).
-The frame row reserves 128 bytes for each 8/16/32/64-byte group, including
-8 bytes of padding. Both fixed-bump rows and malloc/Pool also write size
-metadata into the benchmark's pointer-size array and shuffle it inside timing.
-The arena (~31.8us) writes a pointer array and resets without that shuffle,
-so its ~9.4x lead over the frame row is not an allocator-only comparison.
-Its first pass (~586us) is ~18.5x its median. As in T1, the frame row
-excludes scope records, object initialization and fixed-region first-touch faults.
+Zane's frames and the per-object bump are effectively tied at about 300 µs. Pool takes about 4 times as long and malloc about 14 times.
+
+The arena's lead is not an allocator comparison: its row skips the shuffle that the other rows time.
 
 [Test 4]
-Inline storage has the lowest median (~58.7us), followed by UList
-(~62.6us), CChunked (~68.6us), sequential pointers (~101us) and shuffled
-pointers (~170us). Sequential pointer access takes ~1.7x the inline median;
-shuffling adds a nominal ~68% over sequential pointers. All five sample ranges
-overlap, so these medians alone do not prove a repeatable ranking for every
-layout. Iteration includes no allocation or freeing here: this compares
-layouts and their scan loops, not allocator throughput.
+Inline storage is fastest, and reaching the same entities through pointers takes about 1.7 times as long. Shuffled pointers take 2.9 times as long, because neighbouring entities are no longer read together. All five ranges overlap, so the order of the close rows may change between runs.
 
 [Test 5]
-Zane's growing list takes ~211us, against ~248us for the realloc vector
-(~1.18x), ~264us for CChunked (~1.25x), and ~833us for UList (~4.0x).
-All four sample ranges overlap. Zane's first pass (~3.30ms) is ~15.7x its
-median and the realloc vector's (~1.31ms) ~5.3x. Frontier growth avoids
-copying while the block remains at the dynamic frontier inside its chunk.
-In this pin the list also relocated at 2 MiB and 4 MiB; the harness now
-moves it once into a reserved oversized span at 2 MiB and grows it in place
-at 4 MiB (memory.md §3.6), so the Zane row predates that and needs a re-pin.
-These model timings do not imply the same ordering for lists compiled by
-the Zane compiler.
+Zane's list is about 1.2 times as fast as realloc and 4 times as fast as UList. It avoids copying while its block can grow in place. All four ranges overlap, and Zane's slowest run, about 16 times its median, is its first.
+
+This does not predict the order for lists in compiled Zane.
 
 [Test 6]
-Native references take ~66.1us versus ~69.7us for direct pointers, a
-nominal difference of ~5%, with overlapping sample ranges. In this C
-model a reference stores the native pointer itself, and dereferencing it
-returns that pointer directly: there is no segmented-offset decoding or
-chunk-directory lookup. The small timing difference is not evidence of
-an intrinsically faster access path. The benchmark checks that every
-minted reference names its intended object.
+Both rows perform the same access, and their ranges overlap, so the 5% between them does not make references faster. Reading through one costs no more than through a pointer.
 
 [Test 7]
-Pool (~1.713ms) and Zane (~1.723ms) are effectively tied; malloc takes
-~2.007ms, about 16% longer than Zane's median. All three sample ranges
-overlap, although malloc's minimum (~1.910ms) lies above both other medians.
-The allocator-only gaps of T1 are much smaller once frame scans, updates
-and object maintenance are part of the timed workload. This game-loop
-model uses per-object fixed bumps rather than T1's four-owner scope frames.
+Pool and Zane are tied, and malloc takes about 16% longer. The gap is far smaller than in T1, because scanning and updating the entities is part of the time.
 
 [Test 8]
-The arena (~5.339ms), Pool (~5.344ms) and serial Zane (~5.635ms) have
-medians within ~5.5% of one another, with overlapping sample ranges.
-malloc takes ~5.848ms, nominally ~4% longer than Zane, also overlapping.
-This single run does not establish a stable ordering among the serial
-variants. Both bump allocators retain dead particles' storage until the run
-ends; Pool can recycle slots sooner. Arena performs the same serial updates
-and a final bulk reset, never a reset between frames. The Zane work-stealing
-variant (~73.1ms) is ~13.0x slower than serial Zane; for this workload the
-measured parallel implementation does not amortize its per-frame scheduling costs.
+The arena, Pool, Zane and malloc are within 10% of one another and their ranges overlap, so this run does not rank them.
+
+Splitting the update between threads makes it about 13 times slower. A frame has too little work to pay for scheduling it.
 
 [Test 9]
-Refilling 50,000 objects takes Zane ~9.1us, malloc ~962us (~106x),
-and Pool ~499us (~55x). Zane advances its frontier past dead storage
-rather than reusing the released slots. Pool's samples range from ~68us
-to ~593us and malloc's from ~664us to ~1.12ms, so those medians conceal
-substantial variation. The large within-run separation survives that spread;
-the exact speedup is specific to this measurement and this refill pattern.
-Only refill is timed, not the initial allocation or checkerboard releases.
+Zane refills about 55 times faster than Pool and 106 times faster than malloc, because it only advances the frontier and never looks at the freed slots. The cost is memory: the gaps stay unused until the scope ends.
+
+Pool's and malloc's times vary a lot between runs, so the exact factors will too.
 
 [Test 10]
-Arena traversal plus bulk reset takes ~23.9us, Pool ~28.2us, Zane teardown
-~28.7us and malloc ~60.9us (~2.1x Zane). The arena median is nominally
-~17% below Zane, but their sample ranges overlap, as do Zane and Pool.
-Every variant visits the same seeded 4,000-node tree, sums node values
-during teardown and checks the checksum after timing. An untimed
-validation walk counts nodes and warms the tree before every timed teardown.
-Arena reclaims nodes and child lists together with one reset; Zane returns
-dynamic child lists to size stacks, while node release is a no-op. These
-figures describe traversal plus reclamation, not the reset operation alone.
+Zane and Pool are tied, the arena is nominally 17% faster than Zane, and malloc takes about twice as long. The ranges of Zane, Pool and the arena overlap. Every row visits all nodes, and that visit is part of each time.
 
 [Test 11]
-Pool (~1.722ms) and Zane (~1.732ms) differ by only ~0.6%, with
-overlapping sample ranges. malloc (~1.872ms) is nominally ~8% above
-Zane, also with overlapping ranges. Randomized scans, updates, list growth
-and maintenance compress the allocator-only gaps seen elsewhere. This
-workload gives no repeatable ordering for Zane versus Pool from a single run.
+Pool and Zane are tied, and malloc takes about 8% longer. As in T7, updating the data is part of the time, which narrows the gap. All ranges overlap.
 
 [Test 12]
-The sequential shard scan takes ~82.3us, whereas the four-worker scan
-is ~256us (~3.1x slower). Even best against best, ~162us concurrent
-versus ~44.6us sequential is ~3.6x slower. The concurrent samples span
-~162-504us. This small read-only workload does not benefit from this
-parallel execution path, despite the persistent workers being pre-started
-and warmed; this result cannot be extended to larger workloads that amortize scheduling.
+Four threads take about 3 times as long as one. The whole scan needs less than 0.1 ms on one thread, which is too little to pay for handing out the work. A larger array could turn this around.
 
 [Test 13]
-Static-key boxed blocks take ~482us, runtime-key backing stores ~494us,
-and frontier-only allocation ~97.5us. The two stack-based rows overlap
-in their sample ranges, so the nominal static-key lead is not evidence
-that static lookup is inherently faster. The frontier is ~4.9-5.1x faster
-than these reusable-stack paths, but it consumes fresh storage each round.
-The stack variants reuse returned blocks. Pool (~289us) has a lower median
-than both Zane stack rows, with overlapping ranges; malloc (~1.69ms) is
-clearly slower. The static-key first pass (~1.42ms) is ~2.9x its median.
-The assertions verify exact-size, exact-alignment LIFO reuse and separation
-of different stack keys, including tiny and weakly aligned blocks outside
-the timed churn rows.
+Allocating from the frontier alone is about 5 times faster than reusing blocks, but it uses new memory every round. Zane's two rows are tied, so finding a stack at run time shows no measurable cost here. Pool has a lower median than both, with overlapping ranges, and malloc is about 3.5 times slower than either.
 
 [Test 14]
-Roaming-tree relocation (~25.7us) and deep value copy (~24.4us) are
-effectively tied: their medians differ by ~5%, and their sample ranges
-overlap. Fresh in-place construction takes ~15.2us, while malloc deep copy
-takes ~107us (~4.4x the Zane value-copy median). Both relocation and
-value copy walk all 8,191 nodes and allocate destinations; relocation also
-returns old blocks to their stacks, but this run does not show a clear
-timing penalty for that extra work. A move within the same scope remains
-a handle copy and is not timed. The assertions also check settled overwrites
-preserve the addresses seen by existing references.
+Moving the tree and copying it take about the same time, because both allocate all 8,191 nodes again. Returning the old blocks adds no clear cost. Building the tree in place is about 1.6 times as fast as copying it, and malloc's copy takes about 4.4 times as long as Zane's.

@@ -10,12 +10,12 @@ page opens on each row's run time net of its language's baseline, with the
 raw run time one toggle away.
 
 Layout:
-    zane.coda, zane-lock.coda   the Zane project: the pinned compiler and core
+    zane.coda, zane-lock.coda   the Zane project: the pinned compiler and std
     bin/<test>/, lib/bench/     the Zane programs and what they share
     c/ cpp/ rust/ go/ d/ zig/ ocaml/
                                 the other languages, one file per program
     tests.py                    per-test metadata and per-language build rules
-    template.html               the page skeleton
+    ../site/benchpage.py        the page template both benchmarks share
     explanations.txt            result interpretation, one block per test
     langbench_results.json      the pinned measurements
     langbench.html              generated
@@ -54,10 +54,13 @@ import time
 import tests
 
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(SCRIPT_DIR, "..", "site"))
+
+import benchpage  # noqa: E402
+
 BUILD_DIR    = os.path.join(SCRIPT_DIR, "build")
 RESULTS_JSON = os.path.join(SCRIPT_DIR, "langbench_results.json")
 EXPLANATIONS = os.path.join(SCRIPT_DIR, "explanations.txt")
-TEMPLATE     = os.path.join(SCRIPT_DIR, "template.html")
 HTML_OUT     = os.path.join(SCRIPT_DIR, "langbench.html")
 
 SCHEMA = 1
@@ -142,24 +145,26 @@ def zane(args, what):
     return result.stdout
 
 
-def build_zane(test_id):
-    """Build one Zane program optimized, with its dependencies already built.
+def build_zane(program):
+    """Build one Zane program optimized, returning (seconds, binary).
 
-    zane build builds a program's dependencies into out/deps/ and the program
-    into out/host/; removing the program alone makes the next build compile
-    it again while reusing the dependencies.
+    zane build compiles the program and every package it imports, std's
+    included, from source as one unit into out/host/. Removing the binary
+    first makes sure the build writes a new one.
     """
-    binary = os.path.join(SCRIPT_DIR, "out", "host", test_id)
+    binary = os.path.join(SCRIPT_DIR, "out", "host", program)
     if os.path.exists(binary):
         os.unlink(binary)
     start = time.perf_counter()
-    zane(["build", test_id], f"zane build {test_id}")
+    zane(["build", program], f"zane build {program}")
     return time.perf_counter() - start, binary
 
 
 def build_all(selected, scratch):
     """Build every program, returning {test id: [row]} with each row's binary."""
-    print("Building the Zane programs' dependencies ...")
+    # An untimed build fetches std and fills the compiler's cache of parsed
+    # files, so no timed build pays for either.
+    print("Building the Zane programs once, untimed ...")
     zane(["build"], "zane build")
 
     toolchains = {}
@@ -167,9 +172,10 @@ def build_all(selected, scratch):
     for test in selected:
         test_rows = []
         print(f"Building {test['id']} ...")
-        seconds, binary = build_zane(test["id"])
-        test_rows.append({"lang": "zane", "variant": "plain", "binary": binary,
-                          "build_s": round(seconds, 4)})
+        for variant, program in [("plain", test["id"])] + test["variants"].get("zane", []):
+            seconds, binary = build_zane(program)
+            test_rows.append({"lang": "zane", "variant": variant, "binary": binary,
+                              "build_s": round(seconds, 4)})
         for lang in tests.LANGUAGE_ORDER[1:]:
             if lang not in toolchains:
                 toolchains[lang] = Toolchain(lang, scratch)
@@ -290,7 +296,7 @@ def provenance():
         "date": datetime.date.today().isoformat(),
         "machine": {"cpu": cpu_model(), "os": platform.platform()},
         "zane": {"version": zane_version(), "compiler_commit": commits.get("compiler"),
-                 "core_commit": commits["dependencies"].get("core")},
+                 "std_commit": commits["dependencies"].get("std")},
         "toolchains": {lang: first_line(tests.LANGUAGES[lang]["version"])
                        for lang in tests.LANGUAGE_ORDER},
         "flags": {lang: tests.LANGUAGES[lang]["flags"] for lang in tests.LANGUAGE_ORDER},
@@ -366,47 +372,6 @@ def pin_results(doc):
 
 
 # ─────────────────────────────────────────────────────────────
-# Explanations
-# ─────────────────────────────────────────────────────────────
-
-def load_explanations():
-    """Parse explanations.txt into {test id: note}.
-
-    One block per test, opened by a line "[id]". Lines starting with '#' are
-    comments; a block's lines are joined into one paragraph, and a blank line
-    starts a new paragraph.
-    """
-    if not os.path.exists(EXPLANATIONS):
-        return {}
-    out, key, paragraphs, buf = {}, None, [], []
-
-    def close():
-        if buf:
-            paragraphs.append(" ".join(buf))
-            buf.clear()
-
-    with open(EXPLANATIONS) as f:
-        for line in f:
-            stripped = line.strip()
-            header = re.fullmatch(r"\[([a-z0-9_]+)\]", stripped)
-            if header:
-                close()
-                if key:
-                    out[key] = paragraphs
-                key, paragraphs = header.group(1), []
-            elif stripped.startswith("#"):
-                continue
-            elif not stripped:
-                close()
-            elif key is not None:
-                buf.append(stripped)
-    close()
-    if key:
-        out[key] = paragraphs
-    return out
-
-
-# ─────────────────────────────────────────────────────────────
 # Rendering
 # ─────────────────────────────────────────────────────────────
 
@@ -433,79 +398,143 @@ def net(samples, baseline):
     return median(samples) - median(baseline)
 
 
-def page_data(doc, explanations, notes_pinned):
-    """Everything the page shows, as one JSON document."""
-    by_id = {t["id"]: t for t in tests.TESTS}
-    startup = baselines(doc)
-    out_tests = []
-    for result in (doc or {}).get("tests", []):
-        meta = by_id.get(result["id"], {})
-        is_baseline = result["id"] == tests.BASELINE
-        rows = []
-        for row in result["rows"]:
+def row_name(row):
+    """The name a row carries on the page: its language, and its variant if any."""
+    name = tests.LANGUAGES[row["lang"]]["name"]
+    return name if row["variant"] == "plain" else f"{name} {row['variant']}"
+
+
+def chart_view(view_id, label, caption, rows, timing):
+    """One chart of *rows*, fastest first. *timing* gives a row's value, low and high.
+
+    A net time can be zero or negative, and no row then has a meaningful
+    multiple of it.
+    """
+    out = []
+    for row in rows:
+        value, low, high = timing(row)
+        out.append({"name": row_name(row), "zane": row["lang"] == "zane",
+                    "value": value, "low": low, "high": high})
+    out.sort(key=lambda row: row["value"])
+    multiples = out[0]["value"] > 0
+    if not multiples:
+        caption += " A net time at or below zero is within the noise, so the rows show no multiples."
+    return {"id": view_id, "label": label, "caption": caption, "multiples": multiples, "rows": out}
+
+
+def test_views(result, startup):
+    """A test's charts: net run time where every row has a baseline, run time, build time."""
+    rows = result["rows"]
+    span = " Shorter is faster. The thin line spans the fastest and slowest run."
+    views = []
+    if result["id"] != tests.BASELINE and all(row["lang"] in startup for row in rows):
+        def net_timing(row):
+            base = median(startup[row["lang"]])
             samples = row["samples_s"]
-            out = {
-                "lang": row["lang"],
-                "name": tests.LANGUAGES[row["lang"]]["name"],
-                "variant": row["variant"],
-                "median": median(samples),
-                "min": min(samples),
-                "max": max(samples),
-                "build": row["build_s"],
-            }
-            if not is_baseline and row["lang"] in startup:
-                out["startup"] = median(startup[row["lang"]])
-                out["net"] = net(samples, startup[row["lang"]])
-            rows.append(out)
-        out_tests.append({
-            "id": result["id"],
-            "title": meta.get("title", result["id"]),
-            "summary": meta.get("summary", ""),
-            "args": result["args"],
-            "profile": result["profile"],
-            "profileText": tests.PROFILES.get(result["profile"], ""),
-            "fold": {**result["fold"], "observed": "not inferred"},
-            "rows": rows,
-            "hasNet": bool(rows) and all("startup" in row for row in rows),
-            "note": explanations.get(result["id"], []),
-        })
+            return net(samples, startup[row["lang"]]), min(samples) - base, max(samples) - base
+        views.append(chart_view("net", "Net run time",
+                                "Median run time minus startup time." + span, rows, net_timing))
+    views.append(chart_view("run", "Run time", "Median time of the whole process." + span, rows,
+                            lambda row: (median(row["samples_s"]), min(row["samples_s"]),
+                                         max(row["samples_s"]))))
+    views.append(chart_view("build", "Build time", "Time of one build. Shorter is faster.", rows,
+                            lambda row: (row["build_s"],) * 3))
+    return views
+
+
+def test_facts(result, meta):
+    """The facts listed under a test's chart."""
+    args = " ".join(result["args"])
+    facts = [{"label": "Input", "text": f"{meta.get('input', 'N')} = {args}" if args else "none"},
+             {"label": "Compiler may precompute", "text": tests.PROFILES.get(result["profile"], "")}]
+    if meta.get("differences"):
+        facts.append({"label": "Language differences", "text": meta["differences"]})
+    if meta.get("memorybench"):
+        facts.append({"label": "Related", "links": [
+            {"text": f"memorybench T{n}", "href": f"../memorybench/#t{n}"} for n in meta["memorybench"]]})
+    return facts
+
+
+def overview(doc, languages):
+    """Every language's standard program in every test, relative to the fastest."""
+    rows = []
+    for result in doc["tests"]:
+        plain = {row["lang"]: median(row["samples_s"]) for row in result["rows"]
+                 if row["variant"] == "plain"}
+        best = min(plain.values())
+        cells = [{"text": f"×{plain[lang] / best:.2f}" if lang in plain else "–",
+                  "best": plain.get(lang) == best} for lang in languages]
+        rows.append({"id": result["id"], "cells": cells + [{"time": best}]})
     return {
-        "pinned": notes_pinned,
-        "run": None if doc is None else {
-            "date": doc.get("date"), "machine": doc.get("machine"),
-            "zane": doc.get("zane"), "toolchains": doc.get("toolchains"),
-            "config": doc.get("config"),
-        },
-        "languages": run_languages(doc),
-        "tests": out_tests,
+        "intro": "Median run time as a multiple of the fastest language's: ×1.00 is the fastest, "
+                 "and ×2.00 took twice as long. In startup and primes, starting the process "
+                 "takes most of the time.",
+        "columns": [{"label": tests.LANGUAGES[lang]["name"], "zane": lang == "zane"}
+                    for lang in languages] + [{"label": "Fastest time"}],
+        "rows": rows,
     }
 
 
+def about(doc):
+    """How the run was made, as [label, text] pairs."""
+    zane_run, machine, config = doc["zane"], doc["machine"], doc["config"]
+    library = "std" if "std_commit" in zane_run else "core"
+    commit = zane_run.get(f"{library}_commit") or "?"
+    built_with = ("Zane's include the std packages a program imports, and Zig's the parts of its "
+                  "standard library a program uses." if library == "std" else
+                  "Zig's include the parts of its standard library a program uses.")
+    pairs = [
+        ["Date", doc["date"]],
+        ["Machine", f"{machine['cpu']} · {machine['os']}. Times do not compare across machines."],
+        ["Runs", f"{config['warmup']} untimed, then {config['runs']} timed"
+                 + (", at the small sizes" if config["quick"] else "")],
+        ["Zane release", f"{zane_run['version']} · compiler {(zane_run['compiler_commit'] or '?')[:10]}"
+                         f" · {library} {commit[:10]}"],
+        ["Build times", built_with + " Other libraries are built beforehand."],
+    ]
+    # A run records the flags it used; one from before runs did falls back to
+    # today's.
+    flags = doc.get("flags", {})
+    for lang in run_languages(doc):
+        pairs.append([tests.LANGUAGES[lang]["name"],
+                      f"{flags.get(lang, tests.LANGUAGES[lang]['flags'])} · {doc['toolchains'][lang]}"])
+    return pairs
+
+
 def run_languages(doc):
-    """The languages a run was measured in, with the flags it recorded.
-
-    A results file pinned before a language joined the bench lists no
-    toolchain for it, and one pinned before runs recorded their flags falls
-    back to tests.py's, so the page describes the run it shows.
-    """
-    langs = tests.LANGUAGE_ORDER if doc is None else [
-        lang for lang in tests.LANGUAGE_ORDER if lang in doc.get("toolchains", {})]
-    recorded = (doc or {}).get("flags", {})
-    return {lang: {"name": tests.LANGUAGES[lang]["name"],
-                   "flags": recorded.get(lang, tests.LANGUAGES[lang]["flags"])}
-            for lang in langs}
+    """The languages a run measured, in page order."""
+    return [lang for lang in tests.LANGUAGE_ORDER if lang in doc["toolchains"]]
 
 
-def render_html(data):
-    """Fill the page skeleton with the page's data."""
-    with open(TEMPLATE) as f:
-        template = f.read()
-    if "__DATA_JSON__" not in template:
-        sys.exit(f"ERROR: {TEMPLATE} has no __DATA_JSON__ placeholder")
-    # The data sits in an inline <script>; "<" only appears inside JSON
-    # strings, so escaping it everywhere keeps a string from closing the tag.
-    text = json.dumps(data, indent=1).replace("<", "\\u003c")
-    return template.replace("__DATA_JSON__", text)
+def build_page(doc, notes, notes_pinned):
+    """The page's data, in the form benchpage.render takes."""
+    page = {"title": "Zane language benchmark", "code": True, "source": "langbench"}
+    languages = tests.LANGUAGE_ORDER if doc is None else run_languages(doc)
+    names = [tests.LANGUAGES[lang]["name"] for lang in languages]
+    page["intro"] = (f"The same programs in {', '.join(names[:-1])} and {names[-1]}, built by each "
+                     "language's release compiler and timed as whole processes.")
+    if doc is None:
+        page["banner"] = "No run is pinned yet. The page fills in once langbench.py --save stores one."
+        return page
+    if not notes_pinned:
+        page["banner"] = "These measurements are not the pinned run."
+    by_id = {t["id"]: t for t in tests.TESTS}
+    startup = baselines(doc)
+    page["overview"] = overview(doc, languages)
+    page["about"] = about(doc)
+    page["tests"] = []
+    for result in doc["tests"]:
+        meta = by_id.get(result["id"], {})
+        page["tests"].append({
+            "id": result["id"], "name": result["id"],
+            "title": meta.get("title", result["id"]),
+            "summary": meta.get("summary", ""),
+            "views": test_views(result, startup),
+            "facts": test_facts(result, meta),
+            "notes": notes.get(result["id"], []),
+            "notes_stale": not notes_pinned,
+        })
+    return page
 
 
 def print_summary(doc):
@@ -576,7 +605,7 @@ def main():
     notes_pinned = bool(args.from_file or args.save or
                         (args.json and os.path.abspath(args.json) == RESULTS_JSON))
     with open(HTML_OUT, "w") as f:
-        f.write(render_html(page_data(doc, load_explanations(), notes_pinned)))
+        f.write(benchpage.render(build_page(doc, benchpage.load_notes(EXPLANATIONS), notes_pinned)))
     print(f"Generated {HTML_OUT}")
 
 

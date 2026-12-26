@@ -3,46 +3,294 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zane Benchmarks</title>
+<title>Zane benchmarks</title>
 <style>
   :root {
-    --bg:#0d0f12;--surface:#151820;--border:#242830;--text:#e8eaf0;--muted:#6b7280;
-    --accent:#7c6ff7;--label:#8b92a0;--prose:#ccd1dc;
+    color-scheme:dark;
+    --bg:#0d0f12;--border:#2a2f39;--text:#e8eaf0;--muted:#8f96a5;--prose:#ccd1dc;
+    --accent:#7c6ff7;--accent-text:#a79dfb;--bar:#566072;--track:#151a22;--panel:#131820;--on:#242a35;--good:#4cc48a;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono','Fira Code','Cascadia Code',monospace;font-size:13px;line-height:1.6;padding:40px 16px 60px;max-width:760px;margin:0 auto;}
-  header{margin-bottom:28px;border-bottom:1px solid var(--border);padding-bottom:20px;}
-  header h1{font-size:18px;font-weight:600;letter-spacing:-0.02em;margin-bottom:6px;}
-  header p{font-size:12px;color:var(--muted);}
-  ul{list-style:none;display:grid;gap:12px;}
-  a.bench{display:block;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px;color:inherit;text-decoration:none;}
-  a.bench:hover,a.bench:focus-visible{border-color:var(--accent);outline:none;}
-  a.bench h2{font-size:13px;font-weight:600;margin-bottom:6px;}
-  a.bench h2 span{color:var(--accent);}
-  a.bench p{font-size:12px;color:var(--prose);max-width:68ch;}
-  footer{margin-top:28px;font-size:11.5px;color:var(--muted);}
-  footer a{color:var(--label);}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);padding:40px 16px 60px;max-width:1012px;margin:0 auto;}
+  a{color:var(--accent-text);}
+  button{font:inherit;color:var(--muted);background:none;border:none;cursor:pointer;}
+  button:hover{color:var(--text);}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  h1{font-size:24px;font-weight:650;letter-spacing:-0.015em;line-height:1.3;margin-bottom:6px;}
+  h2{font-size:19px;font-weight:620;letter-spacing:-0.01em;margin-bottom:6px;}
+  h3{font-size:15px;font-weight:600;margin-bottom:8px;}
+  code,.code{font-family:var(--mono);font-size:.92em;}
+  .prose{font-size:15px;line-height:1.65;color:var(--prose);max-width:70ch;}
+  .prose + .prose{margin-top:12px;}
+  .small{font-size:13px;color:var(--muted);}
+  section{margin-top:28px;}
+  .banner{border:1px dashed var(--border);border-radius:6px;padding:10px 14px;margin-top:16px;font-size:13px;color:var(--prose);}
+
+  nav{display:flex;flex-wrap:wrap;gap:5px;margin:22px 0 26px;}
+  nav button{padding:4px 10px;font-size:13px;border-radius:5px;border:1px solid var(--border);white-space:nowrap;}
+  button[aria-pressed=true]{background:var(--on);color:var(--text);}
+  nav button[aria-pressed=true]{border-color:var(--accent);}
+
+  .links{display:grid;gap:12px;margin-top:26px;}
+  .links a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:16px 18px;color:inherit;text-decoration:none;}
+  .links a:hover{border-color:var(--accent);}
+  .links .code{color:var(--accent-text);}
+
+  .chart-head{display:flex;align-items:center;flex-wrap:wrap;margin:20px 0 12px;gap:8px 14px;}
+  .toggle{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+  .toggle button{padding:3px 11px;font-size:13px;}
+  .toggle button:focus-visible{outline-offset:-2px;}
+  .chart{display:grid;gap:6px;}
+  .row{display:grid;grid-template-columns:var(--names) 1fr 66px 58px 140px;gap:12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;}
+  .name{color:var(--prose);line-height:1.35;}
+  .zane .name{color:var(--accent-text);font-weight:600;}
+  .track{position:relative;height:20px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden;}
+  .bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;min-width:2px;background:var(--bar);}
+  .zane .bar{background:var(--accent);}
+  .range{position:absolute;top:6px;height:8px;border:solid var(--text);border-width:0 1px;opacity:.75;}
+  .range::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--text);}
+  .range.from-below{border-left-width:0;}
+  .range.goes-on{border-right-width:0;}
+  .range.goes-on::before{border-top-style:dashed;}
+  .instead{grid-column:2/-1;color:var(--muted);}
+  .value,.times,.spread{white-space:nowrap;}
+  .value,.times{text-align:right;}
+  .times,.spread{color:var(--muted);}
+  .fastest .times{color:var(--good);}
+
+  .facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin-top:22px;font-size:13px;color:var(--prose);}
+  .facts dt{color:var(--muted);}
+
+  .scroll{overflow-x:auto;margin-top:16px;}
+  table{border-collapse:collapse;font-size:13px;width:100%;}
+  .grid{font-variant-numeric:tabular-nums;}
+  .grid th,.grid td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);}
+  .grid th{color:var(--muted);font-weight:500;}
+  .grid td{color:var(--prose);}
+  .grid th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);padding-left:0;}
+  .grid th button{color:var(--text);text-align:left;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px;}
+  .grid .z{background:var(--panel);color:var(--text);font-weight:600;}
+  .grid thead .z{color:var(--accent-text);}
+  .grid td.best{color:var(--good);font-weight:600;}
+
+  details{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);}
+  summary{cursor:pointer;font-weight:600;}
+  details table{margin-top:10px;}
+  details td{padding:3px 18px 3px 0;vertical-align:top;color:var(--prose);overflow-wrap:anywhere;}
+  details td:first-child{color:var(--muted);white-space:nowrap;}
+  footer{margin-top:24px;}
+
+  @media (max-width:760px){
+    .row{grid-template-columns:1fr auto auto;gap:2px 12px;margin-bottom:8px;}
+    .track{grid-column:1/-1;grid-row:2;height:14px;}
+    .range{top:3px;}
+    .spread{display:none;}
+    .instead{grid-column:1/-1;}
+    .facts{grid-template-columns:1fr;gap:0;}
+    .facts dd{margin-bottom:8px;}
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Zane benchmarks</h1>
-  <p>The pinned runs of the two benchmarks in the specification repository.</p>
-</header>
-<ul>
-  <li>
-    <a class="bench" href="langbench/">
-      <h2><span>langbench</span> — Zane against C, C++, Rust, Go, D and Zig</h2>
-      <p>The same programs written in each language, built by each language's compiler, with Zane's built by a released <code>zanec</code>. Timed as whole processes, with build times beside run times.</p>
-    </a>
-  </li>
-  <li>
-    <a class="bench" href="memorybench/">
-      <h2><span>memorybench</span> — the memory model, in C</h2>
-      <p>A C harness that models the memory design: arenas, settled and roaming owners, references and lists, measured against plain C allocation patterns.</p>
-    </a>
-  </li>
-</ul>
-<footer>Sources: <a href="https://github.com/zane-lang/spec">zane-lang/spec</a>, in <code>langbench/</code> and <code>memorybench/</code>.</footer>
+<header id="head"></header>
+<nav id="tabs" aria-label="Tests"></nav>
+<main id="main"></main>
+<div id="about"></div>
+<footer class="small" id="foot"></footer>
+
+<script>
+const PAGE = {
+ "title": "Zane benchmarks",
+ "intro": "The pinned results of the two benchmarks in the Zane specification repository.",
+ "links": [
+  {
+   "name": "langbench",
+   "title": "Zane against other languages",
+   "href": "langbench/",
+   "text": "The same programs written in Zane, C, C++, Rust, Go, D, Zig and OCaml, built by each language's release compiler and timed as whole processes."
+  },
+  {
+   "name": "memorybench",
+   "title": "The memory model, in C",
+   "href": "memorybench/",
+   "text": "A C program that models Zane's memory design and compares it with malloc, a pool and an arena."
+  }
+ ],
+ "source": ""
+};
+const TESTS = PAGE.tests || [];
+
+// `current` is the open test's id, or "" for the overview. `chosen` is the
+// view picked with the toggle; a test without that view shows its first one.
+let current = "", chosen = "";
+
+function el(tag, cls, ...children) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...children);
+  return node;
+}
+
+function link(text, href) {
+  const a = el("a", "", text);
+  a.href = href;
+  return a;
+}
+
+function button(label, pressed, onclick) {
+  const b = el("button", "", label);
+  b.setAttribute("aria-pressed", pressed);
+  b.onclick = onclick;
+  return b;
+}
+
+const name = t => PAGE.code ? el("span", "code", t.name) : t.name;
+
+// Three significant digits, in the unit that keeps the number readable.
+function seconds(s) {
+  if (s < 0) return "−" + seconds(-s);
+  const [value, unit] = s >= 1 ? [s, "s"] : s >= 1e-3 ? [s * 1e3, "ms"] :
+    s >= 1e-6 || s === 0 ? [s * 1e6, "µs"] : [s * 1e9, "ns"];
+  return value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2) + " " + unit;
+}
+
+const times = x => "×" + x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2);
+
+function renderFrame() {
+  document.title = PAGE.title;
+  document.getElementById("head").append(el("h1", "", PAGE.title), el("p", "prose", PAGE.intro),
+    ...(PAGE.banner ? [el("p", "banner", PAGE.banner)] : []));
+  if (PAGE.about) {
+    document.getElementById("about").append(el("details", "", el("summary", "", "How it was run"),
+      el("table", "", ...PAGE.about.map(([label, text]) => el("tr", "", el("td", "", label), el("td", "", text))))));
+  }
+  const repo = "https://github.com/zane-lang/spec";
+  document.getElementById("foot").append(
+    ...(PAGE.links ? [] : [link("All benchmarks", "../"), " · "]),
+    link("Source", PAGE.source ? repo + "/tree/main/" + PAGE.source : repo));
+}
+
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.hidden = !TESTS.length;
+  tabs.style.display = TESTS.length ? "" : "none";
+  tabs.replaceChildren(button("Overview", !current, () => go("")),
+    ...TESTS.map(t => button(name(t), t.id === current, () => go(t.id))));
+}
+
+function landing() {
+  return [el("div", "links", ...PAGE.links.map(l => {
+    const a = link(el("h3", "", el("span", "code", l.name), " · " + l.title), l.href);
+    a.append(el("p", "prose", l.text));
+    return a;
+  }))];
+}
+
+function overview() {
+  const {intro, columns, rows} = PAGE.overview;
+  const cls = c => c.zane ? "z" : "";
+  const byId = Object.fromEntries(TESTS.map(t => [t.id, t]));
+  const body = rows.map(r => {
+    const open = el("button", "", name(byId[r.id]));
+    open.title = byId[r.id].title;
+    open.onclick = () => go(r.id);
+    const head = el("th", "", open);
+    head.scope = "row";
+    return el("tr", "", head, ...r.cells.map((c, i) =>
+      el("td", cls(columns[i]) + (c.best ? " best" : ""), c.text ?? seconds(c.time))));
+  });
+  return [
+    el("p", "prose", intro),
+    el("div", "scroll", el("table", "grid",
+      el("thead", "", el("tr", "", el("th", "", "Test"), ...columns.map(c => el("th", cls(c), c.label)))),
+      el("tbody", "", ...body))),
+  ];
+}
+
+// The axis reaches the slowest sample, but stops at twice the slowest median,
+// so one outlier cannot flatten every bar. A range that runs past the axis is
+// dashed. A log axis starts a little below the fastest sample.
+function scale(rows, log) {
+  const medians = Math.max(...rows.map(r => r.value));
+  const highest = Math.max(...rows.map(r => r.high));
+  const top = medians > 0 ? Math.min(highest, 2 * medians) : Math.max(highest, 1e-9);
+  const clamp = x => Math.max(0, Math.min(100, x));
+  if (!log) return [top, v => clamp(100 * v / top)];
+  const from = Math.log(Math.min(...rows.map(r => r.low)) / 1.6), to = Math.log(top);
+  return [top, v => v > 0 ? clamp(100 * (Math.log(v) - from) / (to - from)) : 0];
+}
+
+function chart(view) {
+  const timed = view.rows.filter(r => !r.text);
+  const [top, percent] = scale(timed, view.log);
+  const best = Math.min(...timed.map(r => r.value));
+  const box = el("div", "chart");
+  const longest = Math.max(...view.rows.map(r => r.name.length));
+  box.style.setProperty("--names", Math.min(250, Math.max(80, longest * 7.4)) + "px");
+  view.rows.forEach(r => {
+    const cls = "row" + (r.zane ? " zane" : "");
+    if (r.text) {
+      box.append(el("div", cls, el("div", "name", r.name), el("div", "instead", r.text)));
+      return;
+    }
+    const track = el("div", "track");
+    if (r.value > 0) {
+      const bar = el("div", "bar");
+      bar.style.width = percent(r.value) + "%";
+      track.append(bar);
+    }
+    if (r.high > r.low && r.high > 0) {
+      const range = el("div", "range" + (r.low < 0 ? " from-below" : "") + (r.high > top ? " goes-on" : ""));
+      range.style.left = percent(r.low) + "%";
+      range.style.width = percent(r.high) - percent(r.low) + "%";
+      track.append(range);
+    }
+    const fastest = view.multiples && r.value === best;
+    box.append(el("div", cls + (fastest ? " fastest" : ""), el("div", "name", r.name), track,
+      el("div", "value", seconds(r.value)),
+      el("div", "times", fastest ? "fastest" : view.multiples ? times(r.value / best) : ""),
+      el("div", "spread", r.high > r.low ? seconds(r.low) + " – " + seconds(r.high) : "")));
+  });
+  return box;
+}
+
+function testPage(t) {
+  const view = t.views.find(v => v.id === chosen) || t.views[0];
+  const head = el("div", "chart-head");
+  if (t.views.length > 1) {
+    head.append(el("div", "toggle", ...t.views.map(v =>
+      button(v.label, v === view, () => { chosen = v.id; render(); }))));
+  }
+  head.append(el("p", "small", view.caption));
+  const page = [el("h2", "", t.title), el("p", "prose", t.summary),
+    ...(t.warnings || []).map(w => el("p", "banner", w)), head, chart(view)];
+  if (t.notes.length) {
+    page.push(el("section", "", el("h3", "", "Reading the results"),
+      ...(t.notes_stale ? [el("p", "small", "These notes describe the pinned run, not the measurements shown.")] : []),
+      ...t.notes.map(p => el("p", "prose", p))));
+  }
+  page.push(el("dl", "facts", ...t.facts.flatMap(f => [el("dt", "", f.label),
+    el("dd", "", f.text || "", ...(f.links || []).flatMap((l, i) => [i ? ", " : "", link(l.text, l.href)]))])));
+  return page;
+}
+
+function render() {
+  const t = TESTS.find(t => t.id === current);
+  if (!t) current = "";
+  renderTabs();
+  document.getElementById("main").replaceChildren(
+    ...(t ? testPage(t) : PAGE.links ? landing() : TESTS.length ? overview() : []));
+}
+
+// The address keeps the open test, so a link can lead to one.
+function go(id) { location.hash = id; }
+function follow() { current = location.hash.slice(1); render(); }
+window.addEventListener("hashchange", follow);
+
+renderFrame();
+follow();
+</script>
 </body>
 </html>

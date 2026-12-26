@@ -4,25 +4,24 @@
 /// is left for the run.
 package trialdiv;
 
-import core$;
+import std.core$;
 import bench$;
 
 /// The primes below `bound`, by a sieve.
-^List<Int> primesBelow(bound Int) {
-	composite List<Bool> = List(Bool);
-	i Int = Int(1);
-	i!to(bound) {
+List[Int] primesBelow(bound Int) {
+	composite List[Bool] = List(Bool);
+	loop(bound) {
 		composite!push(Bool(false));
 	}
-	primes ^List<Int> = List(Int);
-	p Int = Int(2);
-	p!to(bound - Int(1)) {
+	primes List[Int] = List(Int);
+	loop(2, bound - Int(1)) {
+		(p);
 		if(~composite[p]) {
 			primes!push(p);
 			start Int = p * p;
 			if(start < bound) {
-				j Int = Int(0);
-				j!to((bound - Int(1) - start) / p) {
+				loop(0, (bound - Int(1) - start) / p) {
+					(j);
 					composite[start + j * p] = Bool(true);
 				}
 			}
@@ -33,9 +32,9 @@ import bench$;
 
 /// Whether `k`, at least 2 and below the square of the table's bound, is
 /// prime.
-Bool isPrime(k Int, table List<Int>) {
-	i Int = Int(1);
-	i!to(table:size()) {
+Bool isPrime(k Int, table List[Int]) {
+	loop(table:size()) {
+		(i);
 		p Int = table[i];
 		if(k < p * p) {
 			return Bool(true);
@@ -47,14 +46,12 @@ Bool isPrime(k Int, table List<Int>) {
 	return Bool(true);
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	table List<Int> = primesBelow(Int(4000));
-	n Int = size(runtime, Int(100000));
+Unit main(console Console, arguments Arguments) {
+	table List[Int] = primesBelow(Int(4000));
+	n Int = size(arguments, Int(100000));
 	count Int = Int(0);
-	k Int = Int(2);
-	k!to(n) {
+	loop(2, n) {
+		(k);
 		if(isPrime(k, table)) {
 			count = count + 1;
 		}

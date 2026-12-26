@@ -1,98 +1,73 @@
 # Notes on the results, one block per test, opened by "[test id]".
 # Lines starting with '#' are comments; a blank line starts a new paragraph.
 #
-# A note may quote numbers only from the pinned run in
+# The chart shows the figures. A note explains a result, or names the rows that
+# are too close to rank. It may quote numbers only from the pinned run in
 # langbench_results.json, and must be revised when a new run is pinned.
-# The pinned run: 2026-10-24, an Intel Core Ultra 9 285K machine under
-# WSL2, Zane compiler v0.20 with core v0.5, zane CLI v0.11, and the other
-# compilers devbox.json pins. Run times are medians of five runs after one
-# warmup. Build times come from one build per row.
-# Compiler commit: 4c93b70555d4bc08587c6d21d0868c60388f8a3a.
 #
-# The notes quote whole-process medians. Outside primes, a row's net run
-# time differs from its median by at most 1.9% (OCaml's binarytrees), and
-# reorders only rows whose samples overlap.
+# The pinned run: 2026-12-26, an Intel Core i7-1355U laptop under WSL2, Zane
+# compiler v0.73 with std v0.28, zane CLI v0.30, clang 21.1.8, and the other
+# compilers devbox.json pins. Run times are medians of five runs after one
+# untimed run. Build times come from one build per row.
+#
+# "Overlap" compares the rows' fastest and slowest samples.
 #
 # Optimized CGT includes imported dependency bodies that plain CGT omits, so
 # whole-tree loop counts cannot establish how much was evaluated at compile
 # time. They are raw counts, not a folding score.
 
 [startup]
-C starts, prints and exits fastest, at 0.477 ms. Zane takes 0.479 ms, 2 µs more, and its samples overlap C's, Rust's and Zig's. Rust takes 0.508 ms, Zig 0.552 ms, OCaml 0.669 ms, C++ 0.852 ms, D 0.923 ms and Go 0.956 ms.
-
-Before main runs, Zane's runtime sizes its output buffer from stdout, installs fault handlers on an alternate stack, reads /proc/self/maps, and reserves its 256 MiB fixed region without committing it; the first write to the region faults, and the handler makes its first MiB writable. Go starts its scheduler and garbage collector, and OCaml and D initialize their runtimes and collectors. Every other test's run time contains its language's cost here, and the page's net run times subtract it.
+Zane, Rust, Zig and C overlap, so this run does not rank them. D, OCaml, C++ and Go take about twice as long as Zane. Go starts a scheduler and a garbage collector before the program runs, and D and OCaml also initialize a runtime with a collector.
 
 [primes]
-This fixed-bound sieve reads no input, so it is eligible for compile-time evaluation. The plain CGT contains three loops and the optimized CGT contains none. That shows loop elimination at the CGT stage, including the imported dependency bodies present in the optimized tree. It does not by itself establish that every operation was evaluated while compiling; the page therefore keeps the folding status as "not inferred".
-
-Every row's median is within 0.23 ms of its own language's startup median. Zane's, 0.486 ms, is the lowest of any row, and Rust's, 0.560 ms, the next; Zane's samples overlap those of comptime Rust and C. D's median is 172 µs, comptime D's 170 µs and comptime C++'s 92 µs below their own startup median, so those three net times are negative. The other rows take 7 µs (Zane), 12 µs (C++), 52 µs (Rust), 71 µs (comptime Rust), 83 µs (comptime Zig), 130 µs (C), 137 µs (Zig), 156 µs (OCaml) and 223 µs (Go) more than their startup. Differences this small sit inside the run's noise: D's own startup samples run from 0.704 to 1.35 ms. The single build measurements are 0.299 s for Zane, 0.291 s and 0.437 s for plain and comptime C++, and 7.59 s and 9.84 s for plain and comptime Zig.
+This run does not rank the rows. Every median is within about 0.3 ms of its language's startup time, and the startup samples vary by as much. The sieve is too short to measure as a whole process, so the comptime rows show no gain over the plain ones either.
 
 [trialdiv]
-The count reads N, while its prime-table setup has a fixed bound. The whole-tree CGT loop counts do not identify how much of that setup was evaluated while compiling. The compiler can evaluate and inline calls across core's package boundary, so those calls are not necessarily opaque.
-
-C, C++, Rust, D, Zane and Zig finish within 5% of each other, from 0.336 to 0.351 s. C's median is the lowest, and Zane's, 0.348 s, is 1.03 times as long; Zane's samples overlap those of C, Rust, D and Zig, so this run does not rank those five, and only C++'s row lies wholly below Zane's. Go takes 0.583 s and OCaml 0.585 s, both 1.68 times as long as Zane. Integer division dominates the loop. Zane's `/` gives zero for a zero divisor and wraps the one quotient that overflows, and the compiler tests for those two divisors on a branch marked unlikely, so the division itself is a bare `sdiv`.
+Rust, D, C, C++ and Zig are within 2% of one another. Zane is 5% behind the fastest, and its fastest sample is slower than every sample of those five. This run does not show the cause. Go and OCaml take about 1.6 to 1.7 times as long as the fastest.
 
 [binarytrees]
-This test measures a reference-based Zane program. Each reference node owns its children, parent construction takes both children rather than deep-copying completed subtrees, and checking a tree borrows it. This matches the ownership transfer of child pointers in C++ and Rust.
-
-OCaml is fastest at 0.0359 s, and Zane follows at 0.0462 s, 1.29 times as long. The rest are well behind: Go takes 0.154 s, C 0.165 s, Rust 0.207 s, C++ 0.211 s, D 0.255 s and Zig 0.284 s. Go, the next row after Zane, takes 3.34 times as long as Zane; C++ takes 4.56 times as long. Zane's slowest sample, 0.0479 s, is below the fastest of every row except OCaml.
-
-OCaml allocates the short-lived trees in its minor heap and collects them generationally; Go and D leave trees to their garbage collectors, while C, C++, Rust and Zig free them explicitly. Zane uses scope-based storage and teardown. These are whole-program results for different allocation and reclamation strategies; they do not isolate the cost of allocating, traversing, relocating or dropping a node.
+Zane takes half as long as OCaml and about a tenth as long as Go, the next two. Zane places nodes in regions of memory that belong to a scope, and OCaml allocates short-lived objects in a small heap that it empties at once. C, C++, Rust and Zig instead allocate and free every node on its own.
 
 [mandelbrot]
-The arithmetic workload uses no dynamic collections. Zane is fastest at 0.295 s, and its slowest sample, 0.296 s, is below every other row's fastest. C takes 0.300 s, 1.02 times as long, D 0.302 s, C++ 0.307 s, Rust 0.313 s, Go 0.314 s, Zig 0.318 s and OCaml 0.625 s, 2.11 times as long as Zane.
-
-Optimized builds expose core's arithmetic bodies to LLVM, so arithmetic does not remain an out-of-line call into a separately compiled object. The programs are not identical in how they express the inner loop.
+Zane is 5 to 9% ahead of every language except OCaml, which takes 1.8 times as long. Its slowest sample is faster than every other row's fastest.
 
 [fannkuch]
-Zane is fastest at 0.115 s, followed by C++ and Go at 0.129 s and C at 0.130 s. D takes 0.135 s, OCaml 0.136 s, Rust 0.140 s and Zig 0.168 s. C++ and Go take 1.12 times as long as Zane and C 1.13 times as long. Zane's slowest sample, 0.116 s, is below every other row's fastest.
-
-The Zane program indexes and rewrites small lists in place. Its shape also differs: flips are counted by recursion and the next permutation is found in a bounded loop that returns early. Those source differences make this a comparison of whole programs; this timing run does not isolate the cost of the list operations.
+Go and Zane overlap, so this run does not rank them. The rows from D to C follow 6 to 15% behind Go. The programs differ in shape, so this compares whole programs and not single list operations.
 
 [entities]
-Each version except OCaml stores entities inline and scans 96 MB of entity data. OCaml's array holds pointers to records, and a record mixing ints and floats boxes each float, so it reads more memory through more indirection. Zane is fastest at 0.446 s, and its slowest sample, 0.448 s, is below every other row's fastest. Rust takes 0.462 s, C 0.463 s and D 0.465 s, each 1.04 times as long as Zane. C++ takes 0.486 s, 1.09 times as long, Zig 0.503 s, Go 0.512 s and OCaml 1.22 s.
+Zane is fastest, 15% ahead of Rust, and does not overlap any other row. OCaml takes 2.6 times as long, because it has to follow a pointer to every entity.
 
-Zane's scan compiles to the same loop as C's: four entities per iteration, each hp added into one running total. Allocation, initialization and scanning all contribute to the whole-process measurement, which does not separate them.
+The time includes filling the list as well as scanning it.
 
 [listgrowth]
-Zane is fastest at 0.408 s, followed by Rust at 0.432 s and C at 0.442 s, 1.06 and 1.08 times as long. Zane's slowest sample, 0.419 s, is below every other row's fastest. Zig takes 0.541 s, D 0.745 s, C++ 0.877 s, Go 1.91 s and OCaml 2.51 s.
+Zane takes less than half as long as C, the next row. Each language grows its list by its own policy. Zane can often extend the list's storage in place, where the others allocate a larger block and may have to copy the entries.
 
-Each language grows its list by its own policy. Zane's backing store starts at a 128-byte block and doubles (memory.md §3.6); C doubles from four elements through realloc. Each round reads only the final entity's hp and the list's size into a checksum; there is no full-list sum. The measurement includes appending, initialization, growth and teardown, and does not separate allocation costs from indexing or arithmetic.
+The time also includes writing the entries and releasing the lists.
 
 [ntree]
-Zane is fastest at 0.133 s, followed by Rust at 0.256 s, C at 0.346 s and Go at 0.355 s. C++ takes 0.560 s, Zig 0.787 s, D 1.01 s and OCaml 1.04 s. Rust takes 1.93 times as long as Zane and C++ takes 4.21 times as long. Zane's slowest sample, 0.171 s, is below every other row's fastest.
-
-Rust's Vec<Node> stores children inline, allocating once per internal node. The other versions allocate nodes separately and retain references or pointers to them, so the representations do different allocation work. Zane's nodes own lists of child references; constructing and dropping the tree includes both node and child-list storage. In Go, D and OCaml the collector handles reclamation at times of its own choosing.
+Zane takes about a quarter as long as Rust, the next row. Rust stores a node's children inside its list, and so does Zane. The other languages allocate every node on its own and store pointers.
 
 [treecopy]
-Zane is fastest at 0.0814 s, compared with 0.159 s for C, 0.181 s for Go, 0.184 s for C++, 0.214 s for OCaml, 0.239 s for Zig, 0.273 s for Rust and 0.319 s for D. C takes 1.95 times as long as Zane and C++ takes 2.27 times as long. Zane's slowest sample, 0.0882 s, is below every other row's fastest.
-
-Unlike binarytrees, this test deliberately retains value types and full-tree copying. A Zane value copy allocates every boxed payload afresh, so the two trees share nothing (memory.md §2.3); the other languages clone the tree as well. The original is read after the last copy, so replacing that copy with a move would change the workload. Allocation and deep-copy work remain even when calls across core's package boundary can be optimized.
+Zane takes about a fifth as long as Go, the next row. Every language copies all nodes, so the difference lies in how each one allocates, copies and releases them. This run does not separate the three.
 
 [nbody]
-The five bodies' starting state is fixed and only the step count is read, so the setup is eligible for compile-time evaluation; the whole-tree CGT loop counts do not show how much of it was. Every version does the same floating-point operations in the same order and prints the same energies.
-
-Zig is fastest at 0.111 s, well ahead of the rest. Zane follows at 0.146 s, 1.32 times as long as Zig, and D and C at 0.148 s; Zane's samples overlap D's and C's, so this run does not rank the three. C++ and Rust take 0.150 s, OCaml 0.157 s and Go 0.213 s, and those four rows lie wholly above Zane's. The timing does not identify what Zig's build does differently in the pair loop.
+Zig is clearly fastest, and Zane takes 1.3 times as long. Zane and D overlap, and the other rows are behind Zane. Every program performs the same operations in the same order. This run does not show what Zig's build does differently.
 
 [spectralnorm]
-Every row except OCaml finishes within 6% of the fastest, from Rust at 0.107 s to Go at 0.113 s. Zane takes 0.108 s, D 0.109 s, C++ 0.111 s, and Zig and C 0.112 s. Zane's samples overlap those of Rust, D, C++ and C, so this run does not rank the five; only Zig's and Go's rows lie wholly above Zane's. OCaml takes 0.294 s. The work is a dense matrix-vector product whose entries are computed on the fly, so it is dominated by floating-point division and multiplication rather than by memory.
+Rust, D, Zane, C++, Go and C overlap, so this run does not rank them. Their samples vary by up to a third. Zig is slower than all of Zane's samples, and OCaml takes about twice as long as the fastest.
 
 [allocfree]
-Zane is fastest at 0.222 s, followed by D at 0.384 s and Go at 0.440 s. Zig takes 0.743 s, C 0.834 s, Rust 0.857 s, C++ 0.906 s and OCaml 1.25 s. D takes 1.73 times as long as Zane and C 3.76 times as long. Zane's slowest sample, 0.223 s, is below every other row's fastest.
+Zane takes half as long as Go and about a third as long as D, the next two. Those two leave the removed objects to a garbage collector. C, C++, Rust and Zig free each object as it is removed, and take more than 4 times as long as Zane.
 
-The random removal order frees a million small objects out of allocation order every round. C, C++ and Rust release each item through the C allocator and Zig through its smp_allocator as it is removed; Zane drops each removed item when its loop iteration ends. Go and D leave the items to their collectors, which reclaim them at times of their own choosing. OCaml's item record mixes ints and floats, so each item is three heap blocks, not one; that is how OCaml represents such a record, and the cost is part of its result. These are whole-program results for different allocators, and they do not separate allocation from release.
+An OCaml record that mixes integers and floats is several heap blocks, which adds to its time.
 
 [gameloop]
-C is fastest at 0.166 s, followed by Rust at 0.235 s, Go at 0.275 s and Zig at 0.364 s. Zane takes 0.575 s, 3.46 times as long as C, and C++ takes 0.727 s, 1.26 times as long as Zane; their sample ranges do not overlap. D takes 1.10 s and OCaml 3.37 s.
+The two Zane rows differ only in how the program stores its entities. The standard program takes 4.6 times as long as C, because every removal shifts whole entities. The indexed program shifts 4-byte numbers, overlaps C, and is faster than every other language.
 
-Every version keeps the entities in spawn order and removes them from the front and the middle, so each removal shifts the entries behind it; about 1,860 entities are alive at the end. C moves those pointers with one memmove, and so does the ordered remove the Zane compiler emits inline, while C++'s erase moves each unique_ptr in turn, clearing its source. The gap from C to Zane, C++ and D follows the shift, but this run does not show which other part of Zane's loop accounts for the rest of its time.
+C++ also trails C, although both shift 8-byte pointers: C moves them as one block of memory, and C++ moves one owning pointer at a time.
 
 [particles]
-Zane is fastest at 0.0664 s, followed by C at 0.0864 s and C++ at 0.0889 s. Zig takes 0.100 s, Go 0.107 s, Rust 0.117 s, D 0.130 s and OCaml 0.470 s. C takes 1.30 times as long as Zane, and Zane's slowest sample, 0.0682 s, is below every other row's fastest.
-
-Order does not matter here, so an expired particle's slot takes the last particle and no entries shift. About 1,160 particles are alive at the end. Each particle is its own object in every version, a reference type in Zane and a separate allocation elsewhere, so the run measures allocating, updating and releasing short-lived small objects; it does not separate the three.
+Zane is fastest, 1.4 times as fast as C, and does not overlap any other row. Removing a particle shifts nothing here, so the cost that slows the standard Zane program in gameloop does not arise.
 
 [concscan]
-Zane is fastest at 0.188 s, and its slowest sample is below every other row's fastest. C++, Rust and C finish at 0.191 to 0.192 s, 1.02 times as long as Zane. D takes 0.204 s, Go 0.208 s and Zig 0.217 s, 1.09 to 1.16 times as long as Zane. OCaml takes 0.574 s; its array holds pointers to records, as in entities.
-
-Each pass splits the inline entities into four shards and sums each on its own thread, 100 passes in all, and the measurement also includes building the entities. Zane spawns a call per shard, Go a goroutine, OCaml a domain and the others a thread. This run does not separate the scan from how each language starts its threads.
+Zane is fastest, 11% ahead of C++, and does not overlap any other row. The time includes filling the list, and this run does not separate the scan from how each language starts its threads.

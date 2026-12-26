@@ -1,10 +1,10 @@
 import copy
 import contextlib
 import io
-import json
 import unittest
 
 import runbench
+import benchpage
 
 
 class ArenaMeasurementStatusTests(unittest.TestCase):
@@ -31,17 +31,22 @@ class ArenaMeasurementStatusTests(unittest.TestCase):
         return doc
 
     def rendered(self, doc):
-        return json.loads(runbench.build_tests_json(doc, {}))
+        return runbench.build_page(doc, {})["tests"]
+
+    @staticmethod
+    def rows(test, timed):
+        """The first chart's rows, timed or eliminated."""
+        return [row for row in test["views"][0]["rows"] if ("value" in row) == timed]
 
     def test_missing_arena_is_reported_without_a_zero_or_eliminated_row(self):
         doc = self.results_without_arena()
         rendered = self.rendered(doc)
         for index in (7, 9):
             test = rendered[index]
-            self.assertTrue(any("Not measured" in m["val"] for m in test["meta"]))
-            self.assertFalse(any(label.startswith("Arena") for label in test["labels"]))
-            self.assertFalse(any(label.startswith("Arena") for label in test["eliminated"]))
-            self.assertTrue(all(value > 0 for value in test["data"]))
+            self.assertTrue(any("Not measured" in w for w in test["warnings"]))
+            self.assertFalse(any(row["name"].startswith("Arena") for row in self.rows(test, True)))
+            self.assertFalse(any(row["name"].startswith("Arena") for row in self.rows(test, False)))
+            self.assertTrue(all(row["value"] > 0 for row in self.rows(test, True)))
         self.assertIn("Not measured", runbench.render_text(doc))
 
     def test_fresh_full_suite_clears_the_missing_measurement_status(self):
@@ -56,11 +61,11 @@ class ArenaMeasurementStatusTests(unittest.TestCase):
                 self.assertEqual(runbench.measurement_notes(test, doc["config"]), [])
         for index in (7, 9):
             test = self.rendered(doc)[index]
-            self.assertFalse(any(m["label"] == "Measurement status" for m in test["meta"]))
-            arena = next(i for i, label in enumerate(test["labels"])
-                         if label.startswith("Arena"))
-            self.assertEqual(test["data"][arena], 1.0)
-            self.assertEqual(test["colors"][arena], "#3aab76")
+            self.assertEqual(test["warnings"], [])
+            arena = next(row for row in self.rows(test, True)
+                         if row["name"].startswith("Arena"))
+            self.assertAlmostEqual(arena["value"], 1e-6)
+            self.assertFalse(arena["zane"])
 
     def test_eliminated_arena_is_still_reported_as_unmeasured(self):
         """An eliminated required row must not satisfy the timing requirement."""
@@ -77,11 +82,11 @@ class ArenaMeasurementStatusTests(unittest.TestCase):
                 self.assertIn(labels[test["id"]], notes[0])
         for index in (7, 9):
             rendered = self.rendered(doc)[index]
-            self.assertTrue(any("Not measured" in m["val"] for m in rendered["meta"]))
-            self.assertFalse(any(label.startswith("Arena") for label in rendered["labels"]))
-            self.assertTrue(any(label.startswith("Arena") for label in rendered["eliminated"]))
+            self.assertTrue(any("Not measured" in w for w in rendered["warnings"]))
+            self.assertFalse(any(row["name"].startswith("Arena") for row in self.rows(rendered, True)))
+            self.assertTrue(any(row["name"].startswith("Arena") for row in self.rows(rendered, False)))
         self.assertEqual(runbench.render_text(doc).count("Not measured"), 2)
-        html = runbench.render_html(runbench.build_tests_json(doc, {}))
+        html = benchpage.render(runbench.build_page(doc, {}))
         self.assertEqual(html.count("Not measured"), 2)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):

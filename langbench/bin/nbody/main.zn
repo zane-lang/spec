@@ -3,8 +3,8 @@
 /// in billionths, truncated. N is the program's first argument.
 package nbody;
 
-import core$;
-import math$;
+import std.core$;
+import std.math$;
 import bench$;
 
 type Body = struct {
@@ -20,7 +20,7 @@ type Body = struct {
 Body(x Float, y Float, z Float, vx Float, vy Float, vz Float, mass Float) => init{ x; y; z; vx; vy; vz; mass; }
 
 type System = #struct {
-	bodies List<Body>;
+	bodies List[Body];
 }
 
 System() => init{
@@ -53,8 +53,8 @@ Unit start(this System) mut {
 	px Float = Float(0.0);
 	py Float = Float(0.0);
 	pz Float = Float(0.0);
-	i Int = Int(1);
-	i!to(this.bodies:size()) {
+	loop(this.bodies:size()) {
+		(i);
 		px = px + this.bodies[i].vx * this.bodies[i].mass;
 		py = py + this.bodies[i].vy * this.bodies[i].mass;
 		pz = pz + this.bodies[i].vz * this.bodies[i].mass;
@@ -68,10 +68,10 @@ Unit start(this System) mut {
 /// Moves every body one step of `dt` days.
 Unit advance(this System, dt Float) mut {
 	n Int = this.bodies:size();
-	i Int = Int(1);
-	i!to(n) {
-		j Int = i + 1;
-		j!to(n) {
+	loop(n) {
+		(i);
+		loop(i + 1, n) {
+			(j);
 			dx Float = this.bodies[i].x - this.bodies[j].x;
 			dy Float = this.bodies[i].y - this.bodies[j].y;
 			dz Float = this.bodies[i].z - this.bodies[j].z;
@@ -87,8 +87,8 @@ Unit advance(this System, dt Float) mut {
 			this.bodies[j].vz = this.bodies[j].vz + dz * mi * mag;
 		}
 	}
-	k Int = Int(1);
-	k!to(n) {
+	loop(n) {
+		(k);
 		this.bodies[k].x = this.bodies[k].x + dt * this.bodies[k].vx;
 		this.bodies[k].y = this.bodies[k].y + dt * this.bodies[k].vy;
 		this.bodies[k].z = this.bodies[k].z + dt * this.bodies[k].vz;
@@ -100,12 +100,12 @@ Unit advance(this System, dt Float) mut {
 Float energy(this System) {
 	e Float = Float(0.0);
 	n Int = this.bodies:size();
-	i Int = Int(1);
-	i!to(n) {
+	loop(n) {
+		(i);
 		b Body = this.bodies[i];
 		e = e + Float(0.5) * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
-		j Int = i + 1;
-		j!to(n) {
+		loop(i + 1, n) {
+			(j);
 			dx Float = b.x - this.bodies[j].x;
 			dy Float = b.y - this.bodies[j].y;
 			dz Float = b.z - this.bodies[j].z;
@@ -115,15 +115,12 @@ Float energy(this System) {
 	return e;
 }
 
-Unit main() {
-	console Console(@program$console);
-	runtime Runtime(@program$runtime);
-	n Int = size(runtime, Int(1000));
+Unit main(console Console, arguments Arguments) {
+	n Int = size(arguments, Int(1000));
 	system System = System();
 	system!start();
 	before Float = system:energy();
-	step Int = Int(1);
-	step!to(n) {
+	loop(n) {
 		system!advance(Float(0.01));
 	}
 	after Float = system:energy();

@@ -3,1062 +3,1889 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zane Memory Model Benchmark</title>
+<title>Zane benchmarks</title>
 <style>
   :root {
-    --bg:#0d0f12;--surface:#151820;--border:#242830;--text:#e8eaf0;--muted:#6b7280;
-    --accent:#7c6ff7;--tab-bg:#1c2028;--tab-act:#242a35;--info-bg:#131820;--divider:#1e242e;--label:#8b92a0;
-    --track:#151a22;--whisker:#e8eaf0;--prose:#ccd1dc;
+    color-scheme:dark;
+    --bg:#0d0f12;--border:#2a2f39;--text:#e8eaf0;--muted:#8f96a5;--prose:#ccd1dc;
+    --accent:#7c6ff7;--accent-text:#a79dfb;--bar:#566072;--track:#151a22;--panel:#131820;--on:#242a35;--good:#4cc48a;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono','Fira Code','Cascadia Code',monospace;font-size:13px;line-height:1.6;padding:40px 32px 60px;max-width:980px;margin:0 auto;}
-  header{margin-bottom:36px;border-bottom:1px solid var(--border);padding-bottom:24px;}
-  header h1{font-size:18px;font-weight:600;letter-spacing:-0.02em;margin-bottom:6px;}
-  header p{font-size:12px;color:var(--muted);}
-  header p span{color:var(--accent);}
-  .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:20px;}
-  .tab{padding:5px 11px;font-size:11px;font-family:inherit;font-weight:500;border-radius:4px;border:1px solid var(--border);background:var(--tab-bg);color:var(--muted);cursor:pointer;transition:all .12s;white-space:nowrap;letter-spacing:.01em;}
-  .tab.on{background:var(--tab-act);color:var(--text);border-color:#363d4d;}
-  .tab:hover:not(.on){border-color:#363d4d;color:var(--text);}
-  .info{background:var(--info-bg);border:1px solid var(--border);border-radius:6px;padding:16px 18px;margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:0 32px;}
-  .info-title{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px;letter-spacing:-0.01em;}
-  .info-col{display:flex;flex-direction:column;gap:5px;}
-  .info-row{display:flex;gap:10px;font-size:11.5px;}
-  .info-lbl{color:var(--label);white-space:nowrap;min-width:104px;flex-shrink:0;}
-  .info-val{color:var(--text);}
-  .info-div{grid-column:1/-1;border:none;border-top:1px solid var(--divider);margin:10px 0;}
-  .info-details{grid-column:1/-1;font-size:11.5px;color:var(--muted);line-height:1.65;border-left:2px solid var(--accent);padding-left:10px;}
-  .info-details strong{color:var(--label);font-weight:600;}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);padding:40px 16px 60px;max-width:1012px;margin:0 auto;}
+  a{color:var(--accent-text);}
+  button{font:inherit;color:var(--muted);background:none;border:none;cursor:pointer;}
+  button:hover{color:var(--text);}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  h1{font-size:24px;font-weight:650;letter-spacing:-0.015em;line-height:1.3;margin-bottom:6px;}
+  h2{font-size:19px;font-weight:620;letter-spacing:-0.01em;margin-bottom:6px;}
+  h3{font-size:15px;font-weight:600;margin-bottom:8px;}
+  code,.code{font-family:var(--mono);font-size:.92em;}
+  .prose{font-size:15px;line-height:1.65;color:var(--prose);max-width:70ch;}
+  .prose + .prose{margin-top:12px;}
+  .small{font-size:13px;color:var(--muted);}
+  section{margin-top:28px;}
+  .banner{border:1px dashed var(--border);border-radius:6px;padding:10px 14px;margin-top:16px;font-size:13px;color:var(--prose);}
 
-  .notes{margin-top:30px;padding-top:20px;border-top:1px solid var(--divider);}
-  .notes h2{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--label);margin-bottom:12px;}
-  .notes p{font-size:12.5px;line-height:1.85;color:var(--prose);max-width:74ch;}
-  .notes .stale{font-size:11.5px;font-style:italic;color:var(--muted);margin-bottom:8px;}
+  nav{display:flex;flex-wrap:wrap;gap:5px;margin:22px 0 26px;}
+  nav button{padding:4px 10px;font-size:13px;border-radius:5px;border:1px solid var(--border);white-space:nowrap;}
+  button[aria-pressed=true]{background:var(--on);color:var(--text);}
+  nav button[aria-pressed=true]{border-color:var(--accent);}
 
-  .chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:12px;flex-wrap:wrap;}
-  .chart-cap{font-size:11px;color:var(--muted);}
-  .scale-toggle{display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;}
-  .scale-btn{padding:3px 10px;font-size:10.5px;font-family:inherit;border:none;background:var(--tab-bg);color:var(--muted);cursor:pointer;transition:all .12s;}
-  .scale-btn.on{background:var(--tab-act);color:var(--text);}
+  .links{display:grid;gap:12px;margin-top:26px;}
+  .links a{display:block;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:16px 18px;color:inherit;text-decoration:none;}
+  .links a:hover{border-color:var(--accent);}
+  .links .code{color:var(--accent-text);}
 
-  .chart{display:flex;flex-direction:column;gap:8px;}
-  .row{display:grid;grid-template-columns:230px 1fr 150px;gap:12px;align-items:center;}
-  .rname{font-size:11.5px;color:var(--label);text-align:right;line-height:1.35;overflow-wrap:break-word;}
-  .row.fastest .rname{color:var(--text);}
-  .rtrack{position:relative;height:26px;background:var(--track);border-radius:4px;}
-  .row.elim .rname{color:var(--muted);}
-  .relim{position:absolute;inset:0;display:flex;align-items:center;padding-left:10px;
-    font-size:11px;font-style:italic;color:var(--muted);border:1px dashed var(--border);border-radius:4px;}
-  .rbar{position:absolute;left:0;top:0;bottom:0;border-radius:4px 3px 3px 4px;min-width:2px;transition:width .35s cubic-bezier(.2,.8,.2,1);}
-  .rwhisker{position:absolute;top:50%;transform:translateY(-50%);height:1px;background:var(--whisker);opacity:.4;}
-  .rwhisker.clipped{background:repeating-linear-gradient(to right,var(--whisker) 0 4px,transparent 4px 7px);}
-  .rcap{position:absolute;top:50%;transform:translateY(-50%);width:1px;height:9px;background:var(--whisker);opacity:.4;}
-  .rmeta{display:flex;align-items:baseline;gap:8px;white-space:nowrap;}
-  .rval{font-size:11.5px;color:var(--text);}
-  .rmult{font-size:10.5px;color:var(--muted);}
-  .row.fastest .rmult{color:#3aab76;}
-  footer{margin-top:28px;font-size:10.5px;color:var(--muted);}
+  .chart-head{display:flex;align-items:center;flex-wrap:wrap;margin:20px 0 12px;gap:8px 14px;}
+  .toggle{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+  .toggle button{padding:3px 11px;font-size:13px;}
+  .toggle button:focus-visible{outline-offset:-2px;}
+  .chart{display:grid;gap:6px;}
+  .row{display:grid;grid-template-columns:var(--names) 1fr 66px 58px 140px;gap:12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;}
+  .name{color:var(--prose);line-height:1.35;}
+  .zane .name{color:var(--accent-text);font-weight:600;}
+  .track{position:relative;height:20px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden;}
+  .bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;min-width:2px;background:var(--bar);}
+  .zane .bar{background:var(--accent);}
+  .range{position:absolute;top:6px;height:8px;border:solid var(--text);border-width:0 1px;opacity:.75;}
+  .range::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--text);}
+  .range.from-below{border-left-width:0;}
+  .range.goes-on{border-right-width:0;}
+  .range.goes-on::before{border-top-style:dashed;}
+  .instead{grid-column:2/-1;color:var(--muted);}
+  .value,.times,.spread{white-space:nowrap;}
+  .value,.times{text-align:right;}
+  .times,.spread{color:var(--muted);}
+  .fastest .times{color:var(--good);}
 
-  @media (max-width:720px){
-    .row{grid-template-columns:1fr;gap:3px;}
-    .rname{text-align:left;}
+  .facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;margin-top:22px;font-size:13px;color:var(--prose);}
+  .facts dt{color:var(--muted);}
+
+  .scroll{overflow-x:auto;margin-top:16px;}
+  table{border-collapse:collapse;font-size:13px;width:100%;}
+  .grid{font-variant-numeric:tabular-nums;}
+  .grid th,.grid td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);}
+  .grid th{color:var(--muted);font-weight:500;}
+  .grid td{color:var(--prose);}
+  .grid th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);padding-left:0;}
+  .grid th button{color:var(--text);text-align:left;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px;}
+  .grid .z{background:var(--panel);color:var(--text);font-weight:600;}
+  .grid thead .z{color:var(--accent-text);}
+  .grid td.best{color:var(--good);font-weight:600;}
+
+  details{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);}
+  summary{cursor:pointer;font-weight:600;}
+  details table{margin-top:10px;}
+  details td{padding:3px 18px 3px 0;vertical-align:top;color:var(--prose);overflow-wrap:anywhere;}
+  details td:first-child{color:var(--muted);white-space:nowrap;}
+  footer{margin-top:24px;}
+
+  @media (max-width:760px){
+    .row{grid-template-columns:1fr auto auto;gap:2px 12px;margin-bottom:8px;}
+    .track{grid-column:1/-1;grid-row:2;height:14px;}
+    .range{top:3px;}
+    .spread{display:none;}
+    .instead{grid-column:1/-1;}
+    .facts{grid-template-columns:1fr;gap:0;}
+    .facts dd{margin-bottom:8px;}
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>Zane Memory Model Benchmark</h1>
-  <p><span>20 runs per test &middot; median reported &middot; ns precision</span> &mdash; compiled with gcc -O2</p>
-</header>
-<div class="tabs" id="tabs"></div>
-<div class="info" id="info"></div>
-<div class="chart-head">
-  <span class="chart-cap">bar = median &middot; whisker = min&ndash;max across runs &middot; lower is faster</span>
-  <div class="scale-toggle" id="scale">
-    <button class="scale-btn" data-s="linear">linear</button>
-    <button class="scale-btn" data-s="log">log</button>
-  </div>
-</div>
-<div class="chart" id="chart"></div>
-<section class="notes" id="notes"></section>
-<footer>Rows sorted fastest &rarr; slowest. The &times; figure is each row's slowdown relative to the fastest row in this test. The axis stops at twice the slowest median, so one outlier run cannot squash every bar; a whisker running past it is drawn dashed and uncapped. Hover a row for exact min / median / max.</footer>
+<header id="head"></header>
+<nav id="tabs" aria-label="Tests"></nav>
+<main id="main"></main>
+<div id="about"></div>
+<footer class="small" id="foot"></footer>
+
 <script>
-const TESTS=[
+const PAGE = {
+ "title": "Zane memory model benchmark",
+ "intro": "A C program that models Zane's memory design and compares it with malloc, a pool and an arena. It does not run compiled Zane; langbench does.",
+ "source": "memorybench",
+ "overview": {
+  "intro": "Median times, with the fastest of each test in green. Several leads are smaller than the spread between runs. The Zane column takes one row per test, and each test's page has the rest.",
+  "columns": [
+   {
+    "label": "Zane",
+    "zane": true
+   },
+   {
+    "label": "malloc"
+   },
+   {
+    "label": "Pool"
+   },
+   {
+    "label": "Arena"
+   }
+  ],
+  "rows": [
+   {
+    "id": "t1",
+    "cells": [
+     {
+      "time": 1.29795e-05,
+      "best": true
+     },
+     {
+      "time": 0.0021215905,
+      "best": false
+     },
+     {
+      "time": 0.0002741325,
+      "best": false
+     },
+     {
+      "time": 1.64925e-05,
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t2",
+    "cells": [
+     {
+      "text": "no work",
+      "best": true
+     },
+     {
+      "time": 0.0009541605,
+      "best": false
+     },
+     {
+      "time": 0.000201626,
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t3",
+    "cells": [
+     {
+      "time": 0.00029891,
+      "best": false
+     },
+     {
+      "time": 0.0042089885,
+      "best": false
+     },
+     {
+      "time": 0.0012212455,
+      "best": false
+     },
+     {
+      "time": 3.176e-05,
+      "best": true
+     }
+    ]
+   },
+   {
+    "id": "t4",
+    "cells": [
+     {
+      "time": 5.8743e-05
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     }
+    ]
+   },
+   {
+    "id": "t5",
+    "cells": [
+     {
+      "time": 0.0002105845,
+      "best": true
+     },
+     {
+      "time": 0.0002481575,
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t6",
+    "cells": [
+     {
+      "time": 6.61445e-05
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     }
+    ]
+   },
+   {
+    "id": "t7",
+    "cells": [
+     {
+      "time": 0.001723094,
+      "best": false
+     },
+     {
+      "time": 0.0020071795,
+      "best": false
+     },
+     {
+      "time": 0.0017134165,
+      "best": true
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t8",
+    "cells": [
+     {
+      "time": 0.005635437,
+      "best": false
+     },
+     {
+      "time": 0.0058477005,
+      "best": false
+     },
+     {
+      "time": 0.0053437145,
+      "best": false
+     },
+     {
+      "time": 0.0053390775,
+      "best": true
+     }
+    ]
+   },
+   {
+    "id": "t9",
+    "cells": [
+     {
+      "time": 9.0555e-06,
+      "best": true
+     },
+     {
+      "time": 0.0009623315,
+      "best": false
+     },
+     {
+      "time": 0.000498877,
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t10",
+    "cells": [
+     {
+      "time": 2.86675e-05,
+      "best": false
+     },
+     {
+      "time": 6.08585e-05,
+      "best": false
+     },
+     {
+      "time": 2.82095e-05,
+      "best": false
+     },
+     {
+      "time": 2.39475e-05,
+      "best": true
+     }
+    ]
+   },
+   {
+    "id": "t11",
+    "cells": [
+     {
+      "time": 0.001732052,
+      "best": false
+     },
+     {
+      "time": 0.001872201,
+      "best": false
+     },
+     {
+      "time": 0.00172242,
+      "best": true
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t12",
+    "cells": [
+     {
+      "time": 8.23435e-05
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     },
+     {
+      "text": "–"
+     }
+    ]
+   },
+   {
+    "id": "t13",
+    "cells": [
+     {
+      "time": 0.0004823545,
+      "best": false
+     },
+     {
+      "time": 0.001693729,
+      "best": false
+     },
+     {
+      "time": 0.0002889585,
+      "best": true
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   },
+   {
+    "id": "t14",
+    "cells": [
+     {
+      "time": 2.44455e-05,
+      "best": true
+     },
+     {
+      "time": 0.0001072505,
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     },
+     {
+      "text": "–",
+      "best": false
+     }
+    ]
+   }
+  ]
+ },
+ "tests": [
   {
-    "t": "T1 \u2014 seq alloc+free",
-    "title": "Sequential alloc then sequential free",
-    "labels": [
-      "Zane (four-owner scope frames)",
-      "Arena (bump + O(1) reset)",
-      "Per-object fixed bump (baseline)",
-      "Pool (per-size free-list)",
-      "malloc / free"
-    ],
-    "data": [
-      12.979,
-      16.492,
-      17.158,
-      274.132,
-      2121.59
-    ],
-    "mins": [
-      12.253,
-      14.678,
-      14.294,
-      260.689,
-      2082.448
-    ],
-    "maxs": [
-      15.964,
-      25.411,
-      434.587,
-      317.67,
-      4787.753
-    ],
-    "colors": [
-      "#7c6ff7",
-      "#3aab76",
-      "#4a9edd",
-      "#c49a2a",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t1",
+   "name": "T1 Free in order",
+   "title": "Allocate, then free in order",
+   "summary": "Allocates 100,000 objects of 32 bytes, then frees them in the same order. Zane places four owners at fixed offsets in one frame, so it advances the allocation frontier once per four objects and resets it at the end.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Object size",
-        "val": "32B \u2014 no per-object metadata"
+       "name": "Zane (four-owner scope frames)",
+       "zane": true,
+       "value": 1.29795e-05,
+       "low": 1.2253e-05,
+       "high": 1.5964e-05
       },
       {
-        "label": "Alloc cost",
-        "val": "one bump per four-owner frame; fixed slot offsets"
+       "name": "Arena (bump + O(1) reset)",
+       "zane": false,
+       "value": 1.64925e-05,
+       "low": 1.4678e-05,
+       "high": 2.5411e-05
       },
       {
-        "label": "Release cost",
-        "val": "no-op \u2014 fixed region reclaims only at drain"
+       "name": "Per-object fixed bump (baseline)",
+       "zane": false,
+       "value": 1.7158e-05,
+       "low": 1.4294e-05,
+       "high": 0.000434587
       },
       {
-        "label": "Arena row",
-        "val": "one flat bump per object, then bulk reset"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0002741325,
+       "low": 0.000260689,
+       "high": 0.00031767
       },
       {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0021215905,
+       "low": 0.002082448,
+       "high": 0.004787753
       }
-    ],
-    "setup": "The scope-frame row places four 32-byte owners at fixed offsets in one 128-byte frame: one frontier bump per scope, no per-owner bump, and bulk reset after the batch. The per-object bump row is an allocator baseline. Placement alone is timed; scope records, slot initialization and first-touch faults are outside this model.",
-    "note": "Four-owner scope frames take ~13.0us, versus ~17.2us for the per-object fixed bump, ~16.5us for the flat arena, ~274us for Pool and ~2.12ms for malloc/free. The frame row is nominally ~1.32x faster than per-object bumps, ~1.27x faster than the arena, ~21.1x faster than Pool and ~163x faster than malloc. Its sample range overlaps both bump rows. It reserves one 128-byte frame for every four owners and places them at fixed offsets, then resets the frontier after the batch. The per-object bump and the arena both bump once per object, and their medians differ by only ~4%, with overlapping ranges; malloc and Pool also perform per-object frees inside timing. The per-object bump's first pass (~435us) is ~25.3x its median. Placement alone is modeled: scope records, object initialization and first-touch faults in the fixed region are excluded. This is not a measurement of complete scope entry and exit or whole-program compiler performance.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane (four-owner scope frames)",
+       "zane": true,
+       "value": 1.29795e-05,
+       "low": 1.2253e-05,
+       "high": 1.5964e-05
+      },
+      {
+       "name": "Arena (bump + O(1) reset)",
+       "zane": false,
+       "value": 1.64925e-05,
+       "low": 1.4678e-05,
+       "high": 2.5411e-05
+      },
+      {
+       "name": "Per-object fixed bump (baseline)",
+       "zane": false,
+       "value": 1.7158e-05,
+       "low": 1.4294e-05,
+       "high": 0.000434587
+      },
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0002741325,
+       "low": 0.000260689,
+       "high": 0.00031767
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0021215905,
+       "low": 0.002082448,
+       "high": 0.004787753
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Per-object fixed bump",
+     "text": "the same region with one bump per object, as a baseline"
+    },
+    {
+     "label": "Frame row times",
+     "text": "placement only, without scope records, object initialization or the page faults of a first touch"
+    }
+   ],
+   "notes": [
+    "Zane's frames, the per-object bump and the arena all take 13–17 µs, and their ranges overlap. Pool needs about 274 µs and malloc about 2.12 ms, because both also do work for every object they free.",
+    "The per-object bump's slowest run, about 25 times its median, is its first."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T2 \u2014 random-order free",
-    "title": "Sequential alloc, then random-order release (only release timed)",
-    "labels": [
-      "Pool (per-size free-list)",
-      "malloc / free"
-    ],
-    "data": [
-      201.626,
-      954.16
-    ],
-    "mins": [
-      185.834,
-      897.608
-    ],
-    "maxs": [
-      343.034,
-      1402.704
-    ],
-    "colors": [
-      "#c49a2a",
-      "#e05a3a"
-    ],
-    "eliminated": [
-      "Zane (fixed-region bump)"
-    ],
-    "meta": [
+   "id": "t2",
+   "name": "T2 Free in random order",
+   "title": "Free in random order",
+   "summary": "Frees 100,000 objects of 32 bytes in random order. Allocating and shuffling them is not timed. Zane's fixed-size region reclaims everything at once when its scope ends, so releasing one object does nothing.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": false,
+     "rows": [
       {
-        "label": "Object size",
-        "val": "32B"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.000201626,
+       "low": 0.000185834,
+       "high": 0.000343034
       },
       {
-        "label": "Timed phase",
-        "val": "none \u2014 the release loop is a no-op the compiler removes"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0009541605,
+       "low": 0.000897608,
+       "high": 0.001402704
       },
       {
-        "label": "Release path",
-        "val": "no-op \u2014 bulk reclaim at scope drain"
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "text": "No work to time: the compiler removes the loop"
       }
-    ],
-    "setup": "Alloc and shuffle untimed. The fixed-size region has no free list and no coalescing, so release is a no-op regardless of order.",
-    "note": "Zane's row is an eliminated loop, not a measured zero-duration release. zm_own_release is empty, so there is no per-object release work to time. malloc (~954us) and Pool (~202us) return individual blocks to reusable storage, at roughly 9.5ns and 2.0ns per object. Arena has no separate per-object release row in this test; a bulk reset would be a different operation.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": false,
+     "rows": [
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.000201626,
+       "low": 0.000185834,
+       "high": 0.000343034
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0009541605,
+       "low": 0.000897608,
+       "high": 0.001402704
+      },
+      {
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "text": "No work to time: the compiler removes the loop"
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [],
+   "notes": [
+    "Zane has no time to show, because releasing an object runs no code. malloc spends about 9.5 ns on each object and Pool about 2.0 ns, and both can then reuse the storage. The arena has no row, because it cannot free single objects."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T3 \u2014 mixed sizes",
-    "title": "Mixed-size alloc and random-order release",
-    "labels": [
-      "Arena (bulk reset)",
-      "Per-object fixed bump (baseline)",
-      "Zane (four-owner scope frames)",
-      "Pool (per-size free-list)",
-      "malloc / free"
-    ],
-    "data": [
-      31.76,
-      295.842,
-      298.91,
-      1221.245,
-      4208.989
-    ],
-    "mins": [
-      29.754,
-      274.348,
-      287.119,
-      1152.416,
-      3722.212
-    ],
-    "maxs": [
-      586.07,
-      492.955,
-      365.516,
-      1460.44,
-      5288.788
-    ],
-    "colors": [
-      "#3aab76",
-      "#4a9edd",
-      "#7c6ff7",
-      "#c49a2a",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t3",
+   "name": "T3 Mixed sizes",
+   "title": "Mixed sizes, freed in random order",
+   "summary": "Allocates 100,000 objects of 8, 16, 32 and 64 bytes in turn, then frees them in random order. Zane places one object of each size in a 128-byte frame.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Sizes",
-        "val": "8, 16, 32, 64 bytes \u2014 cycled evenly"
+       "name": "Arena (bulk reset)",
+       "zane": false,
+       "value": 3.176e-05,
+       "low": 2.9754e-05,
+       "high": 0.00058607
       },
       {
-        "label": "Count",
-        "val": "100,000 total (25k per size)"
+       "name": "Per-object fixed bump (baseline)",
+       "zane": false,
+       "value": 0.0002958425,
+       "low": 0.000274348,
+       "high": 0.000492955
       },
       {
-        "label": "Release order",
-        "val": "Fisher-Yates shuffle"
+       "name": "Zane (four-owner scope frames)",
+       "zane": true,
+       "value": 0.00029891,
+       "low": 0.000287119,
+       "high": 0.000365516
+      },
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0012212455,
+       "low": 0.001152416,
+       "high": 0.00146044
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0042089885,
+       "low": 0.003722212,
+       "high": 0.005288788
       }
-    ],
-    "setup": "The scope-frame row places an 8-, 16-, 32- and 64-byte owner at offsets 0, 8, 24 and 56 in one 128-byte frame (120 bytes of slots and 8 bytes of alignment padding), with one frontier bump per scope. Pointers are shuffled, releases are no-ops, and the batch drains in bulk. The per-object bump row remains an allocator baseline. Scope records, initialization and first-touch faults are outside this placement model. The fixed-bump, malloc and Pool rows time pointer-size bookkeeping and shuffling; the arena row stores pointers and resets without shuffling.",
-    "note": "Four-owner scope frames take ~299us, close to the per-object bump's ~296us: their medians differ by only ~1%, with overlapping sample ranges. malloc takes ~4.21ms (~14.1x the frame row) and Pool ~1.22ms (~4.1x). The frame row reserves 128 bytes for each 8/16/32/64-byte group, including 8 bytes of padding. Both fixed-bump rows and malloc/Pool also write size metadata into the benchmark's pointer-size array and shuffle it inside timing. The arena (~31.8us) writes a pointer array and resets without that shuffle, so its ~9.4x lead over the frame row is not an allocator-only comparison. Its first pass (~586us) is ~18.5x its median. As in T1, the frame row excludes scope records, object initialization and fixed-region first-touch faults.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Arena (bulk reset)",
+       "zane": false,
+       "value": 3.176e-05,
+       "low": 2.9754e-05,
+       "high": 0.00058607
+      },
+      {
+       "name": "Per-object fixed bump (baseline)",
+       "zane": false,
+       "value": 0.0002958425,
+       "low": 0.000274348,
+       "high": 0.000492955
+      },
+      {
+       "name": "Zane (four-owner scope frames)",
+       "zane": true,
+       "value": 0.00029891,
+       "low": 0.000287119,
+       "high": 0.000365516
+      },
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0012212455,
+       "low": 0.001152416,
+       "high": 0.00146044
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0042089885,
+       "low": 0.003722212,
+       "high": 0.005288788
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Arena row",
+     "text": "stores pointers and resets without shuffling them; every other row also times the shuffle and a record of each object's size"
+    },
+    {
+     "label": "Frame row times",
+     "text": "placement only, without scope records, object initialization or the page faults of a first touch"
+    }
+   ],
+   "notes": [
+    "Zane's frames and the per-object bump are effectively tied at about 300 µs. Pool takes about 4 times as long and malloc about 14 times.",
+    "The arena's lead is not an allocator comparison: its row skips the shuffle that the other rows time."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T4 \u2014 iteration",
-    "title": "Iterating 100k entity objects \u2014 five layouts",
-    "labels": [
-      "Inline array  (Array\u003cEntity, 100000>)",
-      "UList (chunk=8, linked)",
-      "CChunked (chunk=64, ptr-array)",
-      "Pointer array, sequential",
-      "Pointer array, shuffled"
-    ],
-    "data": [
-      58.743,
-      62.617,
-      68.565,
-      101.346,
-      170.357
-    ],
-    "mins": [
-      52.135,
-      57.828,
-      62.306,
-      95.216,
-      157.515
-    ],
-    "maxs": [
-      174.453,
-      189.146,
-      198.913,
-      223.382,
-      260.248
-    ],
-    "colors": [
-      "#3aab76",
-      "#3aab76",
-      "#c45a8a",
-      "#e05a3a",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t4",
+   "name": "T4 Iteration",
+   "title": "Iterate over 100,000 entities",
+   "summary": "Sums one field over 100,000 entities of 32 bytes in five memory layouts. Nothing is allocated or freed while the clock runs. Zane stores an Array[Entity, 100000] inline.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Object type",
-        "val": "Entity { id: i64, x: f64, y: f64, hp: i32 }"
+       "name": "Inline array  (Array\u003cEntity, 100000>)",
+       "zane": true,
+       "value": 5.8743e-05,
+       "low": 5.2135e-05,
+       "high": 0.000174453
       },
       {
-        "label": "Object size",
-        "val": "32 bytes"
+       "name": "UList (chunk=8, linked)",
+       "zane": false,
+       "value": 6.26175e-05,
+       "low": 5.7828e-05,
+       "high": 0.000189146
       },
       {
-        "label": "Spec analogue",
-        "val": "Array&lt;Entity, 100000&gt; \u2014 fixed-size inline storage"
+       "name": "CChunked (chunk=64, ptr-array)",
+       "zane": false,
+       "value": 6.8565e-05,
+       "low": 6.2306e-05,
+       "high": 0.000198913
       },
       {
-        "label": "CChunked",
-        "val": "64 elements \u00d7 32B = 2048B per chunk"
+       "name": "Pointer array, sequential",
+       "zane": false,
+       "value": 0.000101346,
+       "low": 9.5216e-05,
+       "high": 0.000223382
       },
       {
-        "label": "UList",
-        "val": "8 elements \u00d7 32B = 256B per chunk"
-      },
-      {
-        "label": "Measured op",
-        "val": "sum all hp fields (read-only scan)"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "Pointer array, shuffled",
+       "zane": false,
+       "value": 0.0001703575,
+       "low": 0.000157515,
+       "high": 0.000260248
       }
-    ],
-    "setup": "Five layouts iterated; no alloc or release inside the timed loop.",
-    "note": "Inline storage has the lowest median (~58.7us), followed by UList (~62.6us), CChunked (~68.6us), sequential pointers (~101us) and shuffled pointers (~170us). Sequential pointer access takes ~1.7x the inline median; shuffling adds a nominal ~68% over sequential pointers. All five sample ranges overlap, so these medians alone do not prove a repeatable ranking for every layout. Iteration includes no allocation or freeing here: this compares layouts and their scan loops, not allocator throughput.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Inline array  (Array\u003cEntity, 100000>)",
+       "zane": true,
+       "value": 5.8743e-05,
+       "low": 5.2135e-05,
+       "high": 0.000174453
+      },
+      {
+       "name": "UList (chunk=8, linked)",
+       "zane": false,
+       "value": 6.26175e-05,
+       "low": 5.7828e-05,
+       "high": 0.000189146
+      },
+      {
+       "name": "CChunked (chunk=64, ptr-array)",
+       "zane": false,
+       "value": 6.8565e-05,
+       "low": 6.2306e-05,
+       "high": 0.000198913
+      },
+      {
+       "name": "Pointer array, sequential",
+       "zane": false,
+       "value": 0.000101346,
+       "low": 9.5216e-05,
+       "high": 0.000223382
+      },
+      {
+       "name": "Pointer array, shuffled",
+       "zane": false,
+       "value": 0.0001703575,
+       "low": 0.000157515,
+       "high": 0.000260248
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "UList",
+     "text": "a linked list of chunks, 8 entities each"
+    },
+    {
+     "label": "CChunked",
+     "text": "an array of pointers to chunks, 64 entities each"
+    }
+   ],
+   "notes": [
+    "Inline storage is fastest, and reaching the same entities through pointers takes about 1.7 times as long. Shuffled pointers take 2.9 times as long, because neighbouring entities are no longer read together. All five ranges overlap, so the order of the close rows may change between runs."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T5 \u2014 list growth",
-    "title": "Growing a List backing store by appending 100k items",
-    "labels": [
-      "Zane List (128B start, doubling)",
-      "C realloc vector",
-      "CChunked (chunk=64, ptr-array)",
-      "UList (chunk=8, no realloc)"
-    ],
-    "data": [
-      210.584,
-      248.157,
-      263.664,
-      833.399
-    ],
-    "mins": [
-      186.755,
-      231.357,
-      211.47,
-      796.939
-    ],
-    "maxs": [
-      3301.192,
-      1306.634,
-      798.632,
-      959.327
-    ],
-    "colors": [
-      "#7c6ff7",
-      "#e05a3a",
-      "#c45a8a",
-      "#3aab76"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t5",
+   "name": "T5 List growth",
+   "title": "Grow a list to 100,000 items",
+   "summary": "Appends 100,000 entities of 32 bytes to an empty list. Zane starts with a 128-byte block and doubles it in place while it can. Past 1 MiB the list moves once, into a span with room to grow.",
+   "warnings": [
+    "The pinned Zane row predates in-place growth of oversized list spans (spec/memory.md §3.6): it relocates the list at 2 MiB and 4 MiB, which the harness no longer does. Re-pin to replace it."
+   ],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Element type",
-        "val": "Entity { id: i64, x: f64, y: f64, hp: i32 }"
+       "name": "Zane List (128B start, doubling)",
+       "zane": true,
+       "value": 0.0002105845,
+       "low": 0.000186755,
+       "high": 0.003301192
       },
       {
-        "label": "First block",
-        "val": "128B \u2014 capacity floor(128 / 32) = 4 elements"
+       "name": "C realloc vector",
+       "zane": false,
+       "value": 0.0002481575,
+       "low": 0.000231357,
+       "high": 0.001306634
       },
       {
-        "label": "Growth",
-        "val": "13 in-place frontier doublings, 128B \u2192 1 MiB"
+       "name": "CChunked (chunk=64, ptr-array)",
+       "zane": false,
+       "value": 0.000263664,
+       "low": 0.00021147,
+       "high": 0.000798632
       },
       {
-        "label": "Oversized spans",
-        "val": "1 relocation, 1\u21922 MiB into a reserved span; 2\u21924 MiB in place"
-      },
-      {
-        "label": "Alignment",
-        "val": "cache-line (64B) \u2014 a growable backing store"
-      },
-      {
-        "label": "Old blocks",
-        "val": "returned to the (size, 64) exact-size stacks"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "UList (chunk=8, no realloc)",
+       "zane": false,
+       "value": 0.000833399,
+       "low": 0.000796939,
+       "high": 0.000959327
       }
-    ],
-    "setup": "The growth rules of memory.md \u00a73.6: start at a 128-byte block, ask for double on exhaustion. Up to 1 MiB, check that size's exact-size stack first, then grow in place at the dynamic frontier within the 1 MiB chunk, and otherwise relocate. Past 1 MiB, relocate once into an oversized span with a reservation 64 times its size, and grow in place within it.",
-    "note": "Zane's growing list takes ~211us, against ~248us for the realloc vector (~1.18x), ~264us for CChunked (~1.25x), and ~833us for UList (~4.0x). All four sample ranges overlap. Zane's first pass (~3.30ms) is ~15.7x its median and the realloc vector's (~1.31ms) ~5.3x. Frontier growth avoids copying while the block remains at the dynamic frontier inside its chunk. In this pin the list also relocated at 2 MiB and 4 MiB; the harness now moves it once into a reserved oversized span at 2 MiB and grows it in place at 4 MiB (memory.md \u00a73.6), so the Zane row predates that and needs a re-pin. These model timings do not imply the same ordering for lists compiled by the Zane compiler.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane List (128B start, doubling)",
+       "zane": true,
+       "value": 0.0002105845,
+       "low": 0.000186755,
+       "high": 0.003301192
+      },
+      {
+       "name": "C realloc vector",
+       "zane": false,
+       "value": 0.0002481575,
+       "low": 0.000231357,
+       "high": 0.001306634
+      },
+      {
+       "name": "CChunked (chunk=64, ptr-array)",
+       "zane": false,
+       "value": 0.000263664,
+       "low": 0.00021147,
+       "high": 0.000798632
+      },
+      {
+       "name": "UList (chunk=8, no realloc)",
+       "zane": false,
+       "value": 0.000833399,
+       "low": 0.000796939,
+       "high": 0.000959327
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Below 1 MiB",
+     "text": "a full list first takes a free block of the doubled size, and otherwise grows at the end of its region"
+    },
+    {
+     "label": "Past 1 MiB",
+     "text": "the span reserves 64 times its size, and the list grows inside it"
+    }
+   ],
+   "notes": [
+    "Zane's list is about 1.2 times as fast as realloc and 4 times as fast as UList. It avoids copying while its block can grow in place. All four ranges overlap, and Zane's slowest run, about 16 times its median, is its first.",
+    "This does not predict the order for lists in compiled Zane."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T6 \u2014 reference access",
-    "title": "Reference access via a native address vs a direct pointer",
-    "labels": [
-      "Native reference",
-      "Direct pointer (baseline)"
-    ],
-    "data": [
-      66.144,
-      69.68
-    ],
-    "mins": [
-      63.412,
-      64.268
-    ],
-    "maxs": [
-      94.568,
-      164.727
-    ],
-    "colors": [
-      "#7c6ff7",
-      "#4a9edd"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t6",
+   "name": "T6 References",
+   "title": "Read through a reference or a pointer",
+   "summary": "Reads 100,000 objects through Zane references and through C pointers. A reference stores the native address of the owner it names, so both rows perform the same access.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Direct",
-        "val": "raw C pointer dereference \u2014 baseline"
+       "name": "Native reference",
+       "zane": true,
+       "value": 6.61445e-05,
+       "low": 6.3412e-05,
+       "high": 9.4568e-05
       },
       {
-        "label": "Native reference",
-        "val": "the same direct access through the stored address"
-      },
-      {
-        "label": "Reference size",
-        "val": "one native pointer \u2014 target-width storage"
-      },
-      {
-        "label": "Reference cost",
-        "val": "the reference itself; the owner stores nothing"
-      },
-      {
-        "label": "Asserted",
-        "val": "every reference names the object it was minted from"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "Direct pointer (baseline)",
+       "zane": false,
+       "value": 6.96805e-05,
+       "low": 6.4268e-05,
+       "high": 0.000164727
       }
-    ],
-    "setup": "A reference stores the native address of the settled owner it names (memory.md \u00a74.1). Dereferencing it accesses that owner directly, without decoding an offset or loading a chunk directory. Nothing is allocated to mint a reference and nothing is recorded in the owner.",
-    "note": "Native references take ~66.1us versus ~69.7us for direct pointers, a nominal difference of ~5%, with overlapping sample ranges. In this C model a reference stores the native pointer itself, and dereferencing it returns that pointer directly: there is no segmented-offset decoding or chunk-directory lookup. The small timing difference is not evidence of an intrinsically faster access path. The benchmark checks that every minted reference names its intended object.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Native reference",
+       "zane": true,
+       "value": 6.61445e-05,
+       "low": 6.3412e-05,
+       "high": 9.4568e-05
+      },
+      {
+       "name": "Direct pointer (baseline)",
+       "zane": false,
+       "value": 6.96805e-05,
+       "low": 6.4268e-05,
+       "high": 0.000164727
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Cost of a reference",
+     "text": "one native pointer; the owner stores nothing"
+    },
+    {
+     "label": "Checked",
+     "text": "every reference names the object it was made from"
+    }
+   ],
+   "notes": [
+    "Both rows perform the same access, and their ranges overlap, so the 5% between them does not make references faster. Reading through one costs no more than through a pointer."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T7 \u2014 game loop",
-    "title": "Simulated game loop: spawn, kill, and update entities each frame",
-    "labels": [
-      "Pool (per-size free-list)",
-      "Zane (fixed-region bump)",
-      "malloc / free"
-    ],
-    "data": [
-      1713.417,
-      1723.094,
-      2007.179
-    ],
-    "mins": [
-      1672.586,
-      1669.178,
-      1909.578
-    ],
-    "maxs": [
-      1953.906,
-      1953.779,
-      2077.605
-    ],
-    "colors": [
-      "#c49a2a",
-      "#7c6ff7",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t7",
+   "name": "T7 Game loop",
+   "title": "Game loop",
+   "summary": "Runs 500 frames that each add 30 entities of 32 bytes, remove the 20 oldest and any that ran out of health, and update the rest.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Entity size",
-        "val": "32B"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0017134165,
+       "low": 0.001672586,
+       "high": 0.001953906
       },
       {
-        "label": "Frame count",
-        "val": "500 frames"
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "value": 0.001723094,
+       "low": 0.001669178,
+       "high": 0.001953779
       },
       {
-        "label": "Spawns/frame",
-        "val": "30 new entities"
-      },
-      {
-        "label": "Kills/frame",
-        "val": "20 oldest + hp-drained deaths"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0020071795,
+       "low": 0.001909578,
+       "high": 0.002077605
       }
-    ],
-    "setup": "Each spawn is a fixed-region bump; each kill is a no-op release. These are statically sized objects in the fixed-size region, which reclaims in bulk at drain.",
-    "note": "Pool (~1.713ms) and Zane (~1.723ms) are effectively tied; malloc takes ~2.007ms, about 16% longer than Zane's median. All three sample ranges overlap, although malloc's minimum (~1.910ms) lies above both other medians. The allocator-only gaps of T1 are much smaller once frame scans, updates and object maintenance are part of the timed workload. This game-loop model uses per-object fixed bumps rather than T1's four-owner scope frames.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0017134165,
+       "low": 0.001672586,
+       "high": 0.001953906
+      },
+      {
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "value": 0.001723094,
+       "low": 0.001669178,
+       "high": 0.001953779
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0020071795,
+       "low": 0.001909578,
+       "high": 0.002077605
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Zane row",
+     "text": "one bump per object, without the frames of T1"
+    }
+   ],
+   "notes": [
+    "Pool and Zane are tied, and malloc takes about 16% longer. The gap is far smaller than in T1, because scanning and updating the entities is part of the time."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T8 \u2014 particle system",
-    "title": "Particle system: burst-spawn short-lifetime objects every frame",
-    "labels": [
-      "Arena (bump + end-of-run reset)",
-      "Pool (per-size free-list)",
-      "Zane (fixed-region bump)",
-      "malloc / free",
-      "Zane + work-stealing update"
-    ],
-    "data": [
-      5339.078,
-      5343.715,
-      5635.437,
-      5847.7,
-      73132.823
-    ],
-    "mins": [
-      5147.73,
-      5209.239,
-      5474.411,
-      5662.68,
-      68996.15
-    ],
-    "maxs": [
-      7205.057,
-      5831.01,
-      5976.944,
-      6078.359,
-      82045.037
-    ],
-    "colors": [
-      "#3aab76",
-      "#c49a2a",
-      "#7c6ff7",
-      "#e05a3a",
-      "#7c6ff7"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t8",
+   "name": "T8 Particles",
+   "title": "Particle system",
+   "summary": "Runs 500 frames that each add 60 particles of 24 bytes, which live for 10 to 30 frames. One Zane row splits the update between worker threads.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Particle size",
-        "val": "24B"
+       "name": "Arena (bump + end-of-run reset)",
+       "zane": false,
+       "value": 0.0053390775,
+       "low": 0.00514773,
+       "high": 0.007205057
       },
       {
-        "label": "Frame count",
-        "val": "500 frames"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0053437145,
+       "low": 0.005209239,
+       "high": 0.00583101
       },
       {
-        "label": "Spawns/frame",
-        "val": "60 particles"
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "value": 0.005635437,
+       "low": 0.005474411,
+       "high": 0.005976944
       },
       {
-        "label": "Lifetime",
-        "val": "TTL = random 10\u201330 frames"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0058477005,
+       "low": 0.00566268,
+       "high": 0.006078359
       },
       {
-        "label": "Arena",
-        "val": "flat bump; retains dead particles' storage until all 500 frames finish"
-      },
-      {
-        "label": "Concurrent variant",
-        "val": "Zane-only work-stealing update; threads pre-started before benchmarks"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "Zane + work-stealing update",
+       "zane": true,
+       "value": 0.073132823,
+       "low": 0.06899615,
+       "high": 0.082045037
       }
-    ],
-    "setup": "Maximum churn. Every death is a no-op release from the fixed-size region. The arena variant runs the same serial spawn/update/death loop, with no-op per-particle releases and a bulk reset after the final cleanup. It does not reset between frames while particles are still alive.",
-    "note": "The arena (~5.339ms), Pool (~5.344ms) and serial Zane (~5.635ms) have medians within ~5.5% of one another, with overlapping sample ranges. malloc takes ~5.848ms, nominally ~4% longer than Zane, also overlapping. This single run does not establish a stable ordering among the serial variants. Both bump allocators retain dead particles' storage until the run ends; Pool can recycle slots sooner. Arena performs the same serial updates and a final bulk reset, never a reset between frames. The Zane work-stealing variant (~73.1ms) is ~13.0x slower than serial Zane; for this workload the measured parallel implementation does not amortize its per-frame scheduling costs.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Arena (bump + end-of-run reset)",
+       "zane": false,
+       "value": 0.0053390775,
+       "low": 0.00514773,
+       "high": 0.007205057
+      },
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0053437145,
+       "low": 0.005209239,
+       "high": 0.00583101
+      },
+      {
+       "name": "Zane (fixed-region bump)",
+       "zane": true,
+       "value": 0.005635437,
+       "low": 0.005474411,
+       "high": 0.005976944
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.0058477005,
+       "low": 0.00566268,
+       "high": 0.006078359
+      },
+      {
+       "name": "Zane + work-stealing update",
+       "zane": true,
+       "value": 0.073132823,
+       "low": 0.06899615,
+       "high": 0.082045037
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Dead particles",
+     "text": "Zane and the arena keep their storage until the last frame; the pool reuses it"
+    },
+    {
+     "label": "Worker threads",
+     "text": "started before the clock"
+    }
+   ],
+   "notes": [
+    "The arena, Pool, Zane and malloc are within 10% of one another and their ranges overlap, so this run does not rank them.",
+    "Splitting the update between threads makes it about 13 times slower. A frame has too little work to pay for scheduling it."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T9 \u2014 fragmentation",
-    "title": "Checkerboard fragmentation then refill \u2014 only refill timed",
-    "labels": [
-      "Zane -- refill (fixed-region bump)",
-      "Pool -- refill from free-list",
-      "malloc -- refill fragmented heap"
-    ],
-    "data": [
-      9.056,
-      498.877,
-      962.332
-    ],
-    "mins": [
-      8.941,
-      68.255,
-      663.849
-    ],
-    "maxs": [
-      20.759,
-      592.912,
-      1116.647
-    ],
-    "colors": [
-      "#7c6ff7",
-      "#c49a2a",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t9",
+   "name": "T9 Fragmentation",
+   "title": "Refill a fragmented heap",
+   "summary": "Allocates 100,000 objects of 32 bytes and frees every second one, then times 50,000 new allocations. Zane does not reuse the gaps in its fixed-size region; it allocates past them.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Object size",
-        "val": "32B"
+       "name": "Zane -- refill (fixed-region bump)",
+       "zane": true,
+       "value": 9.0555e-06,
+       "low": 8.941e-06,
+       "high": 2.0759e-05
       },
       {
-        "label": "Phase A (prep)",
-        "val": "alloc 100k objects"
+       "name": "Pool -- refill from free-list",
+       "zane": false,
+       "value": 0.000498877,
+       "low": 6.8255e-05,
+       "high": 0.000592912
       },
       {
-        "label": "Phase B (prep)",
-        "val": "release every even-indexed"
-      },
-      {
-        "label": "Phase C (timed)",
-        "val": "alloc 50k new objects"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc -- refill fragmented heap",
+       "zane": false,
+       "value": 0.0009623315,
+       "low": 0.000663849,
+       "high": 0.001116647
       }
-    ],
-    "setup": "Phases A and B untimed, phase C timed. Phase B's releases are no-ops, so the refill simply bumps the frontier past the dead space.",
-    "note": "Refilling 50,000 objects takes Zane ~9.1us, malloc ~962us (~106x), and Pool ~499us (~55x). Zane advances its frontier past dead storage rather than reusing the released slots. Pool's samples range from ~68us to ~593us and malloc's from ~664us to ~1.12ms, so those medians conceal substantial variation. The large within-run separation survives that spread; the exact speedup is specific to this measurement and this refill pattern. Only refill is timed, not the initial allocation or checkerboard releases.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Zane -- refill (fixed-region bump)",
+       "zane": true,
+       "value": 9.0555e-06,
+       "low": 8.941e-06,
+       "high": 2.0759e-05
+      },
+      {
+       "name": "Pool -- refill from free-list",
+       "zane": false,
+       "value": 0.000498877,
+       "low": 6.8255e-05,
+       "high": 0.000592912
+      },
+      {
+       "name": "malloc -- refill fragmented heap",
+       "zane": false,
+       "value": 0.0009623315,
+       "low": 0.000663849,
+       "high": 0.001116647
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [],
+   "notes": [
+    "Zane refills about 55 times faster than Pool and 106 times faster than malloc, because it only advances the frontier and never looks at the freed slots. The cost is memory: the gaps stay unused until the scope ends.",
+    "Pool's and malloc's times vary a lot between runs, so the exact factors will too."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T10 \u2014 tree teardown",
-    "title": "Cascade destruction \u2014 Zane vs malloc, pool and arena",
-    "labels": [
-      "Arena cascade visit + bulk reset",
-      "Pool cascade destroy",
-      "Zane cascade destroy",
-      "malloc cascade destroy"
-    ],
-    "data": [
-      23.948,
-      28.209,
-      28.668,
-      60.858
-    ],
-    "mins": [
-      22.975,
-      26.836,
-      27.987,
-      58.885
-    ],
-    "maxs": [
-      57.669,
-      31.521,
-      37.861,
-      72.158
-    ],
-    "colors": [
-      "#3aab76",
-      "#c49a2a",
-      "#7c6ff7",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t10",
+   "name": "T10 Tree teardown",
+   "title": "Tear down a tree",
+   "summary": "Visits a tree of about 4,000 nodes from the leaves up, sums their values and releases them. In Zane, releasing a node does nothing, and each list of children goes back to a stack of equal-sized blocks.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Tree size",
-        "val": "~4,000 nodes, branch 0\u20136"
+       "name": "Arena cascade visit + bulk reset",
+       "zane": false,
+       "value": 2.39475e-05,
+       "low": 2.2975e-05,
+       "high": 5.7669e-05
       },
       {
-        "label": "Child lists",
-        "val": "128B dynamic blocks returned to the size stack"
+       "name": "Pool cascade destroy",
+       "zane": false,
+       "value": 2.82095e-05,
+       "low": 2.6836e-05,
+       "high": 3.1521e-05
       },
       {
-        "label": "Stack key",
-        "val": "resolved once \u2014 a child list's size and alignment are fixed"
+       "name": "Zane cascade destroy",
+       "zane": true,
+       "value": 2.86675e-05,
+       "low": 2.7987e-05,
+       "high": 3.7861e-05
       },
       {
-        "label": "malloc",
-        "val": "free(node) per node, coalescing on each"
-      },
-      {
-        "label": "Arena",
-        "val": "post-order node visit plus O(1) bulk reset; no per-node free"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc cascade destroy",
+       "zane": false,
+       "value": 6.08585e-05,
+       "low": 5.8885e-05,
+       "high": 7.2158e-05
       }
-    ],
-    "setup": "The current harness visits every node in post-order and sums its value inside the timed teardown for every allocator; the checksum and the 4,000-node count are checked outside timing. Zane releases node payloads as no-ops and returns each 128-byte child list to its exact-size stack. The arena stores nodes and child lists together, visits the same tree, then resets once inside timing. This is traversal plus bulk reclaim, not a reset-only benchmark. A reference leaves nothing in its owner, so reference density cannot change teardown.",
-    "note": "Arena traversal plus bulk reset takes ~23.9us, Pool ~28.2us, Zane teardown ~28.7us and malloc ~60.9us (~2.1x Zane). The arena median is nominally ~17% below Zane, but their sample ranges overlap, as do Zane and Pool. Every variant visits the same seeded 4,000-node tree, sums node values during teardown and checks the checksum after timing. An untimed validation walk counts nodes and warms the tree before every timed teardown. Arena reclaims nodes and child lists together with one reset; Zane returns dynamic child lists to size stacks, while node release is a no-op. These figures describe traversal plus reclamation, not the reset operation alone.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Arena cascade visit + bulk reset",
+       "zane": false,
+       "value": 2.39475e-05,
+       "low": 2.2975e-05,
+       "high": 5.7669e-05
+      },
+      {
+       "name": "Pool cascade destroy",
+       "zane": false,
+       "value": 2.82095e-05,
+       "low": 2.6836e-05,
+       "high": 3.1521e-05
+      },
+      {
+       "name": "Zane cascade destroy",
+       "zane": true,
+       "value": 2.86675e-05,
+       "low": 2.7987e-05,
+       "high": 3.7861e-05
+      },
+      {
+       "name": "malloc cascade destroy",
+       "zane": false,
+       "value": 6.08585e-05,
+       "low": 5.8885e-05,
+       "high": 7.2158e-05
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Arena row",
+     "text": "the same visit, then one reset; not the reset alone"
+    },
+    {
+     "label": "Checked",
+     "text": "the sum and the number of nodes, outside the timed part"
+    }
+   ],
+   "notes": [
+    "Zane and Pool are tied, the arena is nominally 17% faster than Zane, and malloc takes about twice as long. The ranges of Zane, Pool and the arena overlap. Every row visits all nodes, and that visit is part of each time."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T11 \u2014 stress test",
-    "title": "Fragmentation stress: objects + lists, random spawn / push / kill cycles",
-    "labels": [
-      "Pool (per-size free-list)",
-      "Zane (fixed bump + size stacks)",
-      "malloc / free"
-    ],
-    "data": [
-      1722.42,
-      1732.052,
-      1872.201
-    ],
-    "mins": [
-      1679.658,
-      1693.777,
-      1833.015
-    ],
-    "maxs": [
-      2522.552,
-      1835.401,
-      1953.643
-    ],
-    "colors": [
-      "#c49a2a",
-      "#7c6ff7",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t11",
+   "name": "T11 Stress",
+   "title": "Objects and lists together",
+   "summary": "Runs 200 cycles that add entities, create lists, append to them, update everything and remove some at random. It uses Zane's fixed-size region for the entities and its dynamic region for the lists.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Object size",
-        "val": "32B"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.00172242,
+       "low": 0.001679658,
+       "high": 0.002522552
       },
       {
-        "label": "List blocks",
-        "val": "128 / 256 / 512B, cache-line aligned"
+       "name": "Zane (fixed bump + size stacks)",
+       "zane": true,
+       "value": 0.001732052,
+       "low": 0.001693777,
+       "high": 0.001835401
       },
       {
-        "label": "Cycles",
-        "val": "200 cycles"
-      },
-      {
-        "label": "Per cycle",
-        "val": "spawn + create lists + push + update + kill"
-      },
-      {
-        "label": "Concurrency",
-        "val": "not added \u2014 shared randomized mutation would distort the workload"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.001872201,
+       "low": 0.001833015,
+       "high": 0.001953643
       }
-    ],
-    "setup": "Entities are fixed-region objects whose release is a no-op; list backing stores are dynamic blocks that start at 128B, double, and return to their exact-size stacks. Both regions run at once here.",
-    "note": "Pool (~1.722ms) and Zane (~1.732ms) differ by only ~0.6%, with overlapping sample ranges. malloc (~1.872ms) is nominally ~8% above Zane, also with overlapping ranges. Randomized scans, updates, list growth and maintenance compress the allocator-only gaps seen elsewhere. This workload gives no repeatable ordering for Zane versus Pool from a single run.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.00172242,
+       "low": 0.001679658,
+       "high": 0.002522552
+      },
+      {
+       "name": "Zane (fixed bump + size stacks)",
+       "zane": true,
+       "value": 0.001732052,
+       "low": 0.001693777,
+       "high": 0.001835401
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.001872201,
+       "low": 0.001833015,
+       "high": 0.001953643
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Sizes",
+     "text": "entities of 32 bytes; list blocks of 128, 256 and 512 bytes"
+    }
+   ],
+   "notes": [
+    "Pool and Zane are tied, and malloc takes about 8% longer. As in T7, updating the data is part of the time, which narrows the gap. All ranges overlap."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T12 \u2014 concurrent scan",
-    "title": "Concurrent shard scan over four independent Array&lt;Entity, 25000&gt; workloads",
-    "labels": [
-      "Owned Array shards, sequential",
-      "Owned Array shards, concurrent (4 workers)"
-    ],
-    "data": [
-      82.344,
-      256.281
-    ],
-    "mins": [
-      44.616,
-      161.809
-    ],
-    "maxs": [
-      235.032,
-      503.513
-    ],
-    "colors": [
-      "#3aab76",
-      "#7c6ff7"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t12",
+   "name": "T12 Concurrent scan",
+   "title": "Scan an array on four threads",
+   "summary": "Sums one field over an array of 100,000 entities in four parts of 25,000, either in sequence or on four worker threads.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Workers",
-        "val": "4"
+       "name": "Owned Array shards, sequential",
+       "zane": true,
+       "value": 8.23435e-05,
+       "low": 4.4616e-05,
+       "high": 0.000235032
       },
       {
-        "label": "Shard size",
-        "val": "25,000 entities"
-      },
-      {
-        "label": "Total layout",
-        "val": "Array&lt;Entity, 100000&gt; split into 4 independent shards"
-      },
-      {
-        "label": "Scheduler",
-        "val": "persistent work-stealing pool pre-started and warmed before timed runs"
-      },
-      {
-        "label": "Correctness",
-        "val": "aggregate hp sum asserted every run"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "Owned Array shards, concurrent (4 workers)",
+       "zane": true,
+       "value": 0.0002562815,
+       "low": 0.000161809,
+       "high": 0.000503513
       }
-    ],
-    "setup": "Four read-only shards of one owned inline array, summed either sequentially or on four worker threads. Each run asserts the aggregate matches the deterministic baseline.",
-    "note": "The sequential shard scan takes ~82.3us, whereas the four-worker scan is ~256us (~3.1x slower). Even best against best, ~162us concurrent versus ~44.6us sequential is ~3.6x slower. The concurrent samples span ~162-504us. This small read-only workload does not benefit from this parallel execution path, despite the persistent workers being pre-started and warmed; this result cannot be extended to larger workloads that amortize scheduling.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Owned Array shards, sequential",
+       "zane": true,
+       "value": 8.23435e-05,
+       "low": 4.4616e-05,
+       "high": 0.000235032
+      },
+      {
+       "name": "Owned Array shards, concurrent (4 workers)",
+       "zane": true,
+       "value": 0.0002562815,
+       "low": 0.000161809,
+       "high": 0.000503513
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Worker threads",
+     "text": "started and warmed up before the clock"
+    },
+    {
+     "label": "Checked",
+     "text": "the sum, on every run"
+    }
+   ],
+   "notes": [
+    "Four threads take about 3 times as long as one. The whole scan needs less than 0.1 ms on one thread, which is too little to pay for handing out the work. A larger array could turn this around."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T13 \u2014 dynamic churn",
-    "title": "Dynamic-region block churn: exact-size stacks vs a pure frontier",
-    "labels": [
-      "Frontier bump only (no reuse)",
-      "Pool (per-size free-list)",
-      "Boxed payload (static size class)",
-      "Backing store (runtime size class)",
-      "malloc / free"
-    ],
-    "data": [
-      97.489,
-      288.959,
-      482.354,
-      494.266,
-      1693.729
-    ],
-    "mins": [
-      97.105,
-      171.959,
-      262.024,
-      222.107,
-      1630.665
-    ],
-    "maxs": [
-      102.576,
-      350.708,
-      1418.528,
-      553.701,
-      1864.735
-    ],
-    "colors": [
-      "#3aab76",
-      "#c49a2a",
-      "#7c6ff7",
-      "#b8a4ff",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t13",
+   "name": "T13 Block reuse",
+   "title": "Reuse blocks in the dynamic region",
+   "summary": "Allocates and frees 2,000 blocks each of 128, 256 and 512 bytes, 10 times over. Zane keeps a stack of free blocks for every size and alignment, so after the first round it allocates from those stacks.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Sizes",
-        "val": "128 / 256 / 512B, cache-line aligned"
+       "name": "Frontier bump only (no reuse)",
+       "zane": false,
+       "value": 9.7489e-05,
+       "low": 9.7105e-05,
+       "high": 0.000102576
       },
       {
-        "label": "Blocks",
-        "val": "2,000 per size per round"
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0002889585,
+       "low": 0.000171959,
+       "high": 0.000350708
       },
       {
-        "label": "Rounds",
-        "val": "10 \u2014 round 1 bumps, rounds 2-10 pop"
+       "name": "Boxed payload (static size class)",
+       "zane": true,
+       "value": 0.0004823545,
+       "low": 0.000262024,
+       "high": 0.001418528
       },
       {
-        "label": "Reuse key",
-        "val": "(byte size, alignment) \u2014 never approximate"
+       "name": "Backing store (runtime size class)",
+       "zane": true,
+       "value": 0.000494266,
+       "low": 0.000222107,
+       "high": 0.000553701
       },
       {
-        "label": "Static vs runtime",
-        "val": "a boxed payload indexes its stack directly; a backing store looks it up"
-      },
-      {
-        "label": "Small blocks",
-        "val": "blocks smaller than a native pointer keep return addresses in separate vectors; larger blocks copy link bytes without requiring pointer alignment"
-      },
-      {
-        "label": "Asserted",
-        "val": "exact-key LIFO reuse, separation of different keys, neighboring live bytes preserved for tiny blocks, weakly aligned 12-byte blocks, and empty stacks after drain"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.001693729,
+       "low": 0.001630665,
+       "high": 0.001864735
       }
-    ],
-    "setup": "Repeated create-and-destroy of equal-size dynamic blocks. memory.md \u00a73.2 gives the region one LIFO stack per (byte size, alignment): an allocation pops that stack and bumps the frontier only when it is empty. A boxed payload takes its key from its declared type; a growable backing store's size is a runtime value. The frontier-only row bypasses the stacks, which is what the fixed-size region does.",
-    "note": "Static-key boxed blocks take ~482us, runtime-key backing stores ~494us, and frontier-only allocation ~97.5us. The two stack-based rows overlap in their sample ranges, so the nominal static-key lead is not evidence that static lookup is inherently faster. The frontier is ~4.9-5.1x faster than these reusable-stack paths, but it consumes fresh storage each round. The stack variants reuse returned blocks. Pool (~289us) has a lower median than both Zane stack rows, with overlapping ranges; malloc (~1.69ms) is clearly slower. The static-key first pass (~1.42ms) is ~2.9x its median. The assertions verify exact-size, exact-alignment LIFO reuse and separation of different stack keys, including tiny and weakly aligned blocks outside the timed churn rows.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Frontier bump only (no reuse)",
+       "zane": false,
+       "value": 9.7489e-05,
+       "low": 9.7105e-05,
+       "high": 0.000102576
+      },
+      {
+       "name": "Pool (per-size free-list)",
+       "zane": false,
+       "value": 0.0002889585,
+       "low": 0.000171959,
+       "high": 0.000350708
+      },
+      {
+       "name": "Boxed payload (static size class)",
+       "zane": true,
+       "value": 0.0004823545,
+       "low": 0.000262024,
+       "high": 0.001418528
+      },
+      {
+       "name": "Backing store (runtime size class)",
+       "zane": true,
+       "value": 0.000494266,
+       "low": 0.000222107,
+       "high": 0.000553701
+      },
+      {
+       "name": "malloc / free",
+       "zane": false,
+       "value": 0.001693729,
+       "low": 0.001630665,
+       "high": 0.001864735
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Boxed payload",
+     "text": "its type fixes the size, so it indexes its stack directly"
+    },
+    {
+     "label": "Backing store",
+     "text": "its size is known at run time, so it looks its stack up"
+    },
+    {
+     "label": "Frontier bump only",
+     "text": "never reuses a block"
+    },
+    {
+     "label": "Checked",
+     "text": "a block is reused only for its exact size and alignment, last freed first, including blocks smaller than a pointer"
+    }
+   ],
+   "notes": [
+    "Allocating from the frontier alone is about 5 times faster than reusing blocks, but it uses new memory every round. Zane's two rows are tied, so finding a stack at run time shows no measurable cost here. Pool has a lower median than both, with overlapping ranges, and malloc is about 3.5 times slower than either."
+   ],
+   "notes_stale": false
   },
   {
-    "t": "T14 \u2014 boxed members",
-    "title": "Boxed members: roaming escape vs deep value copy",
-    "labels": [
-      "Construct fresh value tree in place",
-      "Deep-copy value tree (place source)",
-      "Escape roaming owned tree (relocate)",
-      "malloc deep copy"
-    ],
-    "data": [
-      15.178,
-      24.445,
-      25.697,
-      107.251
-    ],
-    "mins": [
-      14.991,
-      22.514,
-      24.339,
-      106.176
-    ],
-    "maxs": [
-      15.305,
-      30.533,
-      29.972,
-      122.168
-    ],
-    "colors": [
-      "#3aab76",
-      "#c45a8a",
-      "#7c6ff7",
-      "#e05a3a"
-    ],
-    "eliminated": [],
-    "meta": [
+   "id": "t14",
+   "name": "T14 Boxed members",
+   "title": "Move, copy and build a boxed tree",
+   "summary": "Moves a tree of 8,191 boxed nodes out of its scope, copies it, and builds it in place. The move and the copy both allocate every node again; the move also returns the old blocks.",
+   "warnings": [],
+   "views": [
+    {
+     "id": "linear",
+     "label": "Linear",
+     "multiples": true,
+     "rows": [
       {
-        "label": "Tree",
-        "val": "complete binary, depth 12 \u2014 8,191 nodes"
+       "name": "Construct fresh value tree in place",
+       "zane": true,
+       "value": 1.5178e-05,
+       "low": 1.4991e-05,
+       "high": 1.5305e-05
       },
       {
-        "label": "Owned node",
-        "val": "24B on a 64-bit target \u2014 value and two native handles"
+       "name": "Deep-copy value tree (place source)",
+       "zane": true,
+       "value": 2.44455e-05,
+       "low": 2.2514e-05,
+       "high": 3.0533e-05
       },
       {
-        "label": "Value node",
-        "val": "24B on a 64-bit target \u2014 value and two native handles"
+       "name": "Escape roaming owned tree (relocate)",
+       "zane": true,
+       "value": 2.56965e-05,
+       "low": 2.4339e-05,
+       "high": 2.9972e-05
       },
       {
-        "label": "Boxed payload",
-        "val": "exact node size, node alignment; no size class, no floor"
-      },
-      {
-        "label": "Stack key",
-        "val": "resolved once from the member's type, not per allocation"
-      },
-      {
-        "label": "Escape",
-        "val": "recursive relocation; old blocks returned to their exact-size stacks"
-      },
-      {
-        "label": "Deep copy",
-        "val": "recursive; source keeps its own storage"
-      },
-      {
-        "label": "Fresh construction",
-        "val": "built directly in the destination \u2014 no copy"
-      },
-      {
-        "label": "Asserted",
-        "val": "overwriting a settled boxed member, and the boxed member inside it, reuses both blocks; references to either keep their address and see the replacement"
-      },
-      {
-        "label": "Runs",
-        "val": "20 \u2014 median reported"
+       "name": "malloc deep copy",
+       "zane": false,
+       "value": 0.0001072505,
+       "low": 0.000106176,
+       "high": 0.000122168
       }
-    ],
-    "setup": "A recursive tree whose members are boxed (adt.md \u00a74): a fixed-size handle inline, the payload in the dynamic region at exactly the node size. A move within the scope that holds the blocks copies only the root's handles, so it is not timed. An escape out of that scope relocates every boxed descendant recursively and returns each old block (memory.md \u00a73.5); nothing inside a roaming owner is referenced, so nothing else is updated. A value copy reallocates every payload so the two share no storage (\u00a72.3); fresh construction builds each node in place and copies nothing.",
-    "note": "Roaming-tree relocation (~25.7us) and deep value copy (~24.4us) are effectively tied: their medians differ by ~5%, and their sample ranges overlap. Fresh in-place construction takes ~15.2us, while malloc deep copy takes ~107us (~4.4x the Zane value-copy median). Both relocation and value copy walk all 8,191 nodes and allocate destinations; relocation also returns old blocks to their stacks, but this run does not show a clear timing penalty for that extra work. A move within the same scope remains a handle copy and is not timed. The assertions also check settled overwrites preserve the addresses seen by existing references.",
-    "noteStale": false
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run, and is dashed where it runs past the chart."
+    },
+    {
+     "id": "log",
+     "label": "Logarithmic",
+     "log": true,
+     "multiples": true,
+     "rows": [
+      {
+       "name": "Construct fresh value tree in place",
+       "zane": true,
+       "value": 1.5178e-05,
+       "low": 1.4991e-05,
+       "high": 1.5305e-05
+      },
+      {
+       "name": "Deep-copy value tree (place source)",
+       "zane": true,
+       "value": 2.44455e-05,
+       "low": 2.2514e-05,
+       "high": 3.0533e-05
+      },
+      {
+       "name": "Escape roaming owned tree (relocate)",
+       "zane": true,
+       "value": 2.56965e-05,
+       "low": 2.4339e-05,
+       "high": 2.9972e-05
+      },
+      {
+       "name": "malloc deep copy",
+       "zane": false,
+       "value": 0.0001072505,
+       "low": 0.000106176,
+       "high": 0.000122168
+      }
+     ],
+     "caption": "Median time. Shorter is faster. The thin line spans the fastest and slowest run. Bar lengths are logarithmic, so compare the numbers."
+    }
+   ],
+   "facts": [
+    {
+     "label": "Move within a scope",
+     "text": "copies only the root's handles, so it is not timed"
+    },
+    {
+     "label": "Node",
+     "text": "24 bytes: a value and two handles"
+    },
+    {
+     "label": "Checked",
+     "text": "overwriting a boxed member reuses its block, and references to it see the new value"
+    }
+   ],
+   "notes": [
+    "Moving the tree and copying it take about the same time, because both allocate all 8,191 nodes again. Returning the old blocks adds no clear cost. Building the tree in place is about 1.6 times as fast as copying it, and malloc's copy takes about 4.4 times as long as Zane's."
+   ],
+   "notes_stale": false
   }
-];
-let cur=0, scale='linear';
-const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ ],
+ "about": [
+  [
+   "Runs",
+   "20 per test, in one process. The median includes the first run, which is often the slowest."
+  ],
+  [
+   "Compiler",
+   "gcc -O2 -Wall -Wextra -std=c11 -pthread"
+  ],
+  [
+   "Machine",
+   "not recorded. Times do not compare with those of another run."
+  ]
+ ]
+};
+const TESTS = PAGE.tests || [];
 
-function fmt(us){
-  if(us>=1000) return (us/1000).toFixed(2)+' ms';
-  if(us>=1)    return us.toFixed(2)+' \u00b5s';
-  return (us*1000).toFixed(1)+' ns';
+// `current` is the open test's id, or "" for the overview. `chosen` is the
+// view picked with the toggle; a test without that view shows its first one.
+let current = "", chosen = "";
+
+function el(tag, cls, ...children) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...children);
+  return node;
 }
 
-function renderInfo(t){
-  const half=Math.ceil(t.meta.length/2);
-  const rows=col=>col.map(r=>`<div class="info-row"><span class="info-lbl">${esc(r.label)}</span><span class="info-val">${esc(r.val)}</span></div>`).join('');
-  document.getElementById('info').innerHTML=
-    `<div class="info-title">${esc(t.title)}</div>`+
-    `<div class="info-col">${rows(t.meta.slice(0,half))}</div>`+
-    `<div class="info-col">${rows(t.meta.slice(half))}</div>`+
-    `<hr class="info-div">`+
-    `<div class="info-details"><strong>Setup: </strong>${esc(t.setup)}</div>`;
-  const n=document.getElementById('notes');
-  n.innerHTML=t.note
-    ? `<h2>Reading the result</h2>`+
-      (t.noteStale ? `<p class="stale">This note interprets the committed pinned run, not the measurements above.</p>` : '')+
-      `<p>${esc(t.note)}</p>`
-    : '';
-  n.hidden=!t.note;
+function link(text, href) {
+  const a = el("a", "", text);
+  a.href = href;
+  return a;
 }
 
-// The axis follows the whiskers only while they stay within AXIS_CAP times the
-// slowest median. Past that a single outlier run would set the scale for every
-// row and squash the medians -- the figure the bars exist to compare -- into a
-// fraction of the track, so the axis stops at the cap and the whiskers that run
-// past it are clipped (drawn dashed and uncapped) instead.
-const AXIS_CAP=2;
-
-function axisTop(t){
-  const topMedian=Math.max(...t.data);
-  return Math.min(Math.max(...t.maxs, ...t.data), topMedian*AXIS_CAP);
+function button(label, pressed, onclick) {
+  const b = el("button", "", label);
+  b.setAttribute("aria-pressed", pressed);
+  b.onclick = onclick;
+  return b;
 }
 
-function widthPct(v,hi,t,s){
-  if(v<=0||hi<=0) return 0;
-  if(s==='linear') return Math.min(100, v/hi*100);
-  const pos=[...t.data,...t.mins].filter(x=>x>0);
-  const lo=Math.min(...pos);
-  const l0=Math.log(lo/1.6), l1=Math.log(hi*1.02);
-  return Math.min(100, Math.max(0,(Math.log(v)-l0)/(l1-l0))*100);
+const name = t => PAGE.code ? el("span", "code", t.name) : t.name;
+
+// Three significant digits, in the unit that keeps the number readable.
+function seconds(s) {
+  if (s < 0) return "−" + seconds(-s);
+  const [value, unit] = s >= 1 ? [s, "s"] : s >= 1e-3 ? [s * 1e3, "ms"] :
+    s >= 1e-6 || s === 0 ? [s * 1e6, "µs"] : [s * 1e9, "ns"];
+  return value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2) + " " + unit;
 }
 
-function renderChart(t,s){
-  const best=Math.min(...t.data);
-  const hi=axisTop(t);
-  document.getElementById('chart').innerHTML=t.labels.map((label,i)=>{
-    const v=t.data[i], mn=t.mins[i], mx=t.maxs[i];
-    const w=widthPct(v,hi,t,s), wl=widthPct(mn,hi,t,s), wr=widthPct(mx,hi,t,s);
-    const clipped=mx>hi;
-    const isBest=v===best;
-    const mult=best>0 ? v/best : 1;
-    const multTxt=isBest ? 'fastest' : '\u00d7'+(mult>=100?mult.toFixed(0):mult.toFixed(mult>=10?1:2));
-    const whisker=(wr-wl>0.4)
-      ? `<span class="rwhisker${clipped?' clipped':''}" style="left:${wl}%;width:${wr-wl}%"></span>`+
-        `<span class="rcap" style="left:${wl}%"></span>`+
-        (clipped ? '' : `<span class="rcap" style="left:${wr}%"></span>`)
-      : '';
-    return `<div class="row${isBest?' fastest':''}" title="min ${fmt(mn)}  \u00b7  median ${fmt(v)}  \u00b7  max ${fmt(mx)}${clipped?'  (clipped)':''}">`+
-      `<span class="rname">${esc(label)}</span>`+
-      `<span class="rtrack"><span class="rbar" style="width:${w}%;background:${t.colors[i]}"></span>${whisker}</span>`+
-      `<span class="rmeta"><span class="rval">${fmt(v)}</span><span class="rmult">${multTxt}</span></span>`+
-      `</div>`;
-  }).join('')+(t.eliminated||[]).map(label=>
-    `<div class="row elim" title="the timed loop is a no-op; the compiler removes it">`+
-    `<span class="rname">${esc(label)}</span>`+
-    `<span class="rtrack"><span class="relim">no-op \u2014 loop eliminated by the compiler</span></span>`+
-    `<span class="rmeta"><span class="rval">\u2014</span></span>`+
-    `</div>`).join('');
-  document.querySelectorAll('.scale-btn').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+const times = x => "×" + x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2);
+
+function renderFrame() {
+  document.title = PAGE.title;
+  document.getElementById("head").append(el("h1", "", PAGE.title), el("p", "prose", PAGE.intro),
+    ...(PAGE.banner ? [el("p", "banner", PAGE.banner)] : []));
+  if (PAGE.about) {
+    document.getElementById("about").append(el("details", "", el("summary", "", "How it was run"),
+      el("table", "", ...PAGE.about.map(([label, text]) => el("tr", "", el("td", "", label), el("td", "", text))))));
+  }
+  const repo = "https://github.com/zane-lang/spec";
+  document.getElementById("foot").append(
+    ...(PAGE.links ? [] : [link("All benchmarks", "../"), " · "]),
+    link("Source", PAGE.source ? repo + "/tree/main/" + PAGE.source : repo));
 }
 
-function show(idx){
-  cur=idx;
-  const t=TESTS[idx];
-  renderInfo(t);
-  renderChart(t,scale);
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.hidden = !TESTS.length;
+  tabs.style.display = TESTS.length ? "" : "none";
+  tabs.replaceChildren(button("Overview", !current, () => go("")),
+    ...TESTS.map(t => button(name(t), t.id === current, () => go(t.id))));
 }
 
-const el=document.getElementById('tabs');
-TESTS.forEach((t,i)=>{
-  const b=document.createElement('button');
-  b.className='tab'+(i===0?' on':'');
-  b.textContent=t.t;
-  b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');show(i);};
-  el.appendChild(b);
-});
-document.querySelectorAll('.scale-btn').forEach(b=>{
-  b.onclick=()=>{scale=b.dataset.s;renderChart(TESTS[cur],scale);};
-});
-show(0);
+function landing() {
+  return [el("div", "links", ...PAGE.links.map(l => {
+    const a = link(el("h3", "", el("span", "code", l.name), " · " + l.title), l.href);
+    a.append(el("p", "prose", l.text));
+    return a;
+  }))];
+}
+
+function overview() {
+  const {intro, columns, rows} = PAGE.overview;
+  const cls = c => c.zane ? "z" : "";
+  const byId = Object.fromEntries(TESTS.map(t => [t.id, t]));
+  const body = rows.map(r => {
+    const open = el("button", "", name(byId[r.id]));
+    open.title = byId[r.id].title;
+    open.onclick = () => go(r.id);
+    const head = el("th", "", open);
+    head.scope = "row";
+    return el("tr", "", head, ...r.cells.map((c, i) =>
+      el("td", cls(columns[i]) + (c.best ? " best" : ""), c.text ?? seconds(c.time))));
+  });
+  return [
+    el("p", "prose", intro),
+    el("div", "scroll", el("table", "grid",
+      el("thead", "", el("tr", "", el("th", "", "Test"), ...columns.map(c => el("th", cls(c), c.label)))),
+      el("tbody", "", ...body))),
+  ];
+}
+
+// The axis reaches the slowest sample, but stops at twice the slowest median,
+// so one outlier cannot flatten every bar. A range that runs past the axis is
+// dashed. A log axis starts a little below the fastest sample.
+function scale(rows, log) {
+  const medians = Math.max(...rows.map(r => r.value));
+  const highest = Math.max(...rows.map(r => r.high));
+  const top = medians > 0 ? Math.min(highest, 2 * medians) : Math.max(highest, 1e-9);
+  const clamp = x => Math.max(0, Math.min(100, x));
+  if (!log) return [top, v => clamp(100 * v / top)];
+  const from = Math.log(Math.min(...rows.map(r => r.low)) / 1.6), to = Math.log(top);
+  return [top, v => v > 0 ? clamp(100 * (Math.log(v) - from) / (to - from)) : 0];
+}
+
+function chart(view) {
+  const timed = view.rows.filter(r => !r.text);
+  const [top, percent] = scale(timed, view.log);
+  const best = Math.min(...timed.map(r => r.value));
+  const box = el("div", "chart");
+  const longest = Math.max(...view.rows.map(r => r.name.length));
+  box.style.setProperty("--names", Math.min(250, Math.max(80, longest * 7.4)) + "px");
+  view.rows.forEach(r => {
+    const cls = "row" + (r.zane ? " zane" : "");
+    if (r.text) {
+      box.append(el("div", cls, el("div", "name", r.name), el("div", "instead", r.text)));
+      return;
+    }
+    const track = el("div", "track");
+    if (r.value > 0) {
+      const bar = el("div", "bar");
+      bar.style.width = percent(r.value) + "%";
+      track.append(bar);
+    }
+    if (r.high > r.low && r.high > 0) {
+      const range = el("div", "range" + (r.low < 0 ? " from-below" : "") + (r.high > top ? " goes-on" : ""));
+      range.style.left = percent(r.low) + "%";
+      range.style.width = percent(r.high) - percent(r.low) + "%";
+      track.append(range);
+    }
+    const fastest = view.multiples && r.value === best;
+    box.append(el("div", cls + (fastest ? " fastest" : ""), el("div", "name", r.name), track,
+      el("div", "value", seconds(r.value)),
+      el("div", "times", fastest ? "fastest" : view.multiples ? times(r.value / best) : ""),
+      el("div", "spread", r.high > r.low ? seconds(r.low) + " – " + seconds(r.high) : "")));
+  });
+  return box;
+}
+
+function testPage(t) {
+  const view = t.views.find(v => v.id === chosen) || t.views[0];
+  const head = el("div", "chart-head");
+  if (t.views.length > 1) {
+    head.append(el("div", "toggle", ...t.views.map(v =>
+      button(v.label, v === view, () => { chosen = v.id; render(); }))));
+  }
+  head.append(el("p", "small", view.caption));
+  const page = [el("h2", "", t.title), el("p", "prose", t.summary),
+    ...(t.warnings || []).map(w => el("p", "banner", w)), head, chart(view)];
+  if (t.notes.length) {
+    page.push(el("section", "", el("h3", "", "Reading the results"),
+      ...(t.notes_stale ? [el("p", "small", "These notes describe the pinned run, not the measurements shown.")] : []),
+      ...t.notes.map(p => el("p", "prose", p))));
+  }
+  page.push(el("dl", "facts", ...t.facts.flatMap(f => [el("dt", "", f.label),
+    el("dd", "", f.text || "", ...(f.links || []).flatMap((l, i) => [i ? ", " : "", link(l.text, l.href)]))])));
+  return page;
+}
+
+function render() {
+  const t = TESTS.find(t => t.id === current);
+  if (!t) current = "";
+  renderTabs();
+  document.getElementById("main").replaceChildren(
+    ...(t ? testPage(t) : PAGE.links ? landing() : TESTS.length ? overview() : []));
+}
+
+// The address keeps the open test, so a link can lead to one.
+function go(id) { location.hash = id; }
+function follow() { current = location.hash.slice(1); render(); }
+window.addEventListener("hashchange", follow);
+
+renderFrame();
+follow();
 </script>
 </body>
 </html>

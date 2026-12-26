@@ -1,5 +1,6 @@
 memorybench/__pycache__/
 langbench/__pycache__/
+site/__pycache__/
 langbench/out/
 langbench/build/
 .mavis/

@@ -2,10 +2,9 @@
 /// which every other test's run time also contains.
 package startup;
 
-import core$;
+import std.core$;
 
-Unit main() {
-	console Console(@program$console);
+Unit main(console Console) {
 	console!print(String(Int(0)));
 	return Unit();
 }

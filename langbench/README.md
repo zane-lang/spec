@@ -9,14 +9,14 @@ measures what a released Zane compiler actually produces.
 
 | path | contents |
 | --- | --- |
-| `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `core` |
+| `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `std`, the library that holds `core` and `math` |
 | `devbox.json`, `devbox.lock` | the other languages' compilers, pinned |
-| `bin/<test>/main.zn` | each test's Zane program |
+| `bin/<test>/main.zn` | each test's Zane program, and the variants `primesComptime` and `gameloopIndexed` |
 | `lib/bench/` | code the Zane programs share: reading the size from the arguments, and the random numbers |
 | `c/`, `cpp/`, `rust/`, `go/`, `d/`, `zig/`, `ocaml/` | the other languages, one file per program |
 | `tests.py` | each test's size, reference output and fold profile, and each language's build command |
 | `langbench.py` | builds, checks, times and renders |
-| `template.html` | the page skeleton |
+| `../site/benchpage.py`, `../site/template.html` | the page template, shared with `memorybench/` |
 | `explanations.txt` | notes on the pinned results, one block per test |
 | `langbench_results.json` | the pinned run |
 | `langbench.html` | generated; never hand-edited |
@@ -24,11 +24,13 @@ measures what a released Zane compiler actually produces.
 ## Running it
 
 [Devbox](https://www.jetify.com/devbox) supplies the other languages'
-compilers at the versions `devbox.json` pins: clang 19, the LLVM release the
+compilers at the versions `devbox.json` pins: clang 21, the LLVM release the
 Zane compiler is built against, for C and C++, then Rust, Go, LDC for D,
-Zig 0.16 and OCaml 5.5. Python 3 and the zane CLI come from the machine. The CLI must
-be v0.4 or later, the first release with `zane inspect`, and the compiler
-release `zane.coda` names must be installed (`zane toolchain install`). Run from `langbench/`:
+Zig 0.16 and OCaml 5.5.
+Python 3 and the zane CLI come from the machine. The CLI must be v0.29 or
+later, the first release whose `zane build` compiles a program and its
+dependencies as one unit. The compiler release `zane.coda` names must be
+installed (`zane toolchain install`). Run from `langbench/`:
 
 ```sh
 devbox run -- python3 langbench.py --quick        # small sizes, one run: check everything builds and agrees
@@ -43,6 +45,10 @@ in `explanations.txt` can describe, and update those notes in the same change.
 
 ## What is measured
 
+The page opens on an overview of every test, with each language's median run
+time as a multiple of the fastest language's. Each test has a page of its own
+with its description, its chart and the notes on its results.
+
 - **Output.** Every program prints its result, and each must print exactly
   the reference output that `tests.py` records for the test's size before it is
   timed.
@@ -53,20 +59,25 @@ in `explanations.txt` can describe, and update those notes in the same change.
   selection, `--only` included. A row's net run time is its median less its
   language's `startup` median, negative when the row's median is the lower.
   The page marks no row fastest and gives none a multiple while a test has a
-  net at or below zero. Comptime rows use their language's plain `startup`. The page opens on net run time, and shows run time on a
-  test without a `startup` row for each of its rows: `startup` itself, or a
-  run pinned without it.
+  net at or below zero. Comptime and indexed rows use their
+  language's plain `startup`. A test's page opens on net run time, and shows
+  run time when some row's language has no `startup` time to subtract, as in
+  `startup` itself.
 - **Build time.** Each program built once, with its language's standard
-  library and its dependencies already built: `core` for Zane, and for Go and
-  Zig a small program built first into a fresh cache. Zig compiles the parts
-  of its standard library a program uses as part of that program, so its
-  build time includes them.
+  library already built where the compiler can reuse one: for Go and Zig, the
+  harness first builds a small program into a fresh cache. Zig compiles the
+  parts of its standard library a program uses as part of that program, and
+  `zane build` compiles a program and the `std` packages it imports from
+  source as one unit, so the build times of both include library code. One
+  untimed `zane build` runs first; it fetches `std` and fills the compiler's
+  cache of parsed files.
 - **Folding.** Each test declares a fold profile: `static` reads no input,
   `setup` has a fixed part that needs none, and `input` reads its size first.
   `zane inspect cgt` supplies raw loop counts for the plain and optimized
   CGT. Optimized builds now include imported dependency bodies that plain
   builds omit, so these whole-tree counts do not measure how much was
-  computed while compiling. The page reports them without a folding score.
+  computed while compiling. The results file records them, and the page
+  leaves them out.
 
 Every language builds at its level-2 optimization, keeps the safety checks it
 has by default, and is written the way that language is usually written.
@@ -79,6 +90,11 @@ marked the same way, but code in these languages rarely marks setup for
 compile-time evaluation, so those tests have no such variant. `gameloop`
 removes one entity at a time in every language, even where a language could
 remove a range in one call, because it measures ordered single-entry removal.
+It has two Zane programs. The standard program keeps its entities in a list of
+owners, which stores them inline, so each removal shifts whole entities. The
+`indexed` variant is for a programmer who chooses the data structure for
+this workload: it stores the entities in reusable slots and removes slot
+numbers from an ordered list of `I32`, so each removal shifts 4-byte integers.
 The Zig programs allocate through
 `std.heap.smp_allocator`, because in ReleaseSafe the allocator `main` is
 handed is the leak-checking debug allocator.
@@ -95,8 +111,8 @@ parent transfers both children into it, matching the owning pointers in C++
 and Rust; checking a tree borrows it. `treecopy` intentionally uses value
 types, because copying the complete tree is the work that test measures.
 
-The project builds with compiler v0.20
-([`4c93b70`](https://github.com/zane-lang/compiler/commit/4c93b70555d4bc08587c6d21d0868c60388f8a3a))
-and `core` v0.5. The pinned 2026-10-24 run used both, with every language and
-test above, and was measured on an Intel Core Ultra 9 285K machine under WSL2
-with zane CLI v0.11; `explanations.txt` describes that run.
+The project builds with compiler v0.73
+([`c1b5c75`](https://github.com/zane-lang/compiler/commit/c1b5c753573187212b2ab11af51b83d99443c615))
+and `std` v0.28. The pinned run was measured with both on 2026-12-26, with
+zane CLI v0.30 and clang 21.1.8, on an Intel Core i7-1355U laptop under WSL2.
+It covers every language, test and variant above.
