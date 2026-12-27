@@ -10,9 +10,9 @@ interpretation of pinned numbers lives in explanations.txt.
 # language's cache for this run. A rule with "copy_src" builds a copy of the
 # source placed in "{tmp}", for a compiler that writes its intermediate files
 # beside the source. Clang builds C and C++, so they share Zane's
-# LLVM backend; every language builds at its level-2 optimization, with the
-# safety checks it keeps by default. OCaml's compiler without flambda, the
-# build nixpkgs provides, has a single optimization level.
+# LLVM backend; every language builds at its highest optimization level that
+# keeps its default safety checks. Go, Zane and OCaml's compiler without
+# flambda, the build nixpkgs provides, each have a single optimized mode.
 LANGUAGES = {
     "zane": {
         "name": "Zane",
@@ -23,22 +23,22 @@ LANGUAGES = {
         "name": "C",
         "ext": "c",
         "version": ["clang", "--version"],
-        "build": ["clang", "-O2", "-o", "{out}", "{src}", "-lm"],
-        "flags": "clang -O2",
+        "build": ["clang", "-O3", "-o", "{out}", "{src}", "-lm"],
+        "flags": "clang -O3",
     },
     "cpp": {
         "name": "C++",
         "ext": "cpp",
         "version": ["clang++", "--version"],
-        "build": ["clang++", "-O2", "-std=c++20", "-o", "{out}", "{src}"],
-        "flags": "clang++ -O2 -std=c++20",
+        "build": ["clang++", "-O3", "-std=c++20", "-o", "{out}", "{src}"],
+        "flags": "clang++ -O3 -std=c++20",
     },
     "rust": {
         "name": "Rust",
         "ext": "rs",
         "version": ["rustc", "--version"],
-        "build": ["rustc", "-C", "opt-level=2", "-o", "{out}", "{src}"],
-        "flags": "rustc -C opt-level=2",
+        "build": ["rustc", "-C", "opt-level=3", "-o", "{out}", "{src}"],
+        "flags": "rustc -C opt-level=3",
     },
     "go": {
         "name": "Go",
@@ -53,8 +53,8 @@ LANGUAGES = {
         "name": "D",
         "ext": "d",
         "version": ["ldc2", "--version"],
-        "build": ["ldc2", "-O2", "-of={out}", "-od={tmp}", "{src}"],
-        "flags": "ldc2 -O2",
+        "build": ["ldc2", "-O3", "-of={out}", "-od={tmp}", "{src}"],
+        "flags": "ldc2 -O3",
     },
     "zig": {
         "name": "Zig",
