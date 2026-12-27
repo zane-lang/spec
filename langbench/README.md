@@ -79,10 +79,12 @@ with its description, its chart and the notes on its results.
   computed while compiling. The results file records them, and the page
   leaves them out.
 
-Every language builds at its level-2 optimization, keeps the safety checks it
-has by default, and is written the way that language is usually written.
-OCaml's level-2 optimization needs flambda, and nixpkgs builds `ocamlopt`
-without it, so OCaml builds at its one level.
+Every language builds at its highest optimization level that keeps the safety
+checks it has by default, and is written the way that language is usually
+written. C, C++, Rust and D build at level 3. Zig builds in ReleaseSafe,
+because ReleaseFast removes the safety checks. Zane and Go each have one
+optimized mode. OCaml's higher levels need flambda, and nixpkgs builds
+`ocamlopt` without it, so OCaml builds at its one level.
 `primes` also has a variant that has the compiler evaluate the sieve, in
 the languages whose compilers support that request. That variant is the only test whose whole result is fixed
 when the program is built. The fixed setup in `trialdiv` and `nbody` could be
@@ -115,4 +117,6 @@ The project builds with compiler v0.73
 ([`c1b5c75`](https://github.com/zane-lang/compiler/commit/c1b5c753573187212b2ab11af51b83d99443c615))
 and `std` v0.28. The pinned run was measured with both on 2026-12-26, with
 zane CLI v0.30 and clang 21.1.8, on an Intel Core i7-1355U laptop under WSL2.
-It covers every language, test and variant above.
+It covers every language, test and variant above. It built C, C++, Rust and D
+at level 2, as the flags in its results file record; those four now build at
+level 3, so their pinned times predate the change.
