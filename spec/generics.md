@@ -1072,6 +1072,8 @@ The other three containers have the same overloads for each form their element m
 
 Each builds an `@primitives$Array[R, n]`. `@primitives$ArrayRef.map` has the same four over an `ArrayRef[T @kinds$Either, n @concepts$Int]` and four over an `ArrayRef[&T #Type, n @concepts$Int]`, and each builds an `@primitives$ArrayRef[R, n]`. The constructor evaluates its arguments once, as any call does, then calls `make` for each position in order and moves the result into that position. It reads `I`, the type `make` takes the position as, off the lambda, as `fill` does. The call to `make` is a call through a function value, so the new container is taken to hold every reference that the elements and the state carry, wherever `R` can hold one ([`lifetimes.md`](lifetimes.md) §1.11).
 
+> **See also:** [`kernels.md`](kernels.md) §7.2 for `map` and `fill` on a GPU.
+
 > **Story:** [`stories/generics.md`](../stories/generics.md#map-and-each-take-a-lambda-and-pass-it-a-borrowed-state) — "`map` and `each` take a lambda and pass it a borrowed state".
 
 ---

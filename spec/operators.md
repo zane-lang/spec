@@ -166,6 +166,8 @@ The byte primitive `@primitives$U8` has `equal` and `lessThan`, in the signature
 
 `conjoin` and `disjoin` are conjunction and disjunction. `concat` gives a new string holding the left operand's bytes followed by the right's. `equal` on `@primitives$String` compares contents: two strings are equal when they hold the same bytes in the same order, whatever storage holds them.
 
+In a GPU kernel, the operations that give a float are approximate ([`kernels.md`](kernels.md) §5.2).
+
 No machine operation takes operands of two types; an operand is converted first ([`types.md`](types.md) §2.9). There is no subtraction, since `a - b` is `a + ~b` (§4.2).
 
 `core` writes the fundamental types' operators over these machine operations. Where its `Int` holds an `@primitives$I64` in a field `value`, and its `Bool` an `@primitives$Bool`:

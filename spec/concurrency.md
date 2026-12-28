@@ -8,7 +8,7 @@ This document specifies Zane's concurrency model: compiler-managed parallelism, 
 
 ## 1. Overview
 
-Zane separates **parallelism** (compiler-managed, unobservable) from **concurrency** (explicit, programmer-controlled).
+Zane separates **parallelism** (compiler-managed, unobservable) from **concurrency** (explicit, programmer-controlled). A function that a program runs on a GPU is neither: the program requests the run, and the calls of the run cannot observe each other ([`kernels.md`](kernels.md) §2.3).
 
 - **`Implicit parallelism`.** The compiler may run provably independent work in parallel when it cannot change program results.
 - **`Explicit concurrency`.** `spawn` starts a concurrent function or method call; ordering is the programmer’s responsibility. A worker pool runs bulk work: many workers that run the same step, each on an element of its own. `finish` waits for a pool's workers and returns its shared state.

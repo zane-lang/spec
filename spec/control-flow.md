@@ -490,7 +490,7 @@ The example above selects the last element by using the sequence size directly a
 
 ### 5.2 A position outside its sequence stops the program
 
-A sequence of `n` elements has the positions `1` through `n`. An intrinsic that takes a position checks it, and a position outside that range **stops** the program ([`packages.md`](packages.md) §6.3). A stop is not an abort, so no handler sees it. The subscripts of the container primitives and the string primitive's `byteAt` check their position this way ([`generics.md`](generics.md) §8.6, [`types.md`](types.md) §2.12).
+A sequence of `n` elements has the positions `1` through `n`. An intrinsic that takes a position checks it, and a position outside that range **stops** the program ([`packages.md`](packages.md) §6.3). A stop is not an abort, so no handler sees it. In a GPU kernel, the stop ends the call that takes the position, and the program stops before it receives a result ([`kernels.md`](kernels.md) §5.1). The subscripts of the container primitives and the string primitive's `byteAt` check their position this way ([`generics.md`](generics.md) §8.6, [`types.md`](types.md) §2.12).
 
 An intrinsic that takes a **range**, a `count` of positions from a position `start`, checks it the same way. The range lies in a sequence of `n` elements when `count` is at least `0`, `start` is at least `1`, and `start + count - 1` is at most `n`. A range of no positions may therefore start at `n + 1`, just past the last element. Any other range stops the program.
 
