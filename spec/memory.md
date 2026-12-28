@@ -327,7 +327,7 @@ This rule preserves uniform call syntax. The call site writes `inspect(e)`, `set
 
 A call's **borrows** are its subject and every argument it passes to a borrow: a bare parameter, or a `^T` parameter whose `T` is a value type. Each lends its place for the whole call ([`lifetimes.md`](lifetimes.md) §1.5). Other parts of the same call run while that loan stands, and a write from one of them can destroy the storage a borrow names: a list that grows moves its elements to a new block, and a variant that changes case destroys its payload. Even where nothing is destroyed, the callee would watch a parameter change under it. So nothing else in a call may write a place the call borrows.
 
-A subscript ([`functions.md`](functions.md) §2.9) follows the rules of this section as a call does. Its borrows are its subject and every index it passes to a borrow, and its indices are its arguments.
+A subscript ([`functions.md`](functions.md) §2.9) follows the rules of this section as a call does. Its indices are its arguments, so its borrows are its subject and every index it passes to a borrow.
 
 Two places **overlap** when they are the same place, or one is reached from the other by field steps, element steps, or a case payload. Any two elements of one container overlap, because an index is a runtime value. A part of a call **writes** a place when it assigns to it or makes it the subject of a `!` call ([`effects.md`](effects.md) §4.1), anywhere inside that part.
 
