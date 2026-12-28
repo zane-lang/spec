@@ -176,7 +176,7 @@ Subscripts are package-scope declarations with the subject first:
 (this Tensor3)[x Int, y Int, z Int] => this._data[x][y][z];
 ```
 
-The body of a subscript definition **MUST** be a place expression. `[]` is not a general function call and cannot return a computed value. Its result is always inferred from the projected place, so subscripts have no explicit return type annotation. A subscript may declare any number of comma-separated parameters inside `[]`; it is not limited to one or two.
+The body of a subscript definition **MUST** be a place expression. `[]` is not a general function call and cannot return a computed value. Its result is always inferred from the projected place, so subscripts have no explicit return type annotation. A subscript may declare any number of comma-separated parameters inside `[]`; it is not limited to one or two. A subscript borrows its indices as a call borrows its arguments, so evaluating one index may not write a place that an earlier index names ([`memory.md`](memory.md) §2.9.1).
 
 When a subject interprets an `Int` subscript as an ordinal position in an ordered sequence, that position is 1-based. The first element is at `1`, and a sequence with `n` elements uses `1` through `n` as its positional range.
 
