@@ -1046,8 +1046,8 @@ moved Array[Star, 2000] = stars:map(dt, Star(star Star, step Float) {
 pulls Array[Float, 2000] = stars:map(stars, Float(star Star, all Array[Star, 2000]) {
     return pull(star, all);
 });
-stars!each(pulls, Unit(this Star, i Int, pulls Array[Float, 2000]) mut {
-    this.speed = this.speed + pulls[i];
+stars!each(pulls, Unit(this Star, i Int, all Array[Float, 2000]) mut {
+    this.speed = this.speed + all[i];
     return Unit();
 });
 ```
@@ -1065,9 +1065,9 @@ The other three containers have the same overloads for each form their element m
 
 ```zane
 @primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], make [^R @kinds$Either|T])
-@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], make [^R @kinds$Either|T, I])
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], make [^R @kinds$Either|T, I @kinds$Either])
 @primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], state S @kinds$Either, make [^R @kinds$Either|T, S])
-@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], state S @kinds$Either, make [^R @kinds$Either|T, I, S])
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], state S @kinds$Either, make [^R @kinds$Either|T, I @kinds$Either, S])
 ```
 
 Each builds an `@primitives$Array[R, n]`. `@primitives$ArrayRef.map` has the same four over an `ArrayRef[T @kinds$Either, n @concepts$Int]` and four over an `ArrayRef[&T #Type, n @concepts$Int]`, and each builds an `@primitives$ArrayRef[R, n]`. The constructor evaluates its arguments once, as any call does, then calls `make` for each position in order and moves the result into that position. It reads `I`, the type `make` takes the position as, off the lambda, as `fill` does. The call to `make` is a call through a function value, so the new container is taken to hold every reference that the elements and the state carry, wherever `R` can hold one ([`lifetimes.md`](lifetimes.md) §1.11).
