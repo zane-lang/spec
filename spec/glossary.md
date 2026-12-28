@@ -260,9 +260,9 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 3.27 borrow
 
-- **Meaning:** Non-owning, non-escaping access to a caller's storage for the duration of a call: a bare parameter of either kind of type, and every subject. It is the only way a value type is passed. A borrow is mutable only as a `mut` subject, nothing else in the call writes the place it lends, and a value is copied only when bound into a fresh slot.
+- **Meaning:** Non-owning, non-escaping access to a caller's storage for the duration of a call: a bare parameter of either kind of type, and every subject. It is the only way a value type is passed. A borrow is mutable only as a `mut` subject, nothing else in the call writes the place it lends, and a value is copied only when bound into a fresh slot. A subscript borrows its subject and its indices as a call borrows its subject and its arguments.
 - **Why this name:** The callee is lent the caller's storage for the call and gives it back at return — it does not own it and cannot keep it. Unlike a reference, the borrow itself cannot be stored, returned, or used as a move-source — a restriction on the borrow, not on the value read through it, which a value type may still copy into a fresh slot.
-- **Canonical home:** [`memory.md`](memory.md) §2.9
+- **Canonical home:** [`memory.md`](memory.md) §2.9 and §2.9.1
 
 ### 3.28 coercion site
 
