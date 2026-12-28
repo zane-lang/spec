@@ -180,12 +180,21 @@ T @primitives$fromBytes(T Type, bytes @primitives$String)
 
 `toBytes` gives a string of the bytes that hold `value`, those of its lists' elements included. `fromBytes` gives the `T` that `bytes` holds. A `T` that is not transferable is a compile-time error.
 
-`@primitives$fromBytes(T, @primitives$toBytes(value))` is a copy of `value`, and the bytes hold no address. When `value` is a list, its bytes are the bytes of its elements in order, with none before the first element or after the last. Every element takes the same number of bytes, and at least one, even when its type is `@primitives$Unit`. When `value` is a struct that holds lists, its bytes also record the length of each list. A kernel's shader reads its inputs from the same bytes (§6.3). The bytes are otherwise unspecified:
+`@primitives$fromBytes(T, @primitives$toBytes(value))` is a copy of `value`, and the bytes hold no address. When `value` is a list, its bytes are the bytes of its elements in order, with none before the first element or after the last. Every element takes the same number of bytes, and at least one, even when its type is `@primitives$Unit`. When `value` is a struct that holds lists, its bytes also record the length of each list. A kernel's shader reads its inputs from the same bytes (§6.3).
 
-- They follow the layout the compiler chooses for the type ([`memory.md`](memory.md) §3.4), so two builds of one program may give different bytes for one value. The one exception is a payload that the implementation chose to box, whose own bytes stand in the place of its handle. Bytes from `toBytes` therefore do not serve as a file format or a network format.
-- Bytes that hold no part of the value, such as those beside a variant's shorter payload, are arbitrary. Two equal values may give different bytes.
+Bytes that hold no part of the value, such as those beside a variant's shorter payload, are zero. A string from `toBytes` therefore never holds data that another value left in memory.
+
+```zane
+type Shape = variant { size Int; sphere Sphere; }
+
+bytes @primitives$String = @primitives$toBytes(Shape.size(1));   // the bytes that only a `sphere` uses are zero
+```
+
+The bytes are otherwise unspecified. They follow the layout the compiler chooses for the type ([`memory.md`](memory.md) §3.4), so two builds of one program may give different bytes for one value. The one exception is a payload that the implementation chose to box, whose own bytes stand in the place of its handle. Bytes from `toBytes` therefore do not serve as a file format or a network format.
 
 `fromBytes` checks what it reads. It stops the program ([`packages.md`](packages.md) §6.3) when `bytes` is too short for a `T` or for a list inside it, and when `bytes` holds an `@primitives$Bool`, an enum member, or a variant case that does not exist. A list's bytes after its last whole element are left out.
+
+> **Story:** [`stories/kernels.md`](../stories/kernels.md#the-bytes-beside-a-value-are-zero) — "The bytes beside a value are zero".
 
 ---
 
@@ -351,7 +360,7 @@ The following are intentionally not specified in this version:
 | Refused operations | Recursion, strings, new lists, boxed members, capability-backed state, foreign verbs, `spawn`, function values not known at build time, and approximate functions of `@primitives$F64` |
 | Flat type | A value type whose values hold no address: numbers, `Bool`, `Unit`, enums, and arrays, structs, and variants of flat types |
 | Transferable type | A flat type, a list of a flat type, or a struct of transferable types |
-| `toBytes`, `fromBytes` | Turn a value of a transferable type into bytes and back; the bytes follow the build's layout and are otherwise unspecified; bytes that hold no value of the type stop the program |
+| `toBytes`, `fromBytes` | Turn a value of a transferable type into bytes and back; the bytes follow the build's layout, those that hold no part of the value are zero, and they are otherwise unspecified; bytes that hold no value of the type stop the program |
 | Stop in a kernel | Ends that call and is recorded; the package that runs the kernel stops the program before it passes on a result |
 | Floats in a kernel | Approximate, for every operation that gives a float; operations on integers and Booleans give the CPU's results |
 | Kernel's text | A WGSL compute shader with 64-bit integers, whose first line and buffers §6 specifies |
