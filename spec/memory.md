@@ -579,7 +579,7 @@ The compiler chooses a type's size, alignment, and padding, once for each type, 
 - **pack booleans**, in types and in arena frames;
 - **store a variant's tag inside its payload**, as a value the payload never holds there.
 
-Like field order, these choices are placement (§3.5), so no program can observe them. C receives every C-compatible value in its C `struct`'s layout, whatever layout Zane gives the type ([`ffi.md`](ffi.md) §3.3).
+Like field order, these choices are placement (§3.5), so no program can depend on them. `@primitives$toBytes` gives the bytes of a value as its type is laid out, and leaves them otherwise unspecified ([`kernels.md`](kernels.md) §4.2). C receives every C-compatible value in its C `struct`'s layout, whatever layout Zane gives the type ([`ffi.md`](ffi.md) §3.3).
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#any-layout-may-be-packed-not-only-booleans) — "Any layout may be packed, not only booleans".
 

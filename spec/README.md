@@ -32,6 +32,7 @@ Each rule is specified in exactly one document, the rule's canonical home; every
 | [`lifetimes.md`](lifetimes.md) | Lexical lifetime rules, moves, scope rules, and deterministic destruction |
 | [`effects.md`](effects.md) | The effect model, `mut`, read-only bindings, what each kind of verb may write, capability wiring, the compiler's capabilities in `@capabilities$`, and compile-time evaluation, implicit and marked with `comptime` |
 | [`concurrency.md`](concurrency.md) | Implicit parallelism, `spawn`, worker pools, water-tower lifetimes, concurrency safety, and a host's calls into exported lambdas |
+| [`kernels.md`](kernels.md) | GPU kernels: the functions the compiler translates for a GPU, the values that move to a GPU and back as bytes, how a kernel's results may differ from the CPU's, and the `gpu` package |
 
 ## Programs and program structure
 

@@ -468,7 +468,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.8 intrinsic
 
-- **Meaning:** Anything reached through `@` — a type, kind, operation, or instance supplied by the compiler rather than declared by a package. Each `@` namespace is an intrinsic namespace holding one kind of intrinsic.
+- **Meaning:** Anything reached through `@` — a type, kind, operation, or instance supplied by the compiler rather than declared by a package. Each `@` namespace is an intrinsic namespace, which holds the intrinsics of one purpose.
 - **Why this name:** The everyday word already carries the sense "built into the thing itself", and that sense sets these apart from every package declaration; since it covers the whole `@` space, no single namespace is named for it.
 - **Canonical home:** [`syntax.md`](syntax.md) §2.7
 
@@ -627,3 +627,15 @@ This file gives short, reusable names to concepts that appear across multiple sp
 - **Meaning:** A project in a repository's `templates/<name>/`, which a new project starts as a copy of. The copy pins the release of the repository that the template came from.
 - **Why this name:** Tools that create projects call their starting points templates. The word *project* keeps it apart from a templated type (§3.10), which the compiler evaluates.
 - **Canonical home:** [`dependencies.md`](dependencies.md) §3.3
+
+### 4.35 kernel / run
+
+- **Meaning:** A **kernel** is a function value the compiler also translates for a GPU, where a **run** calls it once for each position or each element of a list, in no order. A package runs the kernel's text; the compiler provides the text.
+- **Why this name:** Both are the standard words of GPU programming.
+- **Canonical home:** [`kernels.md`](kernels.md) §2
+
+### 4.36 flat type / transferable type
+
+- **Meaning:** A **flat type** is a value type whose values hold no address, such as a number or a struct of numbers. A **transferable type** is a flat type, a list of one, or a struct of transferable types; its values turn into bytes and move to a GPU.
+- **Why this name:** A flat value lies in one piece, with no part of it stored elsewhere. A transferable value may have such parts, and can still be moved whole.
+- **Canonical home:** [`kernels.md`](kernels.md) §4.1

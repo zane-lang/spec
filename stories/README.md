@@ -15,6 +15,7 @@ The spec states the language's behaviour. The stories, one per spec document, re
 | [`lifetimes.md`](lifetimes.md) | [`spec/lifetimes.md`](../spec/lifetimes.md): lexical scope in place of a borrow checker, and the single owner comparison made at every store |
 | [`effects.md`](effects.md) | [`spec/effects.md`](../spec/effects.md): inferring effects instead of annotating them, and capabilities in place of ambient I/O |
 | [`concurrency.md`](concurrency.md) | [`spec/concurrency.md`](../spec/concurrency.md): implicit parallelism without `async` coloring, why `spawn` marks only a call, and worker pools for bulk work |
+| [`kernels.md`](kernels.md) | [`spec/kernels.md`](../spec/kernels.md): ordinary functions on a GPU, for the types of every package and without a privileged package |
 | [`error-handling.md`](error-handling.md) | [`spec/error-handling.md`](../spec/error-handling.md): failure as a second return path rather than a `Result` value |
 | [`control-flow.md`](control-flow.md) | [`spec/control-flow.md`](../spec/control-flow.md): how branching and repetition left the language and became ordinary `core` code |
 | [`functions.md`](functions.md) | [`spec/functions.md`](../spec/functions.md): methods pulled out of the type body, mutation made visible with `:` and `!`, and overloading by shape |

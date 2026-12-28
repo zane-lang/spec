@@ -36,6 +36,8 @@ An exact function's result is the value this document specifies for its operands
 
 An approximate function's result is close to the exact mathematical value of the function at its operands, and need not be the representable value nearest to it. It may differ between platforms. Within one program it is a function of its operands: the same operands give the same result each time.
 
+In a GPU kernel, every function that gives a float is approximate, and its result may differ from the CPU's for the same operands ([`kernels.md`](kernels.md) §5.2).
+
 > **Story:** [`stories/math.md`](../stories/math.md#exact-and-approximate-functions-in-one-namespace-math) — "Exact and approximate functions in one namespace, `@math$`".
 
 ### 2.3 Bit operations
@@ -178,7 +180,7 @@ Each returns its intrinsic's result wrapped in the fundamental type, and is exac
 | Concept | Rule |
 |---|---|
 | `@math$` | The intrinsic namespace of the math functions; each takes operands of one scalar primitive, with one overload per primitive it takes |
-| Exact function | Fully specified result, the same on every platform and at compile time as at run time |
+| Exact function | Fully specified result, the same on every platform and at compile time as at run time; one that gives a float is approximate in a GPU kernel |
 | Approximate function | Result close to the exact value, possibly different between platforms, the same for the same operands within one program |
 | Bit operations | On `I32` and `I64`, exact; shift and rotation counts taken modulo the width; `leadingZeros` and `trailingZeros` of zero give the width |
 | Integer `abs` | Wraps on the most negative value, as `negate` does |
