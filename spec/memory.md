@@ -327,6 +327,8 @@ This rule preserves uniform call syntax. The call site writes `inspect(e)`, `set
 
 A call's **borrows** are its subject and every argument it passes to a borrow: a bare parameter, or a `^T` parameter whose `T` is a value type. Each lends its place for the whole call ([`lifetimes.md`](lifetimes.md) §1.5). Other parts of the same call run while that loan stands, and a write from one of them can destroy the storage a borrow names: a list that grows moves its elements to a new block, and a variant that changes case destroys its payload. Even where nothing is destroyed, the callee would watch a parameter change under it. So nothing else in a call may write a place the call borrows.
 
+A subscript ([`functions.md`](functions.md) §2.9) follows the rules of this section as a call does. Its borrows are its subject and every index it passes to a borrow, and its indices are its arguments.
+
 Two places **overlap** when they are the same place, or one is reached from the other by field steps, element steps, or a case payload. Any two elements of one container overlap, because an index is a runtime value. A part of a call **writes** a place when it assigns to it or makes it the subject of a `!` call ([`effects.md`](effects.md) §4.1), anywhere inside that part.
 
 A `!` call also writes everything its subject reaches through a reference it holds, in an `&` field or an `&` element, and passing a block parameter on to a call runs it, which writes whatever the block passed in writes.
@@ -348,6 +350,8 @@ A call is a compile-time error when one of its borrows overlaps a place written 
 Unit setFrom(this V, other V) mut { ... }
 Unit readAfter(engine Engine, body @concepts$Block[@primitives$Unit]) { ... }
 Engine readLater(engine Engine, size Int) { ... }
+(this Board)[row Int, column Int] => this._rows[row][column];
+Int next(this Int) mut { ... }
 
 v!setFrom(v);                                   // ILLEGAL: other borrows the subject itself
 car!tune(car.engine);                           // ILLEGAL: the argument is part of the subject
@@ -356,6 +360,8 @@ readAfter(engines[Int(1)], {
     engines = freshEngines();                   // ILLEGAL: the block destroys the borrowed element
 });
 readLater(engines[Int(1)], engines!grow());     // ILLEGAL: the later argument writes engines
+board[row, row!next()];                         // ILLEGAL: the later index writes row
+board[row, column!next()];                      // legal: column does not overlap row
 
 first String = names[Int(1)];
 names!push(first);                              // legal: first is a place of its own
