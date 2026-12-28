@@ -798,7 +798,7 @@ Baking the size into the type (`Array[T, n]`) is the mechanism that guarantees e
 
 ### 8.1 Compiler-provided layout
 
-`@primitives$Array[T, n]` is a value-type storage primitive: `n` contiguous elements of type `T`. Its byte size is `n * sizeof(T)`. It has no header. `core` declares `Array[T, n]` over it, as it declares each of the fundamental types over a storage primitive ([`types.md`](types.md) §2.6), and source writes that name. Both parameters may be supplied as concrete arguments (`Array[Int, 10000]`), forwarded from an enclosing scope (`Array[T, n]`), or inferred by a constructor from a literal (`Array([Int(1), Int(2), Int(3)])`). `@primitives$Array.fill` builds one by calling a lambda once per position, as `ArrayRef.fill` builds an `ArrayRef` (§8.4).
+`@primitives$Array[T, n]` is a value-type storage primitive: `n` contiguous elements of type `T`. Its byte size is `n * sizeof(T)`. It has no header. `core` declares `Array[T, n]` over it, as it declares each of the fundamental types over a storage primitive ([`types.md`](types.md) §2.6), and source writes that name. Both parameters may be supplied as concrete arguments (`Array[Int, 10000]`), forwarded from an enclosing scope (`Array[T, n]`), or inferred by a constructor from a literal (`Array([Int(1), Int(2), Int(3)])`). `@primitives$Array.fill` builds one by calling a lambda once per position, as `ArrayRef.fill` builds an `ArrayRef` (§8.4), and `@primitives$Array.map` builds one from the elements of another (§8.8).
 
 ### 8.2 Array is the fixed-size storage base case
 
@@ -822,7 +822,7 @@ copy[Int(1)] = String("Alan");    // names[Int(1)] is still "Ada"
 
 `@primitives$ArrayRef[T @kinds$Either, n @concepts$Int]` is a reference-type storage primitive: `n` contiguous elements of type `T`, laid out as `@primitives$Array[T, n]` is. `T` may be a value type, a reference type, a `^` type, or an `&` type, since a reference type may contain any of them ([`memory.md`](memory.md) §2.10) and an `^X` or `&X` may fill its header parameter (§3.10). `core` declares `ArrayRef[T, n]` over it as a `#` reference type. Its size is statically known, so it lives inline in the fixed-size region like any other statically sized owner ([`memory.md`](memory.md) §3.5).
 
-An `ArrayRef` is built from an array literal by one of three constructors, or by `ArrayRef.fill`, which calls a lambda once per position, in order, with that position's 1-based index. The lambda takes the position as a type `I`, which the compiler reads off the lambda: `@primitives$I64`, or a type with an implicit constructor from `@primitives$I64` ([`types.md`](types.md) §4.1). Each position reaches the lambda through that constructor, as a worker's step result reaches `@primitives$Bool` ([`control-flow.md`](control-flow.md) §4.1), so the lambda below takes `core`'s `Int`:
+An `ArrayRef` is built from an array literal by one of three constructors, by `ArrayRef.map` from another `ArrayRef` (§8.8), or by `ArrayRef.fill`, which calls a lambda once per position, in order, with that position's 1-based index. The lambda takes the position as a type `I`, which the compiler reads off the lambda: `@primitives$I64`, or a type with an implicit constructor from `@primitives$I64` ([`types.md`](types.md) §4.1). Each position reaches the lambda through that constructor, as a worker's step result reaches `@primitives$Bool` ([`control-flow.md`](control-flow.md) §4.1), so the lambda below takes `core`'s `Int`:
 
 ```zane
 counts ArrayRef([Int(1), Int(2), Int(3)]);
@@ -1021,6 +1021,59 @@ watch MapRef.refs({ String("ally"), ally; String("rival"), rival; });   // a Map
 
 > **Story:** [`stories/generics.md`](../stories/generics.md#a-map-literals-values-may-be-references) — "A map literal's values may be references".
 
+### 8.8 `map` builds a container from a lambda's results, and `each` writes each element
+
+`core` declares two methods on `Array`, `ArrayRef`, `List`, and `ListRef` that call a lambda once per element. `map` returns a new container of the same sort and length, whose elements are the lambda's results, in order. `each` is `mut` and writes the container's own elements in place.
+
+A lambda captures nothing ([`functions.md`](functions.md) §7.4), so whatever it reads besides the element arrives as a parameter. Each method has four overloads: the lambda takes the element alone, or with the element's position, or with a **state** the call passes, or with both. The lambda takes them in that order, and the call writes the state before the lambda:
+
+```zane
+List[R] map(this List[T Type], make [R Type|T])
+List[R] map(this List[T Type], make [R Type|T, Int])
+List[R] map(this List[T Type], state S, make [R Type|T, S Either])
+List[R] map(this List[T Type], state S, make [R Type|T, Int, S Either])
+
+Unit each(this List[T Type], step [Unit|this T] mut) mut
+Unit each(this List[T Type], step [Unit|this T, Int] mut) mut
+Unit each(this List[T Type], state S, step [Unit|this T, S Either] mut) mut
+Unit each(this List[T Type], state S, step [Unit|this T, Int, S Either] mut) mut
+```
+
+```zane
+moved Array[Star, 2000] = stars:map(dt, Star(star Star, step Float) {
+    return Star(star.place + star.speed * step, star.speed);
+});
+pulls Array[Float, 2000] = stars:map(stars, Float(star Star, all Array[Star, 2000]) {
+    return pull(star, all);
+});
+stars!each(pulls, Unit(this Star, i Int, all Array[Float, 2000]) mut {
+    this.speed = this.speed + all[i];
+    return Unit();
+});
+```
+
+- **Element.** `map` lends each element to `make` as an ordinary read-only parameter. `each` calls `step` on the element with `!`, so the lambda takes it as `this` and writes it.
+- **Position.** Positions are counted from 1, and the elements are visited from first to last.
+- **State.** The call borrows the state once, for its whole duration, and passes it to each run of the lambda without a copy. It may be of any type, a reference type or a capability's wrapper included. It is a read-only parameter of the method and of the lambda, so the lambda reads through it and never writes what it reaches ([`effects.md`](effects.md) §4.1).
+- **Borrows.** Both methods are ordinary calls under [`memory.md`](memory.md) §2.9.1. `stars:map(stars, ...)` is legal, since `map` writes nothing. `stars!each(stars, ...)` is an error, since `each` writes the elements its state would read.
+- **Aborts and stops.** The lambda's type has no abort type, so the lambda handles whatever aborts inside it ([`error-handling.md`](error-handling.md) §3.1). A program that stops inside the lambda ends there, as anywhere else, and no part of the new container is seen.
+- **An empty container.** The lambda is never called. `map` returns an empty container.
+
+The other three containers have the same overloads for each form their element may take (§8.6). `map` on an `ArrayRef` or a `ListRef` returns a container of values or of owners, as the lambda returns, and each owner moves in: `jars:map(^Lid(jar Jar) => Lid(jar.width))` on a `ListRef[^Jar]` builds a `ListRef[^Lid]`. No `map` returns a container of references, because the element is a borrow and no reference may be minted from one ([`memory.md`](memory.md) §2.9). Over a container of `&` elements, `map` lends the object each reference names, and `each` writes that object and leaves the reference as it is.
+
+`each`, and `map` on the two lists, are written in `core` with a loop. An array's length is part of its type, so its elements are all present from construction and none can be left to fill later. `map` on the two arrays is therefore built on a constructor the compiler provides, as `fill` is (§8.4):
+
+```zane
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], make [^R @kinds$Either|T])
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], make [^R @kinds$Either|T, I @kinds$Either])
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], state S @kinds$Either, make [^R @kinds$Either|T, S])
+@primitives$Array.map(values @primitives$Array[T @kinds$Either, n @concepts$Int], state S @kinds$Either, make [^R @kinds$Either|T, I @kinds$Either, S])
+```
+
+Each builds an `@primitives$Array[R, n]`. `@primitives$ArrayRef.map` has the same four over an `ArrayRef[T @kinds$Either, n @concepts$Int]` and four over an `ArrayRef[&T #Type, n @concepts$Int]`, and each builds an `@primitives$ArrayRef[R, n]`. The constructor evaluates its arguments once, as any call does, then calls `make` for each position in order and moves the result into that position. It reads `I`, the type `make` takes the position as, off the lambda, as `fill` does. The call to `make` is a call through a function value, so the new container is taken to hold every reference that the elements and the state carry, wherever `R` can hold one ([`lifetimes.md`](lifetimes.md) §1.11).
+
+> **Story:** [`stories/generics.md`](../stories/generics.md#map-and-each-take-a-lambda-and-pass-it-a-borrowed-state) — "`map` and `each` take a lambda and pass it a borrowed state".
+
 ---
 
 ## 9. Deferred Features
@@ -1060,11 +1113,12 @@ The following are intentionally not specified in this version:
 | Explicit parameter | Declared as a value parameter whose concept is a kind or `@concepts$Int` in `()`; passed positionally (`Vector(Int)`, `Array(Int, 10000)`); `^T #Type` and `&T #Type` take a `^` or `&` type (`ListRef(^Enemy)`, `ListRef(&Enemy)`) |
 | Concept-typed literal | Fixes a parameter at a marked occurrence to its concept type, as `[1, 2]` fixes `T` to `@concepts$Int`; converts at a bare occurrence, element by element for an array literal, as in `Array([1, 2, 3, 10], Int)`; the compiler never picks a storage type in its place |
 | Wrong-kind type argument | A value mould's field parameter not within `Type`, an `&` parameter not within `#Type`, a `^` parameter within `Type`, or a forwarded parameter that does not satisfy the kind of its target is an error at the declaration; a type that does not satisfy the kind of its parameter (for a header's `&X` or `^X`, an `X` that does not), or a concept type in any storage, is reported at its origin, with a missing requirement named: the explicit argument, or the value argument an inferred type is read from; the diagnostic names the path from there to the rejecting slot |
-| `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal or by `fill`; `core` declares `Array` over it |
-| `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, or by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it; its elements take their root's state, may be referenced under a settled root, and are never moved out; `ArrayRef[^X, n]` is `ArrayRef[X, n]`; `core` declares `ArrayRef` over it |
+| `@primitives$Array[T, n]` | Fixed-size value-type storage primitive: `n` contiguous elements of type `T`; built from a literal, by `fill`, or by `map`; `core` declares `Array` over it |
+| `@primitives$ArrayRef[T, n]` | Fixed-size reference-type storage primitive over any `T`, with `Array`'s layout; built from a literal by `ArrayRef`, which copies values, by `ArrayRef.roaming`, which takes owners and copies values, or by `ArrayRef.refs`, which mints or copies references and may mix the two in one literal, by `fill`, whose lambda takes each position as `@primitives$I64` or a type with an implicit constructor from it, or by `map`; its elements take their root's state, may be referenced under a settled root, and are never moved out; `ArrayRef[^X, n]` is `ArrayRef[X, n]`; `core` declares `ArrayRef` over it |
 | `@primitives$List[T]` | Dynamically sized value-type storage primitive over a value `T`: elements in the dynamic region behind a fixed-size handle; a copy copies every element; built empty or from a literal, which it copies; `core` declares `List` over it |
 | `@primitives$ListRef[T]` | Dynamically sized reference-type storage primitive with `List`'s layout; each element place is roaming whatever the list's state, and holds a value, a roaming owner, or a reference, written `ListRef[T]`, `ListRef[^T]`, or `ListRef[&T]`; a bare reference type is an error, which the primitive reports through any header that passes it on; built empty, `ListRef(^T)` and `ListRef(&T)` included, or from a literal by `ListRef`, `ListRef.roaming`, or `ListRef.refs`, which pass elements as their `ArrayRef` namesakes do; its verbs have one overload each for `ListRef[T Type]`, `ListRef[^T #Type]`, and `ListRef[&T #Type]`; `core` declares `ListRef` over it |
 | Container operations | Each container primitive has a subscript counted from 1; `@primitives$List(T)` and `@primitives$ListRef(T)` build an empty list, and `push`, `size`, `remove`, and `swapRemove` grow, measure, and shrink it; a position outside stops the program |
 | Map-literal entries | A `@concepts$Map[K, V]` parameter is read only by `@primitives$List.keys`, `@primitives$List.values`, `@primitives$ListRef.values`, and `@primitives$ListRef.refValues`, each giving one entry per key by the `==` of the key type where the literal is written, grouped there and again wherever a parameter converts its keys, in the order each key first appears, with a later value in the place of the first earlier key it equals; every entry is evaluated once and taken where the literal is written, a value under an `&V` parameter passed as an `&V` element instead; `K` satisfies `Equal`, `V` for `List.values` is of kind `Type`, `List.keys` takes a `V` of either kind, and `ListRef.values` takes a `V` of either kind but never an `&` value; `ListRef.refValues` takes an `&V` parameter and mints or copies a reference per value; `core`'s `Map` and `MapRef` take a literal this way, and `MapRef.refs` builds a `MapRef` of references, and their key type satisfies `core`'s `Key`, which carries the `==` of `Equal` and requires `hash`, equal keys hashing equally |
 | Range operations | A `@primitives$List` copies ranges with `appendRange`, `appendOwn`, and `copyRange`, for every element type, and `text` takes a list of `@primitives$U8`; `core`'s `List` declares `sameRange` over `Equal`, `hashRange` over `Key`, and `sort` and `sortBy` over `Ordered`; a range outside the list stops the program |
+| `map` and `each` | `core` methods of the four containers that call a lambda once per element, first to last; `map` returns a container of the same sort and length holding the results, and `each` writes each element as the lambda's `this`; the lambda may also take the position, counted from 1, and a state, which the call writes before the lambda, borrows, and passes read-only to every element's call; `map` on the two arrays is built on `@primitives$Array.map` and `@primitives$ArrayRef.map` |
 | Size in the type | Required for uniform stride and therefore for cheap indexing, copying, embedding, and calls |

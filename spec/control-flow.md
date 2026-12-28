@@ -257,7 +257,7 @@ in(prices) {
 }
 ```
 
-A block that needs each element's position walks the positions instead, as `loop(values:size())`, and reads `values[i]`.
+A block that needs each element's position walks the positions instead, as `loop(values:size())`, and reads `values[i]`. `core` also gives each container `map`, which builds a container from the results of a lambda, and `each`, which writes each element with one ([`generics.md`](generics.md) §8.8).
 
 > **Story:** [`stories/control-flow.md`](../stories/control-flow.md#run-joins-the-intrinsics-and-loop-and-in-pass-their-values-to-the-block) — "`run` joins the intrinsics, and `loop` and `in` pass their values to the block".
 
