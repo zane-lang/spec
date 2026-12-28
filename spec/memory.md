@@ -325,11 +325,15 @@ This rule preserves uniform call syntax. The call site writes `inspect(e)`, `set
 
 ### 2.9.1 Nothing else in a call writes what the call borrows
 
-A call's **borrows** are its subject and every argument it passes to a borrow: a bare parameter, or a `^T` parameter whose `T` is a value type. A subscript is held to the rules of this section as a call is: its borrows are the container, as the subject, and its indices, as the arguments. Each borrow lends its place for the whole call ([`lifetimes.md`](lifetimes.md) §1.5). Other parts of the same call run while that loan stands, and a write from one of them can destroy the storage a borrow names: a list that grows moves its elements to a new block, and a variant that changes case destroys its payload. Even where nothing is destroyed, the callee would watch a parameter change under it. So nothing else in a call may write a place the call borrows.
+A call's **borrows** are its subject and every argument it passes to a borrow: a bare parameter, or a `^T` parameter whose `T` is a value type. Each lends its place for the whole call ([`lifetimes.md`](lifetimes.md) §1.5). Other parts of the same call run while that loan stands, and a write from one of them can destroy the storage a borrow names: a list that grows moves its elements to a new block, and a variant that changes case destroys its payload. Even where nothing is destroyed, the callee would watch a parameter change under it. So nothing else in a call may write a place the call borrows.
+
+A subscript ([`functions.md`](functions.md) §2.9) follows the rules of this section as a call does. Its indices are its arguments, so its borrows are its subject and every index it passes to a borrow.
 
 Two places **overlap** when they are the same place, or one is reached from the other by field steps, element steps, or a case payload. Any two elements of one container overlap, because an index is a runtime value. A part of a call **writes** a place when it assigns to it or makes it the subject of a `!` call ([`effects.md`](effects.md) §4.1), anywhere inside that part.
 
 A `!` call also writes everything its subject reaches through a reference it holds, in an `&` field or an `&` element, and passing a block parameter on to a call runs it, which writes whatever the block passed in writes.
+
+The first read of a spawned call's result settles the call, and settling runs the call's handler if the call aborted ([`concurrency.md`](concurrency.md) §3.3). So a read that may be the first also writes everything the handler writes, whether or not the call aborts.
 
 A place reached through an `&` is part of an object its path does not show, and another path may reach the same object. Where the checker can name that object, overlap is judged on it:
 
@@ -342,12 +346,14 @@ A call is a compile-time error when one of its borrows overlaps a place written 
 
 - its subject, for a borrow argument of a `mut` call;
 - a block argument of the call, for the subject or a borrow argument;
-- an argument written after the borrow argument, while that argument is evaluated; in a subscript, an index written after the borrowed index.
+- an argument written after the borrow argument, while that argument is evaluated.
 
 ```zane
 Unit setFrom(this V, other V) mut { ... }
 Unit readAfter(engine Engine, body @concepts$Block[@primitives$Unit]) { ... }
 Engine readLater(engine Engine, size Int) { ... }
+(this Board)[row Int, column Int] => this._rows[row][column];
+Int next(this Int) mut { ... }
 
 v!setFrom(v);                                   // ILLEGAL: other borrows the subject itself
 car!tune(car.engine);                           // ILLEGAL: the argument is part of the subject
@@ -356,8 +362,8 @@ readAfter(engines[Int(1)], {
     engines = freshEngines();                   // ILLEGAL: the block destroys the borrowed element
 });
 readLater(engines[Int(1)], engines!grow());     // ILLEGAL: the later argument writes engines
-height Int = grid[row, row!next()];             // ILLEGAL: the later index writes row, which the subscript borrows
-depth Int = grid[row!next(), row];              // legal: row is borrowed after the first index is evaluated
+board[row, row!next()];                         // ILLEGAL: the later index writes row
+board[row, column!next()];                      // legal: column does not overlap row
 
 first String = names[Int(1)];
 names!push(first);                              // legal: first is a place of its own
@@ -367,6 +373,27 @@ same!push(names[Int(1)]);                       // ILLEGAL: same stands for name
 other &ListRef[String] = spares;
 names!push(other[Int(1)]);                      // legal: other stands for spares
 this.left!push(this.right[Int(1)]);             // ILLEGAL: two & fields may name one list
+```
+
+A handler's writes count at the read that may run the handler:
+
+```zane
+size Int = spawn measure(plan) ? e {
+    engines = freshEngines();                   // runs at the first read of size
+    resolve Int(0);
+}
+readLater(engines[Int(1)], size);               // ILLEGAL: reading size may run the handler
+```
+
+Reading the result before the call removes the conflict:
+
+```zane
+size Int = spawn measure(plan) ? e {
+    engines = freshEngines();
+    resolve Int(0);
+}
+measured Int = size;                            // the handler runs here, if measure aborted
+readLater(engines[Int(1)], measured);           // legal: no handler remains to run
 ```
 
 An `&T` parameter moves the check to the call, where the argument's place is visible:
@@ -403,7 +430,6 @@ An `&T` argument is not a borrow. It names a settled owner, which an overwrite r
 
 > **Story:** [`stories/memory.md`](../stories/memory.md#a-call-may-not-write-what-it-borrows) — "A call may not write what it borrows".
 > **Story:** [`stories/memory.md`](../stories/memory.md#overlap-through-a-reference-is-checked-where-the-reference-is-known) — "Overlap through a reference is checked where the reference is known".
-> **Story:** [`stories/memory.md`](../stories/memory.md#a-subscript-borrows-its-indices-as-a-call-borrows-its-arguments) — "A subscript borrows its indices as a call borrows its arguments".
 
 ### 2.10 Value-downstream enforcement (transitive value-only field restriction)
 
@@ -705,7 +731,7 @@ An overwrite destroys the old occupant while references to the slot remain. They
 | Value-type parameter | Always a read-only borrow; copied only when the parameter is itself bound into a fresh slot |
 | Reference-type parameter | `T` borrows; `^T` takes a roaming owner or temporary, spending the caller's symbol; `&T` takes a reference and leaves the caller a full owner |
 | Subject | Always a borrow, mutable under `mut`; never moved, stored, or returned as `&T` |
-| Borrow overlap | Nothing else in a call writes a place the call borrows: not a `mut` subject a borrow argument overlaps, not a block argument, and not a later argument's evaluation; a subscript borrows its indices as a call borrows its arguments; an `&T` argument is not a borrow, but its object is kept apart from the subject and block arguments where the callee's signature records it |
+| Borrow overlap | Nothing else in a call writes a place the call borrows: not a `mut` subject a borrow argument overlaps, not a block argument, and not a later argument's evaluation; an `&T` argument is not a borrow, but its object is kept apart from the subject and block arguments where the callee's signature records it |
 | Value-downstream enforcement | Value types may contain only value types, value-type primitives among them, transitively — never a reference-type or `&` field, because a reference type is made to be moved rather than copied; recursion is **not** barred, since a boxed member is placement rather than a reference-type field |
 | `&` targets reference types | An `&T` requires `T` to be a reference type; a value is shared by copy or borrow, never by a stored `&` |
 | Symbol declaration | Must be directly initialized |
