@@ -333,6 +333,8 @@ Two places **overlap** when they are the same place, or one is reached from the 
 
 A `!` call also writes everything its subject reaches through a reference it holds, in an `&` field or an `&` element, and passing a block parameter on to a call runs it, which writes whatever the block passed in writes.
 
+The first read of a spawned call's result settles the call, and settling runs the call's handler if the call aborted ([`concurrency.md`](concurrency.md) §3.3). So a read that may be the first also writes everything the handler writes, whether or not the call aborts.
+
 A place reached through an `&` is part of an object its path does not show, and another path may reach the same object. Where the checker can name that object, overlap is judged on it:
 
 - An `&` symbol stands for every place it is initialized from or repointed to (§2.5) anywhere in the body, including a repointing written after the call, since a loop body or a block argument may run it before the call runs again. With `r` initialized from `names` and never repointed, `r[Int(1)]` is `names[Int(1)]`.
@@ -371,6 +373,27 @@ same!push(names[Int(1)]);                       // ILLEGAL: same stands for name
 other &ListRef[String] = spares;
 names!push(other[Int(1)]);                      // legal: other stands for spares
 this.left!push(this.right[Int(1)]);             // ILLEGAL: two & fields may name one list
+```
+
+A handler's writes count at the read that may run the handler:
+
+```zane
+size Int = spawn measure(plan) ? e {
+    engines = freshEngines();                   // runs at the first read of size
+    resolve Int(0);
+}
+readLater(engines[Int(1)], size);               // ILLEGAL: reading size may run the handler
+```
+
+Reading the result before the call removes the conflict:
+
+```zane
+size Int = spawn measure(plan) ? e {
+    engines = freshEngines();
+    resolve Int(0);
+}
+measured Int = size;                            // the handler runs here, if measure aborted
+readLater(engines[Int(1)], measured);           // legal: no handler is left to run
 ```
 
 An `&T` parameter moves the check to the call, where the argument's place is visible:
