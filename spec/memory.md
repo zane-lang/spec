@@ -393,7 +393,7 @@ size Int = spawn measure(plan) ? e {
     resolve Int(0);
 }
 measured Int = size;                            // the handler runs here, if measure aborted
-readLater(engines[Int(1)], measured);           // legal: no handler is left to run
+readLater(engines[Int(1)], measured);           // legal: no handler remains to run
 ```
 
 An `&T` parameter moves the check to the call, where the argument's place is visible:
