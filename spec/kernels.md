@@ -148,7 +148,7 @@ A **flat type** is a value type whose values hold no address:
 - a `struct` whose every field is of a flat type, and a `variant` whose every payload is;
 - a distinct type over a flat type.
 
-A `struct` or `variant` on a containment cycle is never flat, because it boxes a member or holds a list of itself ([`adt.md`](adt.md) §4).
+A `struct` or `variant` on a containment cycle is never flat, because it boxes a member or holds a list of itself ([`adt.md`](adt.md) §4). Off a cycle, an implementation may choose to box a variant's payload. That choice does not affect whether the variant is flat, and §4.2 specifies the bytes of such a payload.
 
 A **transferable type** is one of these:
 
@@ -180,9 +180,9 @@ T @primitives$fromBytes(T Type, bytes @primitives$String)
 
 `toBytes` gives a string of the bytes that hold `value`, those of its lists' elements included. `fromBytes` gives the `T` that `bytes` holds. A `T` that is not transferable is a compile-time error.
 
-`@primitives$fromBytes(T, @primitives$toBytes(value))` is a copy of `value`. The bytes of a list are the bytes of its elements in order, with the same number of bytes for each element and none before the first or after the last. The bytes are otherwise unspecified:
+`@primitives$fromBytes(T, @primitives$toBytes(value))` is a copy of `value`, and the bytes hold no address. When `value` is a list, its bytes are the bytes of its elements in order, with none before the first element or after the last. Every element takes the same number of bytes, and at least one, even when its type is `@primitives$Unit`. When `value` is a struct that holds lists, its bytes also record the length of each list. A kernel's shader reads its inputs from the same bytes (§6.3). The bytes are otherwise unspecified:
 
-- They follow the layout the compiler chooses for the type ([`memory.md`](memory.md) §3.4), so two builds of one program may give different bytes for one value. Bytes from `toBytes` therefore do not serve as a file format or a network format.
+- They follow the layout the compiler chooses for the type ([`memory.md`](memory.md) §3.4), so two builds of one program may give different bytes for one value. The one exception is a payload that the implementation chose to box, whose own bytes stand in the place of its handle. Bytes from `toBytes` therefore do not serve as a file format or a network format.
 - Bytes that hold no part of the value, such as those beside a variant's shorter payload, are arbitrary. Two equal values may give different bytes.
 
 `fromBytes` checks what it reads. It stops the program ([`packages.md`](packages.md) §6.3) when `bytes` is too short for a `T` or for a list inside it, and when `bytes` holds an `@primitives$Bool`, an enum member, or a variant case that does not exist. A list's bytes after its last whole element are left out.
@@ -231,8 +231,8 @@ The first line of the text is a comment that holds four numbers in decimal:
 
 | Number | Meaning |
 |---|---|
-| `stride` | The bytes from one result to the next |
-| `each` | For `mapKernel`, the bytes from one element of the first input to the next; for `kernel`, `0` |
+| `stride` | The bytes from one result to the next, at least 1 |
+| `each` | For `mapKernel`, the bytes from one element of the first input to the next, at least 1; for `kernel`, `0` |
 | `inputs` | The number of inputs |
 | `float64` | `1` when the kernel computes with 64-bit floats, otherwise `0` |
 
@@ -250,6 +250,8 @@ The shader's entry point is `main`. Its buffers are in group 0:
 | 3 and up | One buffer per input, in order, that holds the input's bytes as `toBytes` gives them | read |
 
 The size of each buffer is rounded up to a multiple of 4 bytes, and is at least 4 bytes. The byte counts in binding 0 are not rounded.
+
+Each input, and the results of a run, take fewer than 2<sup>32</sup> bytes. A package **MUST** stop the program instead of starting a run whose input or results would take more.
 
 After a run, binding 2 holds the bytes of a list of the results, which `@primitives$fromBytes(@primitives$List[R], bytes)` reads. The bytes of one run's results can be an input of a later run.
 
