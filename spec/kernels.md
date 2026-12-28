@@ -309,7 +309,7 @@ T read(this Gpu, buffer Buffer[T Type]) mut
 `map` and `fill` have overloads that take buffers and return one. `map` takes a `Buffer[List[T]]` in place of its list, and a `Buffer[S]` in place of its state. `fill` takes from one to three buffers of any transferable types, which its lambda receives after the position. A `fill` with no input has no argument that distinguishes the two forms, so `fillBuffer` is the form that returns a buffer:
 
 ```zane
-^Buffer[List[R]] map(this Gpu, values Buffer[List[T Type]], make [R Type|T]) mut
+^Buffer[List[R]] map(this Gpu, values Buffer[List[T Type]], state Buffer[S Type], make [R Type|T, S]) mut
 ^Buffer[List[R]] fill(this Gpu, count Int, a Buffer[A Type], b Buffer[B Type], make [R Type|Int, A, B]) mut
 ^Buffer[List[R]] fillBuffer(this Gpu, count Int, make [R Type|Int]) mut
 ```
