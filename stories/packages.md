@@ -277,7 +277,7 @@ The cost is that a library offers every C name it defines with external linkage,
 
 ## A program may share its name with a shelf
 
-When [a project's packages moved into `lib/`, `bin/` and `test/`](#a-projects-packages-move-into-lib-bin-and-test), we kept the names of its shelves and its programs apart. A package's name was then all that identified it within its project, so two packages called `viewer` were one name for two things.
+When [a project's packages moved into `lib/`, `bin/` and `test/`](#a-projects-packages-move-into-lib-bin-and-test), we kept the names of its shelves and its programs apart. A package's name was then all that identified it within its project, so two packages called `viewer` could not be told apart.
 
 The rule was in the way of a common layout. A command-line tool often keeps its logic in a library, where tests reach it, and a small program beside it that parses arguments and calls the library. Both want the tool's name: the library because other projects import it, and the program because its file is what a user runs. An author had to give one of them a second name, such as `viewerCli`, that described nothing. Cargo builds a library and a program of one name from one package by default, and dune lets `lib/` and `bin/` each hold a module of one name.
 
