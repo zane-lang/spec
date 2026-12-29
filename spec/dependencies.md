@@ -224,7 +224,7 @@ geometry/
 zane new https://github.com/zane-lang/geometry sketch --template viewer
 ```
 
-- A template's name is a package name, and `lib/` or `bin/` of the template holds a package of that name. The new project gives that package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`.
+- A template's name is a package name, and `lib/`, `bin/`, or each of them holds a package of that name in the template. The new project gives every such package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`. A template that holds both `lib/viewer/` and `bin/viewer/` becomes a project with `lib/sketch/` and `bin/sketch/`, whose program writes `import sketch` for the shelf.
 - A template depends on the project of its repository through a local path (§12.2), `../..`. In the new project, that row and its lock row pin the release that the template came from: `release` or `source` replaces the path in the `from` column (§12.1), and the rows hold the release's tag, the repository's URL, and the tag's commit. No other `deps` or `test-deps` row of the template's manifest has a path `from`.
 - Every other dependency keeps the template's pins.
 - The new project's `zane-version` has the major of the template's `zane-version`, and is no older (§14).
@@ -374,8 +374,6 @@ import impostor.math as fakeMath;  // impostor's math, as `fakeMath`
 
 A shelf's members are qualified in each file by the spelling that file's imports give the shelf, so `math$pi` reads `std`'s `math` in a file that imports `std.math` and `impostor`'s in a file that imports `impostor.math`.
 
-Within one project, the project's own shelves and program packages **MUST** have distinct names. Dependency resolution aborts with an error naming both packages otherwise.
-
 > **Story:** [`stories/dependencies.md`](../stories/dependencies.md#the-manifest-renames-or-drops-a-dependencys-package) — "The manifest renames or drops a dependency's package".
 > **Story:** [`stories/packages.md`](../stories/packages.md#an-import-names-its-dependencys-library-and-a-library-holds-shelves) — "An import names its dependency's library, and a library holds shelves".
 > **Story:** [`stories/packages.md`](../stories/packages.md#the-manifest-stops-renaming-shelves) — "The manifest stops renaming shelves".
@@ -474,7 +472,7 @@ At a high level, dependency resolution proceeds in this order:
 2. validate the dependency URLs and version tags for path safety (§7)
 3. resolve each recorded tag and verify its commit against the corresponding lock file (§4), for every dependency whose `from` is not a path
 4. fetch and check out each verified commit into `~/.zane/packages/<mangled_url>/<mangled_version>/src/`
-5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, two of the project's own shelves and program packages that share a package name, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §8, §9, §10, §14)
+5. recursively read the dependency manifests of each verified checkout and each path dependency (§12.2), apply the same pin checks, and reject cycles, identity-hash collisions, a dependency with no public shelf, or a dependency whose `zane-version` is of a major other than the project's or newer than the project's (§2.1, §6.1, §9, §10, §14)
 6. in `zane run` and `zane test`, for each dependency that counts as `release` (§2.1), read its committed artifact manifest and select the row of the requested target (§3.1), and compare its compiler pin with the project's (§14); compile a dependency whose pin does not fit, and every `source` or path dependency, as §12.1 and §12.2 describe
 7. in `zane run` and `zane test`, for each `release` dependency whose compiler pin fits, reuse a matching ready entry (§7), or download the archive, verify its SHA-256 before extraction, and safely extract its original objects into `artifacts/<target>/build/` (§5); when those objects hold values that a `comptime` call read from build arguments, make no ready entry of them and compile the dependency from source instead (§12.1); for every build, download each C archive that a package the build reaches names by URL for the target to `~/.zane/archives/<sha256>`, unless the cache holds it, verifying its SHA-256 ([`ffi.md`](ffi.md) §2.4)
 8. on a prebuilt cache miss, rewrite the library's own `!`-prefixed exports with the resolved version tag and identity hash, write the results to `build/<target>/`, and mark that cache entry ready only after success; on a matching ready cache hit, use the existing rewritten objects without repeating the rewrite
