@@ -224,7 +224,7 @@ geometry/
 zane new https://github.com/zane-lang/geometry sketch --template viewer
 ```
 
-- A template's name is a package name, and `lib/` or `bin/` of the template holds a package of that name. The new project gives that package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`.
+- A template's name is a package name, and `lib/`, `bin/`, or each of them holds a package of that name in the template. The new project gives every such package a name of its own, in its directory, its declarations, and every import, export, and qualifier that names it: the command above turns `bin/viewer/` into `bin/sketch/`. A template that holds both `lib/viewer/` and `bin/viewer/` becomes a project with `lib/sketch/` and `bin/sketch/`, whose program writes `import sketch` for the shelf.
 - A template depends on the project of its repository through a local path (§12.2), `../..`. In the new project, that row and its lock row pin the release that the template came from: `release` or `source` replaces the path in the `from` column (§12.1), and the rows hold the release's tag, the repository's URL, and the tag's commit. No other `deps` or `test-deps` row of the template's manifest has a path `from`.
 - Every other dependency keeps the template's pins.
 - The new project's `zane-version` has the major of the template's `zane-version`, and is no older (§14).
