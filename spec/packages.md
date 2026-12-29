@@ -64,10 +64,26 @@ A project reaches a dependency's shelf under the shelf's own name, after the key
 The names within one project are kept apart:
 
 - No library package is named `test`.
-- A program package's name differs from every shelf's name, and does not begin with `_`.
+- A program or plugin package's name does not begin with `_`.
 - A subpackage's name differs from every shelf's name of its project, and does not begin with `_`.
 
 A violation is a compile-time error. A subpackage's name may equal a dependency's shelf's name, since their import paths differ (§3.1).
+
+A program or plugin package may share its name with a shelf of its project: `bin/viewer/` may hold the program of the shelf `lib/viewer/`. The two are separate packages with separate declarations. No package imports a program or plugin package (§4.3), so `import viewer` names the shelf in every file, the program's own files included:
+
+```zane
+package viewer;
+
+import viewer;        // the shelf `lib/viewer/`
+
+type Options = struct { verbose Bool; }   // the program's own `Options`
+
+Unit show(options viewer$Options) {       // the shelf's `Options`
+	// ...
+}
+```
+
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-program-may-share-its-name-with-a-shelf) — "A program may share its name with a shelf".
 
 ### 2.3 A shelf may hold subpackages
 
@@ -611,7 +627,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 |---|---|
 | Project layout | The library's shelves in `lib/`, program and plugin packages in `bin/`, test packages in `test/`; no `.zn` file directly in any of the three |
 | Library and shelf | A project's library is its `lib/`; each directory directly in it is a shelf; a shelf or a subpackage is a library package |
-| Package identity | A library, program, or plugin package is named by its directory; every test package is named `test` |
+| Package identity | A library, program, or plugin package is named by its directory; every test package is named `test`; a program or plugin package may share a shelf's name |
 | Package source | The `.zn` files directly in the package's directory, beside any C code ([`ffi.md`](ffi.md) §2.1) |
 | Subpackage | A directory with `.zn` files inside a shelf or a subpackage; imported only by its parent, never by another project |
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
