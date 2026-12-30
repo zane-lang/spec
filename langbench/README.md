@@ -94,12 +94,12 @@ removes one entity at a time in every language, even where a language could
 remove a range in one call, because it measures ordered single-entry removal.
 It has two Zane programs. The standard program stores the entities in reusable
 slots and removes slot numbers from an ordered list of `I32`, so each removal
-shifts 4-byte integers. The slot program is the standard program because
-it is the closer match to the programs in the other languages: their lists hold
-pointers or references, so their removals also shift small entries and leave
-the entities in place.
-The `inline` variant keeps its entities in a list of owners, which stores them
-inline, so each removal shifts whole 32-byte entities.
+shifts 4-byte integers. The bench treats this program as standard
+because it is the closer match to the programs in the other languages: their
+lists hold pointers or references, so their removals also shift small entries
+and leave the entities in place. The `inline` variant keeps its entities in a
+list of owners, which stores them inline, so each removal shifts whole 32-byte
+entities.
 The Zig programs allocate through
 `std.heap.smp_allocator`, because in ReleaseSafe the allocator `main` is
 handed is the leak-checking debug allocator.
