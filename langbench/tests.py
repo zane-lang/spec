@@ -307,17 +307,17 @@ TESTS = [
         "memorybench": [7],
         "summary": "Runs F frames that each add 30 entities, remove the 20 "
                    "oldest and update the rest. The list stays in order, so "
-                   "every removal shifts the entries behind it. The indexed "
-                   "Zane row shifts 4-byte slot numbers instead of whole "
-                   "32-byte entities.",
-        "differences": "The standard Zane list stores the entities inline, so "
-                       "it shifts 32 bytes per entry. The other languages "
-                       "shift 8-byte pointers or references.",
+                   "every removal shifts the entries behind it. In the inline "
+                   "Zane row the list holds the entities themselves, so a "
+                   "removal shifts whole 32-byte entities.",
+        "differences": "The standard Zane list holds 4-byte slot numbers, and "
+                       "the entities stay in place in reusable slots. The "
+                       "other languages shift 8-byte pointers or references.",
         "args": ["50000"],
         "expected": "50000 1863 4019734260\n",
         "check_args": ["500"],
         "check_expected": "500 1871 34449268\n",
-        "variants": {"zane": [("indexed", "gameloopIndexed")]},
+        "variants": {"zane": [("inline", "gameloopInline")]},
     },
     {
         "id": "particles",

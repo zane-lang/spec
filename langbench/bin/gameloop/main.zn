@@ -1,7 +1,8 @@
 /// A game loop over F frames: each frame spawns 30 entities, kills the 20
 /// oldest, and updates the rest, removing those whose hit points run out.
-/// The list keeps the entities in the order they spawned. F is the
-/// program's first argument.
+/// The entities live in slots that never move, and a list of slot numbers
+/// keeps them in the order they spawned, so an ordered removal shifts 4-byte
+/// numbers instead of whole entities. F is the program's first argument.
 package gameloop;
 
 import std.core$;
@@ -16,10 +17,66 @@ type Entity = #struct {
 
 Entity(id Int, x Float, y Float, hp Int) => init{ id; x; y; hp; }
 
+/// The place of one entity, empty between an entity's removal and the next
+/// spawn that reuses the slot.
+type Slot = #variant {
+	occupied Entity;
+	vacant Unit;
+}
+
+/// Entities stored by slot number. A slot number stays valid until `release`
+/// frees it, because `slots` only ever grows; `free` lists the vacant slots.
+type Store = #struct {
+	slots ListRef[^Slot];
+	free List[Int];
+}
+
+Store() => init{
+	slots = ListRef(^Slot);
+	free = List(Int);
+}
+
+/// The number of a vacant slot: one that `release` freed, or a new one when
+/// none is vacant.
+Int claim(this Store) mut {
+	if(this.free:size() == 0) {
+		this.slots!push(Slot.vacant(Unit()));
+		return this.slots:size();
+	}
+	return this.free!pop();
+}
+
+/// Stores `entity` in a vacant slot and returns the slot's number.
+Int add(this Store, entity ^Entity) mut {
+	slot Int = this!claim();
+	this.slots[slot] = Slot.occupied(entity);
+	return slot;
+}
+
+/// Destroys the entity in `slot` and makes the slot available again.
+Unit release(this Store, slot Int) mut {
+	this.slots[slot] = Slot.vacant(Unit());
+	this.free!push(slot);
+	return Unit();
+}
+
+/// Moves the entity in `slot` by one frame and returns the hit points it has
+/// left.
+Int update(this Store, slot Int) mut => match (this.slots[slot]) {
+	e occupied {
+		e.x = e.x + Float(e.id) * Float(0.1);
+		e.y = e.y + Float(e.hp) * Float(0.05);
+		e.hp = e.hp - Int(1);
+		return e.hp;
+	}
+	vacant => Int(0);
+}
+
 Unit main(console Console, arguments Arguments) {
 	frames Int = size(arguments, Int(500));
 	rng Rng = Rng(Int(42));
-	entities ListRef[^Entity] = ListRef(^Entity);
+	store Store = Store();
+	order List[I32] = List(I32);
 	total Int = Int(0);
 	loop(frames) {
 		loop(30) {
@@ -27,29 +84,27 @@ Unit main(console Console, arguments Arguments) {
 			y Float = Float(rng!below(Int(1000)));
 			id Int = rng!below(Int(100));
 			hp Int = Int(50) + rng!below(Int(50));
-			entities!push(Entity(id, x, y, hp));
+			order!push(I32.wrap(store!add(Entity(id, x, y, hp))));
 		}
 		kills Int = Int(20);
-		if(entities:size() < kills) {
-			kills = entities:size();
+		if(order:size() < kills) {
+			kills = order:size();
 		}
 		loop(kills) {
-			entities!remove(Int(1));
+			store!release(Int(order!remove(Int(1))));
 		}
 		k Int = Int(1);
-		loop(entities:size()) {
-			entities[k].x = entities[k].x + Float(entities[k].id) * Float(0.1);
-			entities[k].y = entities[k].y + Float(entities[k].hp) * Float(0.05);
-			entities[k].hp = entities[k].hp - Int(1);
-			expired Bool = if(entities[k].hp < 1) {
-				entities!remove(k);
+		loop(order:size()) {
+			hp Int = store!update(Int(order[k]));
+			expired Bool = if(hp < 1) {
+				store!release(Int(order!remove(k)));
 			}
 			expired:else() {
-				total = total + entities[k].hp;
+				total = total + hp;
 				k = k + 1;
 			}
 		}
 	}
-	console!print(String(frames) + " " + String(entities:size()) + " " + String(total));
+	console!print(String(frames) + " " + String(order:size()) + " " + String(total));
 	return Unit();
 }
