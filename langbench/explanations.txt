@@ -62,7 +62,7 @@ Zane takes about 0.6 times as long as D and half as long as Go, the next two. D'
 An OCaml record that mixes integers and floats is several heap blocks, which adds to its time.
 
 [gameloop]
-The two Zane rows differ only in how the program stores its entities. The standard program shifts 4-byte slot numbers. It is the standard one because it is the closer match to the other languages' programs, which shift pointers or references and also leave the entities in place. It takes 2% longer than C, the fastest, and is faster than every other language. The inline program takes 4.7 times as long as C, because every removal shifts whole entities.
+The two Zane rows differ only in how the program stores its entities. The standard program shifts 4-byte slot numbers and leaves the entities in place. The bench treats this program as standard because it is the closer match to the other languages' programs, which shift pointers or references. It takes 2% longer than C, the fastest, and is faster than every other language. The inline program takes 4.7 times as long as C, because every removal shifts whole entities.
 
 C++ also trails C, although both shift 8-byte pointers: C moves them as one block of memory, and C++ moves one owning pointer at a time. D's samples range from 386 to 572 ms, so this run does not rank D against Go and Zig.
 
