@@ -5,8 +5,8 @@
 # are too close to rank. It may quote numbers only from the pinned run in
 # langbench_results.json, and must be revised when a new run is pinned.
 #
-# The pinned run: 2026-12-27, an Intel Core i7-1355U laptop under WSL2, Zane
-# compiler v0.75 with std v0.29, zane CLI v0.32, clang 21.1.8, and the other
+# The pinned run: 2026-12-30, an Intel Core i7-1355U laptop under WSL2, Zane
+# compiler v0.81 with std v0.29, zane CLI v0.36, clang 21.1.8, and the other
 # compilers devbox.json pins. Run times are medians of five runs after one
 # untimed run. Build times come from one build per row.
 #
@@ -17,25 +17,25 @@
 # time. They are raw counts, not a folding score.
 
 [startup]
-C overlaps Zig, Zane and Rust, and Zane overlaps Rust, so this run does not fully rank these four. OCaml, D, C++ and Go take 1.4 to 2 times as long as Zane. Go starts a scheduler and a garbage collector before the program runs, and D and OCaml also initialize a runtime with a collector.
+C is fastest and does not overlap any other row. Zane takes 1.6 times as long as C. Zig, Zane, Rust, D and OCaml overlap one another, so this run does not rank those five. C++ takes 1.6 times as long as Zane, and Go 2 times. Go starts a scheduler and a garbage collector before the program runs, and D and OCaml also initialize a runtime with a collector.
 
 [primes]
-This run does not rank the rows. Every median is within about 0.3 ms of its language's startup time, and the startup samples vary by as much. The sieve is too short to measure as a whole process, so the comptime rows show no clear gain over the plain ones either.
+This run does not rank the rows. Every median is within about 0.3 ms of its language's startup time, and the startup samples vary by as much. The sieve is too short to measure as a whole process, so the comptime rows show no clear gain over the plain ones either. Only D's comptime row does not overlap its plain row, and their medians differ by less than 0.1 ms.
 
 [trialdiv]
-C, C++, Rust, D and Zig are within 3% of one another. Zane is 4% behind C, the fastest, and overlaps D and Zig. Go and OCaml take about 1.6 to 1.7 times as long as C.
+C, C++, Rust, D and Zig are within 2% of one another. Zane takes 4% longer than C, the fastest, and does not overlap any other row. Go and OCaml take about 1.6 to 1.7 times as long as C.
 
 [binarytrees]
 Zane takes less than half as long as OCaml and about a tenth as long as Go, the next two. Zane places nodes in regions of memory that belong to a scope, and OCaml allocates short-lived objects in a small heap that it empties at once. C, C++, Rust and Zig instead allocate and free every node on its own.
 
 [mandelbrot]
-Every other language takes 3 to 7% longer than Zane, except OCaml, which takes 1.7 times as long. Zane's slowest sample is faster than every other row's fastest.
+Every other language takes 3 to 7% longer than Zane, except OCaml, which takes 1.7 times as long. Zane's slowest sample overlaps the fastest samples of D and Zig, so this run does not fully rank those three.
 
 [fannkuch]
-Go and Zane overlap, so this run does not rank them. D, C++, Rust and C take 6 to 17% longer than Go. The programs differ in shape, so this compares whole programs and not single list operations.
+Go is fastest. Zane is next, takes 3% longer, and does not overlap any other row. D, C++, Rust and C take 6 to 15% longer than Go. The programs differ in shape, so this compares whole programs and not single list operations.
 
 [entities]
-Zane is fastest and does not overlap any other row. Rust, the next row, takes 18% longer. OCaml takes 2.7 times as long, because it has to follow a pointer to every entity.
+Zane is fastest and does not overlap any other row. D, the next row, takes 16% longer. OCaml takes 2.6 times as long, because it has to follow a pointer to every entity.
 
 The time includes filling the list as well as scanning it.
 
@@ -45,29 +45,29 @@ Zane takes less than half as long as C, the next row. Each language grows its li
 The time also includes writing the entries and releasing the lists.
 
 [ntree]
-Zane takes about a quarter as long as Rust, the next row. Rust stores a node's children inside its list, and so does Zane. The other languages allocate every node on its own and store pointers.
+Zane takes about a fifth as long as Rust, the next row. Rust stores a node's children inside its list, and so does Zane. The other languages allocate every node on its own and store pointers.
 
 [treecopy]
 Zane takes about a fifth as long as Go, the next row. Every language copies all nodes, so the difference lies in how each one allocates, copies and releases them. This run does not separate the three.
 
 [nbody]
-Zig and Rust are clearly fastest, within 2% of each other. Zane is next and takes 1.3 times as long as Zig. It does not overlap any other row. Every program performs the same operations in the same order. This run does not show what the Zig and Rust builds do differently.
+Zig and Rust are clearly fastest, within 3% of each other. Zane is next and takes 1.3 times as long as Zig. It does not overlap any other row. Every program performs the same operations in the same order. This run does not show what the Zig and Rust builds do differently.
 
 [spectralnorm]
-Zane, Rust, C, D, C++ and Go are within 4% of one another. Zane overlaps Rust, C and D, so this run does not rank those four. Zig takes 1.3 times as long as Zane, and OCaml 2.3 times.
+Rust, C, C++, Zane, D and Go are within 4% of one another and all overlap, so this run does not rank those six. Zig takes 1.3 times as long as Zane, and OCaml 2.2 times.
 
 [allocfree]
-Zane takes half as long as Go and a little over a third as long as D, the next two. Those two leave the removed objects to a garbage collector. C, C++, Rust and Zig free each object as it is removed, and take more than 4 times as long as Zane.
+Zane takes about 0.6 times as long as D and half as long as Go, the next two. D's samples range from 426 to 681 ms, so this run does not rank D against Go. Those two leave the removed objects to a garbage collector. C, C++, Rust and Zig free each object as it is removed, and take more than 4 times as long as Zane.
 
 An OCaml record that mixes integers and floats is several heap blocks, which adds to its time.
 
 [gameloop]
-The two Zane rows differ only in how the program stores its entities. The standard program takes 4.7 times as long as C, because every removal shifts whole entities. The indexed program shifts 4-byte numbers, overlaps C, and is faster than every other language.
+The two Zane rows differ only in how the program stores its entities. The standard program shifts 4-byte slot numbers. It takes 2% longer than C, the fastest, and is faster than every other language. The inline program takes 4.7 times as long as C, because every removal shifts whole entities.
 
-C++ also trails C, although both shift 8-byte pointers: C moves them as one block of memory, and C++ moves one owning pointer at a time. D's samples range from 388 to 570 ms, so this run does not rank D against Go and Zig.
+C++ also trails C, although both shift 8-byte pointers: C moves them as one block of memory, and C++ moves one owning pointer at a time. D's samples range from 386 to 572 ms, so this run does not rank D against Go and Zig.
 
 [particles]
-Zane is fastest, 1.4 times as fast as C, and does not overlap any other row. Removing a particle shifts nothing here, so the cost that slows the standard Zane program in gameloop does not arise.
+Zane is fastest, 1.4 times as fast as C, and does not overlap any other row. Removing a particle shifts nothing here, so the cost that slows the inline Zane program in gameloop does not arise.
 
 [concscan]
-Zane is fastest and does not overlap any other row. C, the next row, takes 13% longer. The time includes filling the list, and this run does not separate the scan from how each language starts its threads.
+Zane is fastest and does not overlap any other row. Go, the next row, takes 13% longer. The time includes filling the list, and this run does not separate the scan from how each language starts its threads.

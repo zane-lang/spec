@@ -11,7 +11,7 @@ measures what a released Zane compiler actually produces.
 | --- | --- |
 | `zane.coda`, `zane-lock.coda` | the Zane project: the pinned compiler release and `std`, the library that holds `core` and `math` |
 | `devbox.json`, `devbox.lock` | the other languages' compilers, pinned |
-| `bin/<test>/main.zn` | each test's Zane program, and the variants `primesComptime` and `gameloopIndexed` |
+| `bin/<test>/main.zn` | each test's Zane program, and the variants `primesComptime` and `gameloopInline` |
 | `lib/bench/` | code the Zane programs share: reading the size from the arguments, and the random numbers |
 | `c/`, `cpp/`, `rust/`, `go/`, `d/`, `zig/`, `ocaml/` | the other languages, one file per program |
 | `tests.py` | each test's size, reference output and fold profile, and each language's build command |
@@ -59,7 +59,7 @@ with its description, its chart and the notes on its results.
   selection, `--only` included. A row's net run time is its median less its
   language's `startup` median, negative when the row's median is the lower.
   The page marks no row fastest and gives none a multiple while a test has a
-  net at or below zero. Comptime and indexed rows use their
+  net at or below zero. Comptime and inline rows use their
   language's plain `startup`. A test's page opens on net run time, and shows
   run time when some row's language has no `startup` time to subtract, as in
   `startup` itself.
@@ -92,11 +92,12 @@ marked the same way, but code in these languages rarely marks setup for
 compile-time evaluation, so those tests have no such variant. `gameloop`
 removes one entity at a time in every language, even where a language could
 remove a range in one call, because it measures ordered single-entry removal.
-It has two Zane programs. The standard program keeps its entities in a list of
-owners, which stores them inline, so each removal shifts whole entities. The
-`indexed` variant is for a programmer who chooses the data structure for
-this workload: it stores the entities in reusable slots and removes slot
-numbers from an ordered list of `I32`, so each removal shifts 4-byte integers.
+It has two Zane programs. The standard program stores the entities in reusable
+slots and removes slot numbers from an ordered list of `I32`, so each removal
+shifts 4-byte integers. The programs in the other languages work alike: their
+lists hold pointers or references, and a removal leaves the entities in place.
+The `inline` variant keeps its entities in a list of owners, which stores them
+inline, so each removal shifts whole 32-byte entities.
 The Zig programs allocate through
 `std.heap.smp_allocator`, because in ReleaseSafe the allocator `main` is
 handed is the leak-checking debug allocator.
@@ -113,8 +114,8 @@ parent transfers both children into it, matching the owning pointers in C++
 and Rust; checking a tree borrows it. `treecopy` intentionally uses value
 types, because copying the complete tree is the work that test measures.
 
-The project builds with compiler v0.75
-([`41c3464`](https://github.com/zane-lang/compiler/commit/41c3464900eff242ef9dcdf6ea5c17fbd83d973b))
-and `std` v0.29. The pinned run was measured with both on 2026-12-27, with
-zane CLI v0.32 and clang 21.1.8, on an Intel Core i7-1355U laptop under WSL2.
+The project builds with compiler v0.81
+([`117f426`](https://github.com/zane-lang/compiler/commit/117f4263b0feef6255cf60c43eaafe2833a79d33))
+and `std` v0.29. The pinned run was measured with both on 2026-12-30, with
+zane CLI v0.36 and clang 21.1.8, on an Intel Core i7-1355U laptop under WSL2.
 It covers every language, test and variant above.
