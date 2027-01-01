@@ -14,7 +14,7 @@ It states what a Zane program and a package's C code can rely on: what is accept
 
 A package may hold C code beside its Zane source. The toolchain compiles that C for the build's target, links it into the package, and lets the package's own declarations call it. A call into C is an ordinary call in Zane: it has a Zane signature, Zane passing modes, and the effects that signature states.
 
-- **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. No build script runs.
+- **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. The same file may list the targets the package runs on. No build script runs.
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
 - **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, on an **outside handle** one makes, such as an open file or a socket, or on a context whose type holds either in a field, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
@@ -79,7 +79,7 @@ A warning from the C compiler fails no build. The toolchain shows the warnings o
 
 ### 2.3 A package's `c.coda`
 
-A package whose C build needs settings holds a file named `c.coda` directly in its directory. It is written by hand, as the package's source is, and no command records anything in it. Its one table, `c`, gives one setting per row:
+A package whose C build needs settings, or that runs on some targets only, holds a file named `c.coda` directly in its directory. It is written by hand, as the package's source is, and no command records anything in it. Its `c` table gives one setting per row:
 
 ```zane
 c [
@@ -97,6 +97,8 @@ Each row records:
 - **value**: the setting's value.
 - **target**: a pattern over the target triple, in which `*` matches any run of characters. The row applies to a build whose target the pattern matches; `*` alone applies to every build.
 
+The file may also hold a `targets` list, which restricts the targets the package runs on ([`packages.md`](packages.md) §2.7). Each of the two parts may be left out, and a file that holds neither is an error.
+
 The settings belong to the package whose directory holds the file, so they move with it: a package moved to another directory or another project keeps its C build, and the project's manifest and lock file ([`dependencies.md`](dependencies.md) §2) record nothing about C. A package without a `c.coda` compiles the C sources in its directory with no settings of its own.
 
 The settings are:
@@ -108,6 +110,7 @@ The settings are:
 | `define` | `NAME` or `NAME=VALUE` | the C compiler defines the macro for every C source of the package |
 | `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package (§2.4) |
 | `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program (§2.4) |
+| `extension` | letters, digits, `.`, `_` and `-`, without a leading `.` | a dynamic library built from the package, or from a plugin package that exports it, is named with this extension ([`packages.md`](packages.md) §8.1) |
 
 A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. An `archive` row's URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads (§2.4). C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
 
@@ -769,7 +772,7 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 |---|---|
 | A package's C code | Its C sources (the `.c` files in its directory and those listed in its `c.coda`) and its interface headers (the `.h` files in its directory) |
 | Building | The toolchain compiles a package's C as C17 for the build's target; no build script runs; floating-point expressions are evaluated as written; the C compiler's warnings fail no build and are shown for the project's own package sources |
-| `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, and `system` settings, each for the targets a pattern matches; an `archive` may be an HTTPS URL with its SHA-256, downloaded once to `~/.zane/archives/<sha256>` and checked before use |
+| `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, `system`, and `extension` settings, each for the targets a pattern matches, and whose `targets` list restricts the targets the package runs on; an `archive` may be an HTTPS URL with its SHA-256, downloaded once to `~/.zane/archives/<sha256>` and checked before use |
 | C symbols | Belong to the package and version that defines them, so versions coexist, but in a dynamic-library or test build those of the root package and of each library an `export` line names keep their C names ([`packages.md`](packages.md) §8.3); `ZANE_ALIAS("target")` makes a declaration an alias of a definition on every target; a linker set (a section the linker gathers by its name into a range C reaches, in each object format's form) is a build error |
 | Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |

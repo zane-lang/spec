@@ -191,7 +191,7 @@ The author builds the objects for each target from the release's source and depe
 zane pack --target aarch64-macos
 ```
 
-It writes the archive and prints its SHA-256, and packs for the host when no target is given. It changes nothing in Git or on the host that serves the archives.
+It writes the archive and prints its SHA-256, and packs for the host when no target is given. It leaves out each library package that does not run on the target ([`packages.md`](packages.md) §2.7), and fails when none does. It changes nothing in Git or on the host that serves the archives.
 
 The author then commits the URLs and hashes in `zane-artifacts.coda`, tags that commit, and uploads the exact archives at the recorded GitHub Release URLs. The release is usable only after its assets are available. Archives contain the objects, not the artifact manifest, so recording their hashes creates no circular hash dependency.
 
