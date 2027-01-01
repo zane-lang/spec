@@ -110,7 +110,7 @@ The settings are:
 | `define` | `NAME` or `NAME=VALUE` | the C compiler defines the macro for every C source of the package |
 | `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package (§2.4) |
 | `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program (§2.4) |
-| `extension` | letters, digits, `.`, `_` and `-`, without a leading `.` | a dynamic library built from the package, or from a plugin package that exports it, is named with this extension ([`packages.md`](packages.md) §8.1) |
+| `extension` | letters, digits, `.`, `_`, and `-`, without a leading `.` | a dynamic library built from the package, or from a plugin package that exports it, is named with this extension ([`packages.md`](packages.md) §8.1) |
 
 A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. An `archive` row's URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads (§2.4). C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
 

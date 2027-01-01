@@ -180,7 +180,7 @@ targets [
 ]
 ```
 
-An entry is one of two things:
+An entry is a pattern or a target:
 
 - **A pattern.** An entry holding a `*` is a pattern over the target triple, as in a row of the `c` table ([`ffi.md`](ffi.md) §2.3).
 - **A target.** An entry without a `*` names one target, spelled as `zane build --target` takes it. The name `wasm` stands for the triple `wasm64-unknown-emscripten`, here and in `--target`.
@@ -547,7 +547,7 @@ export bridge[synth$Synth];
 
 A host finds two kinds of C symbol in the dynamic library, both from the plugin package and the libraries its `export` lines name: the C functions of their exported lambdas, and the functions and variables their C code defines, under their C names (§8.3). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
 
-The dynamic library's file is named after the plugin package. Its extension is the one that the `extension` rows of the plugin package and of the libraries its `export` lines name give for the target ([`ffi.md`](ffi.md) §2.3), such as `clap` for a CLAP plugin. Two rows that give different extensions for one target are a compile-time error. Without such a row, the extension is `.so` on Linux, `.dylib` on an Apple target, `.dll` on Windows, and `.wasm` on WebAssembly.
+The dynamic library's file is named after the plugin package. The `extension` rows of the plugin package and of the libraries its `export` lines name determine the file's extension for the target ([`ffi.md`](ffi.md) §2.3), such as `clap` for a CLAP plugin. Two rows that give different extensions for one target are a compile-time error. Without such a row, the extension is `.so` on Linux, `.dylib` on an Apple target, `.dll` on Windows, and `.wasm` on WebAssembly.
 
 Code in a dynamic library that uses a C name the library defines reaches the library's own definition, even when the host or another library in the host's process defines that name too.
 
@@ -668,7 +668,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
 | Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide; its C code is compiled once, so a foreign verb names a parameter only inside its context's type |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them, and an import of any other package writes none; every import form works on the instance's full name |
-| Targets | A package runs on every target unless the `targets` list of its `c.coda` restricts it; every package a build reaches runs on the build's target; without `--target`, a build is for the machine that runs the toolchain when all of them run on it, and otherwise for the one target their lists name and all run on |
+| Targets | A package runs on every target unless the `targets` list of its `c.coda` restricts it; every package a build reaches runs on the build's target; without `--target`, a build is for the machine that runs the toolchain when all of them run on it, and otherwise for the single target that their lists name and that all of them run on |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
 | Import scope | One source file only |
@@ -685,7 +685,7 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | `main` | Declared in any source file of the root package, with only capability parameters, and either no abort type or `@primitives$String`; any return type, whose value is discarded; required in every program and test package; a `bin/` package without it is a plugin package |
 | Exit status | `0` when `main` returns and its output was written; `1` when `main` aborts, after an attempt to write its message and a line feed to standard error, whether or not the write succeeds; not `0` when the program stops |
 | Test result | Passed when the program ends with status `0` |
-| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads, whose extension is the target's usual one or the one an `extension` row gives; the instances of the compiler's capabilities are created, and its foreign capabilities' start-up functions called, once per loaded file |
+| Plugin package | A `bin/` package with no `main` and with `export` lines or exported lambdas; built as a dynamic library a host loads, whose file has the target's usual extension or the extension in an `extension` row; the instances of the compiler's capabilities are created, and its foreign capabilities' start-up functions called, once per loaded file |
 | Exported lambda | A package-scope lambda followed by `export "cName"`; a C function in a build that exports it; no type parameters, no abort type; boundary types of a C function value, plus C-held objects; its capability parameters are left out of the C function; C names unique per build, among exported lambdas and kept C names |
 | `export` line | `export pkg;` or `export pkg[Args];`, the package named by its import path, in a plugin or test package; gives that package's exported lambdas C symbols in this build, and its C code keeps its C names, as the root package's does |
 | Entry-point rights | An exported lambda receives capability parameters as `main` does, in every build; only a root package's entry point calls one, and only when it holds every capability the call fills |
