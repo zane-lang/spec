@@ -564,7 +564,7 @@ This file gives short, reusable names to concepts that appear across multiple sp
 
 ### 4.24 plugin package / dynamic library
 
-- **Meaning:** A **plugin package** is a directory of `bin/` that declares no `main` and carries `export` lines or exported lambdas. The toolchain builds it as a **dynamic library** (`.so`, `.dylib`, `.dll`) that another program loads into its own process and calls through the exported lambdas and the C names it keeps.
+- **Meaning:** A **plugin package** is a directory of `bin/` that declares no `main` and carries `export` lines or exported lambdas. The toolchain builds it as a **dynamic library** (`.so`, `.dylib`, `.dll`, `.wasm`, or the extension an exported library gives, such as `.clap`) that another program loads into its own process and calls through the exported lambdas and the C names it keeps.
 - **Why this name:** "Plugin" is the common word for code that a program loads to extend itself, whatever the program is: an audio workstation, a Python interpreter, a game engine. "Dynamic library" is the platforms' own name for the file it builds.
 - **Canonical home:** [`packages.md`](packages.md) §8.1
 
