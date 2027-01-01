@@ -81,6 +81,9 @@ So the toolchain compiles a package's C itself, with the C compiler it already c
 
 Where those settings live took a second attempt. We first put them in a `c` block of the project's `zane.coda`, one row per setting with a column naming the package it was for. That was the wrong file. `zane.coda` and `zane-lock.coda` are written by commands, which keep the two in sync, and nobody edits them by hand ([`dependencies.md` §2.3](https://github.com/zane-lang/spec/blob/f1432008d984ac170332dd1fa4f1cda2f872d10d/spec/dependencies.md#23-files-are-recorded-and-updated-by-commands)), while a C build's source list, include paths and definitions are written by hand, as source is. So the settings moved into a `c.coda` in the package's own directory ([`ffi.md` §2.3](https://github.com/zane-lang/spec/blob/f1432008d984ac170332dd1fa4f1cda2f872d10d/spec/ffi.md#23-a-packages-ccoda)), and the package column went with the move. The file also travels with the package, so a package moved to another project keeps its C build without anything in the new project's manifest having to change.
 
+> [!NOTE]
+> Superseded: that the settings are in a `c.coda`. The file is now `package.coda`, and its `c` table holds the settings of the C build. See "[A package's settings have a file of their own](packages.md#a-packages-settings-have-a-file-of-their-own)".
+
 The `.h` files directly in the package's directory became its **interface headers**: the headers that state the interface between the package's C and its Zane, as distinct from the library's own headers in its vendored tree, which only the C compiler reads. Keeping the declarations a foreign verb may name to a handful of files the binding author wrote gave the compiler a small surface to check, and gave the binding a place to adapt a C API whose types do not cross, which the next chapter needed.
 
 > [!NOTE]
@@ -266,6 +269,9 @@ The cost is that a package's C build is no longer complete in its directory. A b
 tessera's window code links Cocoa, Metal and QuartzCore on macOS, and the spec gave a package no way to name them. Apple ships these libraries as frameworks, directories that hold a library with its headers, and the linker finds them through an option of their own. The compiler passed every `system` row to the linker as a plain library, which finds no framework.
 
 The first proposal was a `framework` setting in `c.coda`. The maintainer asked whether other systems have frameworks too, and they do not: Windows and Linux link plain libraries. A setting that one vendor's systems need would have stood beside five that every target uses. Rows already carry a target pattern, and a framework is a library of the target system, which is what `system` names. So the setting stayed, and the toolchain picks the form: for an Apple target, a `system` row's name is a framework when the target's system libraries include one of that name, and a plain library otherwise ([`ffi.md` §2.4](https://github.com/zane-lang/spec/blob/09d6995bb24bd1e89f44efe1d637d984adf28801/spec/ffi.md#24-prebuilt-archives-and-system-libraries)).
+
+> [!NOTE]
+> Superseded: that a `system` row is in `c.coda`. It is now in the `link` table of `package.coda`. See "[A package's settings have a file of their own](packages.md#a-packages-settings-have-a-file-of-their-own)".
 
 The cost is an ambiguous name. Where an Apple system has both a framework and a plain library of one name, the framework wins, and a package has no way to ask for the other.
 
