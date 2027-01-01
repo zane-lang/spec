@@ -171,7 +171,7 @@ The package's C code is compiled once for the package, never per instance ([`ffi
 
 ### 2.7 A package may list the targets it runs on
 
-A build's **target** is the system and processor its result runs on, written as a target triple such as `x86_64-linux-gnu`. A package runs on every target unless its `c.coda` ([`ffi.md`](ffi.md) §2.3) holds a `targets` list, which restricts the package to the targets its entries match:
+A build's **target** is the system and processor its result runs on, written as a target triple such as `x86_64-linux-gnu`. A package runs on every target unless its `package.coda` (§2.8) holds a `targets` list, which restricts the package to the targets its entries match:
 
 ```zane
 targets [
@@ -182,7 +182,7 @@ targets [
 
 An entry is a pattern or a target:
 
-- **A pattern.** An entry holding a `*` is a pattern over the target triple, as in a row of the `c` table ([`ffi.md`](ffi.md) §2.3).
+- **A pattern.** An entry holding a `*` is a pattern over the target triple, in which `*` matches any run of characters.
 - **A target.** An entry without a `*` names one target, spelled as `zane build --target` takes it. The name `wasm` stands for the triple `wasm64-unknown-emscripten`, here and in `--target`.
 
 An empty `targets` list is an error.
@@ -201,6 +201,59 @@ A build for a target that a reached package does not run on is an error, which n
 For example, a library that shows a user interface in a browser lists `wasm` alone. A plugin that exports this library therefore builds for `wasm` with a plain `zane build`, on any machine, and `zane build --target x86_64-linux-gnu` is an error.
 
 > **Story:** [`stories/packages.md`](../stories/packages.md#a-package-lists-the-targets-it-runs-on) — "A package lists the targets it runs on".
+
+### 2.8 A package's settings are in its `package.coda`
+
+A package that runs on some targets only, that gives its dynamic library an extension, that links libraries, or whose C build needs settings holds a file named `package.coda` directly in its directory. It is written by hand, as the package's source is, and no command records anything in it. It holds up to four parts:
+
+| Part | Holds |
+|---|---|
+| `targets` | the list of the targets the package runs on (§2.7) |
+| `package` | a table of the package's own settings |
+| `link` | a table of the libraries linked with the package ([`ffi.md`](ffi.md) §2.4) |
+| `c` | a table of the settings of the package's C build ([`ffi.md`](ffi.md) §2.3) |
+
+Each table gives one setting per row, and each setting belongs to one table:
+
+```zane
+targets [
+    *-linux-*
+    *-windows-*
+]
+
+package [
+    setting    value  target
+    extension  clap   *
+]
+
+link [
+    setting  value   target
+    system   user32  *-windows-*
+]
+
+c [
+    setting  value       target
+    source   vendor/*.c  *
+]
+```
+
+Each row records:
+
+- **setting**: a setting of the row's table.
+- **value**: the setting's value.
+- **target**: a pattern over the target triple, in which `*` matches any run of characters. The row applies to a build whose target the pattern matches; `*` alone applies to every build.
+
+The rows of a table apply in the order they are written. A row whose setting belongs to another table is an error. Each part may be left out, and a file that holds none is an error.
+
+The `package` table has one setting:
+
+| Setting | Value | Effect |
+|---|---|---|
+| `extension` | letters, digits, `.`, `_`, and `-`, without a leading `.` | a dynamic library built from the package, or from a plugin package that exports it, is named with this extension (§8.1) |
+
+The settings belong to the package whose directory holds the file, so they move with it: a package moved to another directory or another project keeps them, and the project's manifest and lock file ([`dependencies.md`](dependencies.md) §2) record none of them.
+
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-packages-settings-have-a-file-of-their-own) — "A package's settings have a file of their own".
 
 ---
 
@@ -547,7 +600,7 @@ export bridge[synth$Synth];
 
 A host finds two kinds of C symbol in the dynamic library, both from the plugin package and the libraries its `export` lines name: the C functions of their exported lambdas, and the functions and variables their C code defines, under their C names (§8.3). A symbol a host looks up by a fixed name, such as CLAP's `clap_entry`, comes from C code, which calls the exported lambdas.
 
-The dynamic library's file is named after the plugin package. The `extension` rows of the plugin package and of the libraries its `export` lines name determine the file's extension for the target ([`ffi.md`](ffi.md) §2.3), such as `clap` for a CLAP plugin. Two rows that give different extensions for one target are a compile-time error. Without such a row, the extension is `.so` on Linux, `.dylib` on an Apple target, `.dll` on Windows, and `.wasm` on WebAssembly.
+The dynamic library's file is named after the plugin package. The `extension` rows of the plugin package and of the libraries its `export` lines name determine the file's extension for the target (§2.8), such as `clap` for a CLAP plugin. Two rows that give different extensions for one target are a compile-time error. Without such a row, the extension is `.so` on Linux, `.dylib` on an Apple target, `.dll` on Windows, and `.wasm` on WebAssembly.
 
 Code in a dynamic library that uses a C name the library defines reaches the library's own definition, even when the host or another library in the host's process defines that name too.
 
@@ -668,7 +721,8 @@ A value an exported lambda returns with its subject `this T mut` lives in that s
 | Package declaration | Required in every source file; it matches the package's name; a parameterized package's files all repeat its parameter list |
 | Parameterized package | A library package with a `[ ]` header of kind and `@concepts$Int` entries; each argument list names a distinct instance, a package of its own, compiled once per build in its home package; parameter names are package-wide; its C code is compiled once, so a foreign verb names a parameter only inside its context's type |
 | Instance import | Every import of a parameterized package writes its full argument list, of concrete types, integers, the importing package's own parameters, and associated aliases reached through them, and an import of any other package writes none; every import form works on the instance's full name |
-| Targets | A package runs on every target unless the `targets` list of its `c.coda` restricts it; every package a build reaches runs on the build's target; without `--target`, a build is for the machine that runs the toolchain when all of them run on it, and otherwise for the single target that their lists name and that all of them run on |
+| Targets | A package runs on every target unless the `targets` list of its `package.coda` restricts it; every package a build reaches runs on the build's target; without `--target`, a build is for the machine that runs the toolchain when all of them run on it, and otherwise for the single target that their lists name and that all of them run on |
+| `package.coda` | A hand-written file in the package's directory that holds its `targets` list and its settings, each in a row for the targets a pattern matches: the `package` table holds `extension`, `link` holds `archive` and `system`, and `c` holds `source`, `include`, and `define` |
 | Compilation unit | All files in one package compile together; file and declaration order are irrelevant |
 | Same-package access | Members are available unqualified across all files in the package |
 | Import scope | One source file only |

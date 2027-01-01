@@ -14,7 +14,7 @@ It states what a Zane program and a package's C code can rely on: what is accept
 
 A package may hold C code beside its Zane source. The toolchain compiles that C for the build's target, links it into the package, and lets the package's own declarations call it. A call into C is an ordinary call in Zane: it has a Zane signature, Zane passing modes, and the effects that signature states.
 
-- **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from a `c.coda` file in the package's directory. The same file may list the targets the package runs on. No build script runs.
+- **`The toolchain builds the C`.** A package's C sources are compiled by the toolchain's own C compiler, for whatever target the build is for, with settings from the `package.coda` file in the package's directory. No build script runs.
 - **`Foreign verbs`.** A function or method whose body is a C function, named by its C symbol. Its Zane signature is checked against the C declaration in the package's interface headers.
 - **`C never writes Zane memory`.** Zane values cross into C as values or as read-only views for the duration of the call; the only Zane memory C writes is the bytes it allocates for a string it returns. State that C keeps lives in C memory, reached from Zane through a **foreign handle**, which releases it when it is destroyed and replaces it in place when it is overwritten.
 - **`Outside state is a capability`.** A package's C code offers its reach outside the program as a C global, which the package names with a **foreign capability** type, and which a program's entry points receive and pass on. A foreign verb that is a method on such a capability, on an **outside handle** one makes, such as an open file or a socket, or on a context whose type holds either in a field, reads or writes outside state; any other foreign verb is taken to read and write nothing outside the program, so its calls fold at compile time like any other computation. A call marked `comptime` may also read through a capability at compile time ([`effects.md`](effects.md) §5.6).
@@ -32,7 +32,7 @@ A package may hold C code beside its Zane source. The toolchain compiles that C 
 
 Every package may hold C code: a library, program, or test package, and a subpackage. Its C code is:
 
-- its **C sources**: the `.c` files directly in the package's directory, together with any listed in its `c.coda` (§2.3);
+- its **C sources**: the `.c` files directly in the package's directory, together with any listed in its `package.coda` (§2.3);
 - its **interface headers**: the `.h` files directly in the package's directory.
 
 A foreign verb of the package names a C function that one of its interface headers declares (§3.7). Headers elsewhere, including those an interface header includes, are seen by the C compiler; of their declarations, a foreign declaration names only a struct, as a foreign handle's C type (§4.1).
@@ -44,7 +44,7 @@ zlib/
       zlib.zn          package zlib: the foreign verbs
       binding.h        interface header
       binding.c        C source
-      c.coda           C build settings
+      package.coda     settings of the C build
       vendor/          the upstream library's own tree
         deflate.c
         zlib.h
@@ -60,14 +60,14 @@ A package's C code is reached only through that package's foreign verbs. Another
 
 The toolchain compiles each C source of a package as C17, with the C compiler it carries, for the target the build is for. One machine therefore builds a package's C for every target, as it builds its Zane.
 
-Two settings are fixed for every C source, and no setting of a package's `c.coda` changes them:
+Two settings are fixed for every C source, and no setting of a package's `package.coda` changes them:
 
 - floating-point expressions are evaluated as written, each operation rounded on its own, with no contraction of a multiply and an add into one operation;
 - the C compiler makes no assumption that a floating-point value is finite or that its operations are associative.
 
 So a C floating-point computation gives the same result each time it is evaluated, at compile time or at run time (§5.4).
 
-The toolchain runs no program the package supplies to build its C: no build script, configure step, or other build system. What a package's C build needs is stated as data in its `c.coda` (§2.3).
+The toolchain runs no program the package supplies to build its C: no build script, configure step, or other build system. What a package's C build needs is stated as data in its `package.coda` (§2.3).
 
 The C code of a package is compiled once per build, with the settings of that package alone, and a parameterized package's C code once for the package, never per instance ([`packages.md`](packages.md) §2.6). Two packages' C code never share a compilation, so a definition in one package's settings has no effect on another's.
 
@@ -77,9 +77,9 @@ A warning from the C compiler fails no build. The toolchain shows the warnings o
 
 > **Story:** [`stories/ffi.md`](../stories/ffi.md#c-strings-allocated-results-and-callback-arguments-cross-without-shims) — "C strings, allocated results and callback arguments cross without shims".
 
-### 2.3 A package's `c.coda`
+### 2.3 The `c` table of a `package.coda`
 
-A package whose C build needs settings, or that runs on some targets only, holds a file named `c.coda` directly in its directory. It is written by hand, as the package's source is, and no command records anything in it. Its `c` table gives one setting per row:
+A package whose C build needs settings gives them in the `c` table of its `package.coda` ([`packages.md`](packages.md) §2.8), one setting per row, each for the targets its pattern matches:
 
 ```zane
 c [
@@ -91,28 +91,15 @@ c [
 ]
 ```
 
-Each row records:
-
-- **setting**: one of the settings below.
-- **value**: the setting's value.
-- **target**: a pattern over the target triple, in which `*` matches any run of characters. The row applies to a build whose target the pattern matches; `*` alone applies to every build.
-
-The file may also hold a `targets` list, which restricts the targets the package runs on ([`packages.md`](packages.md) §2.7). Each of the two parts may be left out, and a file that holds neither is an error.
-
-The settings belong to the package whose directory holds the file, so they move with it: a package moved to another directory or another project keeps its C build, and the project's manifest and lock file ([`dependencies.md`](dependencies.md) §2) record nothing about C. A package without a `c.coda` compiles the C sources in its directory with no settings of its own.
-
-The settings are:
+A package without a `c` table compiles the C sources in its directory with no settings of its own. The settings are:
 
 | Setting | Value | Effect |
 |---|---|---|
 | `source` | a path or a pattern, relative to the package's directory | the matching `.c` files are C sources of the package |
 | `include` | a directory, relative to the package's directory | the C compiler searches it for included headers |
 | `define` | `NAME` or `NAME=VALUE` | the C compiler defines the macro for every C source of the package |
-| `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package (§2.4) |
-| `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program (§2.4) |
-| `extension` | letters, digits, `.`, `_`, and `-`, without a leading `.` | a dynamic library built from the package, or from a plugin package that exports it, is named with this extension ([`packages.md`](packages.md) §8.1) |
 
-A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. An `archive` row's URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads (§2.4). C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error. The rows apply in the order they are written.
+A path **MUST** stay inside the package's directory, so that everything a package's C build reads moves with the package; one that is absolute or leaves the package's directory through `..` is an error. C that two packages share is vendored into each, or kept in one package whose foreign verbs the other calls. A `source` pattern that matches no file in a build it applies to is an error.
 
 ### 2.4 Prebuilt archives and system libraries
 
@@ -122,10 +109,19 @@ C code reaches a build in one of three forms:
 - **as a prebuilt archive**: an `archive` row names a static library, held in the package or downloaded from a URL, built for the targets its `target` pattern matches;
 - **from the system**: a `system` row names a library of the target system, such as `m` or `user32`, which the program links against. On an Apple target the row may also name a framework, such as `Cocoa`.
 
+The `link` table of the package's `package.coda` ([`packages.md`](packages.md) §2.8) names the archives and the system libraries. Its settings are:
+
+| Setting | Value | Effect |
+|---|---|---|
+| `archive` | a path, relative to the package's directory, or an HTTPS URL whose fragment is `sha256=` and the archive's SHA-256 in hexadecimal | a prebuilt static library linked with the package |
+| `system` | a library name | a library of the target system, or on an Apple target a framework, linked with the program |
+
+An `archive` row's path **MUST** stay inside the package's directory, as a path of the `c` table does (§2.3). A URL names a file outside the package, and its hash fixes the file's bytes, so the row still determines everything the build reads.
+
 An `archive` row whose value is a URL names the archive by the URL and by the SHA-256 in its fragment. The row **MUST** quote the value, because an unquoted `#` starts a comment in Coda and would cut the hash off:
 
 ```zane
-c [
+link [
     setting  value                                                      target
     archive  "https://example.org/linux/libwgpu_native.a#sha256=4f2a…"  x86_64-*-linux-*
     archive  "https://example.org/macos/libwgpu_native.a#sha256=91c0…"  aarch64-apple-*
@@ -143,7 +139,7 @@ Building for a target needs what each applying row of a package the build reache
 Apple's systems ship most of their libraries as **frameworks**: directories, such as `Cocoa.framework`, that hold a library together with its headers. For an Apple target, the toolchain links a `system` row's name as a framework when the target's system libraries include a framework of that name, and as a plain library otherwise. For any other target, the name is always a plain library's. The row's target pattern keeps a framework's name out of the builds for other systems:
 
 ```zane
-c [
+link [
     setting  value   target
     system   Cocoa   *-apple-*
     system   Metal   *-apple-*
@@ -184,7 +180,7 @@ A package's linker set would be shared with every other package, and every other
 
 ### 2.6 Release archives hold the C objects
 
-A project's release archive holds the objects compiled from its library packages' C sources beside their Zane objects ([`dependencies.md`](dependencies.md) §3.1), for the archive's target. Its prebuilt archives are part of its source tree, or downloaded from the URLs its `c.coda` names (§2.4), so a consumer links the same archives its author did. A consumer compiles against a dependency's source ([`dependencies.md`](dependencies.md) §14), C sources and interface headers included, so the compiler reads a dependency's C code as it reads its Zane code: to check foreign verbs against their declarations (§3.7) and to evaluate calls at compile time (§5.4).
+A project's release archive holds the objects compiled from its library packages' C sources beside their Zane objects ([`dependencies.md`](dependencies.md) §3.1), for the archive's target. Its prebuilt archives are part of its source tree, or downloaded from the URLs its `package.coda` names (§2.4), so a consumer links the same archives its author did. A consumer compiles against a dependency's source ([`dependencies.md`](dependencies.md) §14), C sources and interface headers included, so the compiler reads a dependency's C code as it reads its Zane code: to check foreign verbs against their declarations (§3.7) and to evaluate calls at compile time (§5.4).
 
 A dependency's prebuilt objects, which `zane run` and `zane test` link when they fit the build ([`dependencies.md`](dependencies.md) §12), were compiled by the compiler that dependency pins, which may compile its C differently from the consumer's, such as against other system headers. In a build that links them, a call into the dependency's C is evaluated at compile time only where the consumer, compiling the dependency's source, gets the same code the dependency's object was compiled from. Where it does not, the call runs only in the running program, as a call into an archive does (§2.4), and a call marked `comptime` that reaches it is a compile-time error.
 
@@ -751,7 +747,7 @@ c @primitives$I64 = _crc32(@primitives$I64(0), @primitives$String("hello")); // 
 | Difference | Rust | Zane |
 |---|---|---|
 | What the compiler knows of the C function | its declaration | its declaration and its body, compiled from source |
-| Building the C | a `build.rs` program run on the build machine | the toolchain, from settings in the package's `c.coda` |
+| Building the C | a `build.rs` program run on the build machine | the toolchain, from settings in the package's `package.coda` |
 | Effects | none are stated; any call may do anything | stated by the signature, and taken as true |
 
 ### 7.2 Zane vs. Zig (`@cImport`)
@@ -770,9 +766,9 @@ Zig imports a C header and compiles C with its own toolchain for any target, whi
 
 | Concept | Rule |
 |---|---|
-| A package's C code | Its C sources (the `.c` files in its directory and those listed in its `c.coda`) and its interface headers (the `.h` files in its directory) |
+| A package's C code | Its C sources (the `.c` files in its directory and those listed in its `package.coda`) and its interface headers (the `.h` files in its directory) |
 | Building | The toolchain compiles a package's C as C17 for the build's target; no build script runs; floating-point expressions are evaluated as written; the C compiler's warnings fail no build and are shown for the project's own package sources |
-| `c.coda` | A hand-written file in the package's directory whose rows give its `source`, `include`, `define`, `archive`, `system`, and `extension` settings, each for the targets a pattern matches, and whose `targets` list restricts the targets the package runs on; an `archive` may be an HTTPS URL with its SHA-256, downloaded once to `~/.zane/archives/<sha256>` and checked before use |
+| `package.coda` | Its `c` table gives the `source`, `include`, and `define` settings of the package's C build, and its `link` table the `archive` and `system` libraries linked with the package, each for the targets a pattern matches; an `archive` may be an HTTPS URL with its SHA-256, downloaded once to `~/.zane/archives/<sha256>` and checked before use |
 | C symbols | Belong to the package and version that defines them, so versions coexist, but in a dynamic-library or test build those of the root package and of each library an `export` line names keep their C names ([`packages.md`](packages.md) §8.3); `ZANE_ALIAS("target")` makes a declaration an alias of a definition on every target; a linker set (a section the linker gathers by its name into a range C reaches, in each object format's form) is a build error |
 | Foreign verb | A function or method whose body is a C function named by its symbol, checked against the package's interface headers; a type or number parameter, the verb's own or its package's, appears only inside the type of the context, so every instance calls the one C function |
 | Boundary types | Scalar primitives, `U8`, `Bool`, `Unit`, strings, and arrays and lists of C-compatible elements as read-only views, C-compatible value types, handles, and function values |
