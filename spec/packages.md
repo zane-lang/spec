@@ -171,7 +171,7 @@ The package's C code is compiled once for the package, never per instance ([`ffi
 
 ### 2.7 A package may list the targets it runs on
 
-A build's **target** is the system and processor its result runs on, written as a target triple such as `x86_64-linux-gnu`. A package runs on every target unless its `package.coda` (§2.8) holds a `targets` list, which restricts the package to the targets its entries match:
+A build's **target** is the system and processor its result runs on, written as a target triple such as `x86_64-linux-gnu`, or as `wasm32` for a WebAssembly app. A package runs on every target unless its `package.coda` (§2.8) holds a `targets` list, which restricts the package to the targets its entries match:
 
 ```zane
 targets [
@@ -182,8 +182,8 @@ targets [
 
 An entry is a pattern or a target:
 
-- **A pattern.** An entry holding a `*` is a pattern over the target triple, in which `*` matches any run of characters.
-- **A target.** An entry without a `*` names one target, spelled as `zane build --target` takes it. The name `wasm` stands for the triple `wasm64-unknown-emscripten`, here and in `--target`.
+- **A pattern.** An entry holding a `*` is a pattern over the target triple, in which `*` matches any run of characters. For a WebAssembly app, the toolchain matches the pattern against the name `wasm32`.
+- **A target.** An entry without a `*` names one target, spelled as `zane build --target` takes it. The name `wasm32` is the target of a WebAssembly app, which a build makes as a WebAssembly component with 32-bit memory addresses. Here and in `--target`, any other name that starts with `wasm` is an error.
 
 An empty `targets` list is an error.
 
@@ -198,9 +198,9 @@ A build reaches its root package and every package that a reached package import
 
 A build for a target that a reached package does not run on is an error, which names the package and the entries of its `targets` list.
 
-For example, a library that shows a user interface in a browser lists `wasm` alone. A plugin that exports this library therefore builds for `wasm` with a plain `zane build`, on any machine, and `zane build --target x86_64-linux-gnu` is an error.
+For example, a library that shows a user interface in a browser lists `wasm32` alone. A plugin that exports this library therefore builds for `wasm32` with a plain `zane build`, on any machine, and `zane build --target x86_64-linux-gnu` is an error.
 
-> **Story:** [`stories/packages.md`](../stories/packages.md#a-package-lists-the-targets-it-runs-on) — "A package lists the targets it runs on".
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-package-lists-the-targets-it-runs-on) — "A package lists the targets it runs on"; [`stories/packages.md`](../stories/packages.md#a-webassembly-apps-target-is-named-after-its-memory) — "A WebAssembly app's target is named after its memory".
 
 ### 2.8 A package's settings are in its `package.coda`
 
@@ -241,7 +241,7 @@ Each row records:
 
 - **setting**: a setting of the row's table.
 - **value**: the setting's value.
-- **target**: a pattern over the target triple, in which `*` matches any run of characters. The row applies to a build whose target the pattern matches; `*` alone applies to every build.
+- **target**: a pattern over the target triple, or over the name `wasm32` for a WebAssembly app, in which `*` matches any run of characters. The row applies to a build whose target the pattern matches; `*` alone applies to every build.
 
 The rows of a table apply in the order they are written. A row whose setting belongs to another table is an error. Each part may be left out, and a file that holds none is an error.
 
