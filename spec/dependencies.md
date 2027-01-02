@@ -175,11 +175,11 @@ artifacts [
 
 The hashes above illustrate the field format, not actual published archives. Each row records:
 
-- **`target`**: the exact target triple used to select the artifact, spelled as `zane build --target` takes it, such as `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-macos`, `aarch64-macos`, or `x86_64-windows-gnu`.
+- **`target`**: the target ([`packages.md`](packages.md) §2.7) that selects the artifact, spelled as `zane build --target` takes it, such as `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-macos`, `aarch64-macos`, or `x86_64-windows-gnu`.
 - **`url`**: an absolute HTTPS download URL chosen by the project's author. GitHub Releases is the initial publishing host. The fetcher accepts an ordinary HTTPS file URL and does not infer a host, asset name, or release from the source repository URL.
 - **`sha256`**: exactly 64 lowercase hexadecimal digits containing the SHA-256 digest of the complete compressed archive bytes.
 
-The toolchain **MUST** reject malformed rows, non-HTTPS URLs, invalid hashes, and duplicate target triples. It reads this file only from the verified source commit (§4), including for transitive dependencies. Consumers do not duplicate the artifact hashes in their own lock files: their pinned commits already pin each dependency's artifact manifest.
+The toolchain **MUST** reject malformed rows, non-HTTPS URLs, invalid hashes, and duplicate targets. It reads this file only from the verified source commit (§4), including for transitive dependencies. Consumers do not duplicate the artifact hashes in their own lock files: their pinned commits already pin each dependency's artifact manifest.
 
 Each asset is a gzip-compressed tar archive containing a `build/` directory with the original object files of every library package of the project that runs on the archive's target ([`packages.md`](packages.md) §2.7), subpackages and private shelves included, the objects compiled from their C sources among them ([`ffi.md`](ffi.md) §2.6), and their placeholder-prefixed exports (§6.1). It contains no vendored transitive dependency objects; those dependencies are fetched through their own manifests (§9). The archive contains only directories and regular files under the `build/` directory. Extraction **MUST** reject absolute paths, `..` path components, links, and any entry that would escape the artifact's extraction directory.
 
@@ -250,7 +250,7 @@ This detects moved tags and repository tampering. The source checkout **MUST** b
 
 ## 5. Fetching
 
-The toolchain fetches the source with Git and checks out the verified commit (§4). When the build links the dependency's prebuilt objects (§12), the toolchain reads that checkout's `zane-artifacts.coda`, selects the row whose target triple exactly matches the requested target, and downloads the recorded URL over HTTPS. The toolchain follows HTTPS redirects and **MUST** reject a redirect to another scheme. Direct URLs require no GitHub release-discovery API.
+The toolchain fetches the source with Git and checks out the verified commit (§4). When the build links the dependency's prebuilt objects (§12), the toolchain reads that checkout's `zane-artifacts.coda`, selects the row whose target exactly matches the requested target, and downloads the recorded URL over HTTPS. The toolchain follows HTTPS redirects and **MUST** reject a redirect to another scheme. Direct URLs require no GitHub release-discovery API.
 
 Before extraction, symbol rewriting, or linking, the toolchain **MUST** compute SHA-256 over the downloaded archive bytes and compare it to the committed hash. A mismatch aborts with a security error. The toolchain **MUST NOT** accept a replacement hash obtained from the download host or bypass this check through `--accept-tag-move`; that flag accepts a changed source commit through the explicit update flow (§2.3), whose artifact manifest must still be verified normally.
 
@@ -326,9 +326,9 @@ Each `/` in the resulting URL then produces a new subdirectory level, so both `h
 
 Beside `packages/`, the cache holds the prebuilt C archives that packages' `package.coda` files name by URL, each as the file `~/.zane/archives/<sha256>`, named by the SHA-256 its row records ([`ffi.md`](ffi.md) §2.4). The hash alone names an entry, so every project and every dependency version that names the same archive shares one file.
 
-The `src/` subdirectory holds the repository checked out at the verified commit, including its `lib/` source tree and artifact manifest. `artifacts/<target>/` holds the verified archive and its extracted original objects under the `build/` directory. `build/<target>/` holds the rewritten objects produced during `zane add`. Target triples used as cache directory names **MUST** be single path-safe components.
+The `src/` subdirectory holds the repository checked out at the verified commit, including its `lib/` source tree and artifact manifest. `artifacts/<target>/` holds the verified archive and its extracted original objects under the `build/` directory. `build/<target>/` holds the rewritten objects produced during `zane add`. Targets used as cache directory names **MUST** be single path-safe components.
 
-A ready prebuilt cache entry records the verified source commit, target triple, archive hash, and toolchain tag and verified commit used for rewriting. Reuse requires all recorded values to match the current request; a different target, changed commit, changed hash, or different rewriting toolchain pin invalidates reuse. Source-built objects are kept separately (§12.1). Adding the same dependency at the same version and target to another project reuses the ready entry without downloading and rewriting it again. The repository URL, not the asset host, determines the dependency's cache and symbol identity.
+A ready prebuilt cache entry records the verified source commit, target, archive hash, and toolchain tag and verified commit used for rewriting. Reuse requires all recorded values to match the current request; a different target, changed commit, changed hash, or different rewriting toolchain pin invalidates reuse. Source-built objects are kept separately (§12.1). Adding the same dependency at the same version and target to another project reuses the ready entry without downloading and rewriting it again. The repository URL, not the asset host, determines the dependency's cache and symbol identity.
 
 The path-safety rules above apply to the URL identity and cache components, not to artifact URLs. Artifact URLs are validated as HTTPS URLs (§3.1) and are never used directly as filesystem paths.
 

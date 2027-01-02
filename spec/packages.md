@@ -200,7 +200,8 @@ A build for a target that a reached package does not run on is an error, which n
 
 For example, a library that shows a user interface in a browser lists `wasm32` alone. A plugin that exports this library therefore builds for `wasm32` with a plain `zane build`, on any machine, and `zane build --target x86_64-linux-gnu` is an error.
 
-> **Story:** [`stories/packages.md`](../stories/packages.md#a-package-lists-the-targets-it-runs-on) — "A package lists the targets it runs on"; [`stories/packages.md`](../stories/packages.md#a-webassembly-apps-target-is-named-after-its-memory) — "A WebAssembly app's target is named after its memory".
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-package-lists-the-targets-it-runs-on) — "A package lists the targets it runs on".
+> **Story:** [`stories/packages.md`](../stories/packages.md#a-webassembly-apps-target-is-named-after-its-memory) — "A WebAssembly app's target is named after its memory".
 
 ### 2.8 A package's settings are in its `package.coda`
 
